@@ -10,7 +10,7 @@ internal static class SecurityInspectionTests
         void Check(bool ok, string label)
         {
             if (!ok) throw new Exception("FAIL: " + label);
-            Console.WriteLine($"PASS: {++n:00}/16 {label}");
+            Console.WriteLine($"PASS: {++n:00}/19 {label}");
         }
         var now = DateTimeOffset.UtcNow;
         DefenderSnapshot Def(string? modo = "Normal", bool? servico = true, bool? av = true,
@@ -58,13 +58,13 @@ internal static class SecurityInspectionTests
             "defender flags off attention in normal mode");
         var passive = SecurityInspectionBuilder.Build(
             Input(Def(modo: "Passive Mode", servico: false, tempoReal: false, assinatura: 90)), now);
-        Check(Item(passive, "SEC-005") is { Estado: "ok", Motivo: "modo-passivo-contexto-legitimo" }
+        Check(Item(passive, "SEC-005") is { Estado: "desconhecido", Motivo: "modo-passivo-contexto-nao-confirmado" }
             && new[] { "SEC-006", "SEC-008", "SEC-010" }
                 .All(id => Item(passive, id) is { Estado: "desconhecido", Motivo: "nao-avaliado-modo-passivo" }),
-            "passive mode legitimate context flags not evaluated");
+            "passive mode unknown context flags not evaluated");
         var edr = SecurityInspectionBuilder.Build(Input(Def(modo: "EDR Block Mode")), now);
-        Check(Item(edr, "SEC-005").Motivo == "modo-passivo-contexto-legitimo",
-            "edr block mode legitimate context not failure");
+        Check(Item(edr, "SEC-005") is { Estado: "desconhecido", Motivo: "modo-passivo-contexto-nao-confirmado" },
+            "edr block mode unknown context not ok not failure");
         var unknownMode = SecurityInspectionBuilder.Build(Input(Def(modo: null)), now);
         Check(Item(unknownMode, "SEC-005").Estado == "desconhecido"
             && Item(unknownMode, "SEC-008").Estado == "desconhecido",
@@ -101,6 +101,21 @@ internal static class SecurityInspectionTests
             && stale.Contagens.Ok + stale.Contagens.Atencao
                 + stale.Contagens.Desconhecido + stale.Contagens.Indisponivel == 12,
             "stale snapshot unknown counts reconciled");
-        Console.WriteLine("DESK-17A security inspection model: 16 tests passed.");
+        Check(passive.Cobertura == "parcial" && passive.Contagens.Ok == 4
+            && passive.Contagens.Desconhecido == 8,
+            "passive sec005 unknown never ok coverage partial");
+        var unknownFinding = SecurityInspectionBuilder.Build(
+            Input(sec: new SecuritySample(now, null, 0, true)), now);
+        Check(unknownAge.Cobertura == "parcial" && unknownFinding.Cobertura == "parcial"
+            && unknownMode.Cobertura == "parcial" && wscUnknown.Cobertura == "parcial",
+            "any unknown finding coverage never complete");
+        var attentionOnly = SecurityInspectionBuilder.Build(
+            Input(Def(assinatura: 8), sec: new SecuritySample(now, 2, 0, false), uac: false), now);
+        Check(attentionOnly.Cobertura == "completa"
+            && attentionOnly.Contagens.Desconhecido == 0
+            && attentionOnly.Contagens.Indisponivel == 0
+            && attentionOnly.Contagens.Atencao > 0,
+            "known attention only still complete coverage");
+        Console.WriteLine("DESK-17A security inspection model: 19 tests passed.");
     }
 }

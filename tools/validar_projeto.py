@@ -117,7 +117,7 @@ def fnd04a_tests_ok(out, err):
 
 def native_read_tests_ok(out, err, allow_previous=False):
     lines = [line.strip() for line in out.splitlines() if line.strip()]
-    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923) if allow_previous else (923,)):
+    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923, 926) if allow_previous else (926,)):
         return False
     for start, summary in ((0, "DESK-03A native: 10 tests passed."),
                            (11, "DESK-03B rules: 10 tests passed."),
@@ -784,8 +784,8 @@ def native_read_tests_ok(out, err, allow_previous=False):
     offset += 18
     if offset == len(lines):
         return allow_previous
-    labels = ('inspection complete coverage twelve stable findings ok', 'stable ids source collection time and reason on every finding', 'declaration read only complementary no clean verdict', 'declared age thresholds attention above limit', 'age exactly at declared threshold still ok', 'unknown age never ok', 'defender flags off attention in normal mode', 'passive mode legitimate context flags not evaluated', 'edr block mode legitimate context not failure', 'unknown mode unknown never healthy', 'wsc bad suspended and bitlocker off attention', 'wsc unknown unexpected bitlocker denied explicit', 'uac configured inactive attention', 'no sources consulted unavailable coverage never ok', 'partial coverage unconsulted sources unavailable', 'stale snapshot unknown counts reconciled')
-    return lines[offset:] == [f"PASS: {i:02d}/16 {label}" for i, label in enumerate(labels, 1)] + ['DESK-17A security inspection model: 16 tests passed.']
+    labels = ('inspection complete coverage twelve stable findings ok', 'stable ids source collection time and reason on every finding', 'declaration read only complementary no clean verdict', 'declared age thresholds attention above limit', 'age exactly at declared threshold still ok', 'unknown age never ok', 'defender flags off attention in normal mode', 'passive mode unknown context flags not evaluated', 'edr block mode unknown context not ok not failure', 'unknown mode unknown never healthy', 'wsc bad suspended and bitlocker off attention', 'wsc unknown unexpected bitlocker denied explicit', 'uac configured inactive attention', 'no sources consulted unavailable coverage never ok', 'partial coverage unconsulted sources unavailable', 'stale snapshot unknown counts reconciled', 'passive sec005 unknown never ok coverage partial', 'any unknown finding coverage never complete', 'known attention only still complete coverage')
+    return lines[offset:] == [f"PASS: {i:02d}/19 {label}" for i, label in enumerate(labels, 1)] + ['DESK-17A security inspection model: 19 tests passed.']
 
 
 def git_value(root, *args):

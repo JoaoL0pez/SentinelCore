@@ -137,8 +137,9 @@ internal static class SecurityInspectionBuilder
         }
 
         // SEC-005..012 Defender. Modo passivo pode ser legitimo (outro
-        // antivirus principal): contexto, nao falha automatica; flags e
-        // idades do Defender nao sao avaliadas nesse modo.
+        // antivirus principal), mas sem confirmar esse principal nao e
+        // ok: contexto desconhecido honesto, nao falha automatica nem
+        // saudavel; flags e idades do Defender nao sao avaliadas.
         var def = input.Defender;
         var defColeta = def?.ColetaUtc;
         bool defUsable = consulted.Contains("defender") && def is not null && Fresh(defColeta);
@@ -156,9 +157,9 @@ internal static class SecurityInspectionBuilder
                 ? Finding("SEC-005", "Defender — modo de execucao", "ok", "defender", defColeta,
                     "modo-normal", "Modo normal informado nesta amostra; nao comprova cobertura integral.")
                 : passive
-                    ? Finding("SEC-005", "Defender — modo de execucao", "ok", "defender", defColeta,
-                        "modo-passivo-contexto-legitimo",
-                        "Modo nao normal pode ser legitimo com outro antivirus principal; confirme qual e o antivirus principal na Seguranca do Windows.")
+                    ? Finding("SEC-005", "Defender — modo de execucao", "desconhecido", "defender", defColeta,
+                        "modo-passivo-contexto-nao-confirmado",
+                        "Modo passivo pode ser legitimo com outro antivirus principal, mas esse contexto nao foi confirmado; confirme qual e o antivirus principal na Seguranca do Windows.")
                     : Finding("SEC-005", "Defender — modo de execucao", "desconhecido", "defender", defColeta,
                         "modo-desconhecido", "Modo nao confirmado; consulte o administrador."));
 
@@ -235,14 +236,19 @@ internal static class SecurityInspectionBuilder
             _ => false
         };
         int covered = KnownSources.Count(SourceCovered);
-        string coverage = covered == KnownSources.Length ? "completa"
-            : covered == 0 ? "indisponivel" : "parcial";
-
         var counts = new SecurityInspectionCounts(
             findings.Count(f => f.Estado == "ok"),
             findings.Count(f => f.Estado == "atencao"),
             findings.Count(f => f.Estado == "desconhecido"),
             findings.Count(f => f.Estado == "indisponivel"));
+        // Completa exige todas as fontes cobertas E nenhum achado
+        // desconhecido/indisponivel: fonte fresca com dado parcial ou
+        // item nao avaliado (ex.: modo passivo) e cobertura parcial.
+        // Atencao conhecida nao reduz cobertura.
+        string coverage = covered == 0 ? "indisponivel"
+            : covered == KnownSources.Length
+                && counts.Desconhecido == 0 && counts.Indisponivel == 0
+                ? "completa" : "parcial";
 
         return new(1, agora, coverage,
             KnownSources.Where(consulted.Contains).ToArray(),
