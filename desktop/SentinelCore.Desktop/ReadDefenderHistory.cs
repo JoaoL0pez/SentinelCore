@@ -185,7 +185,8 @@ internal static class ReadDefenderHistory
             // Deteccao na janela sem identidade no catalogo (ThreatID
             // ausente do MSFT_MpThreat) e fonte parcial declarada,
             // nunca item normal com nome nao informado silencioso.
-            bool inCatalog = threatId is long key && catalog.TryGetValue(key, out var found);
+            (string? Name, string Severity) found = (null, "desconhecida");
+            bool inCatalog = threatId is long key && catalog.TryGetValue(key, out found);
             (string? Name, string Severity) known = inCatalog ? found : (null, "desconhecida");
             // Identidade completa exige nome valido E severidade
             // conhecida; catalogo presente mas incompleto tambem e

@@ -82,7 +82,9 @@ internal sealed class RepairSession : IDisposable
     private RepairItemOutcome[] outcomes;
     private RepairUndoOutcome[] undoOutcomes;
     private bool consumed;
+#if SENTINELCORE_EXECUTOR_FIXTURE
     private bool undoUsed;
+#endif
     private bool disposed;
     private bool operationRunning;
     private readonly ManualResetEventSlim operationEnded = new(true);

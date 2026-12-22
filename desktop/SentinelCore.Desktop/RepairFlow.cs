@@ -415,10 +415,10 @@ internal sealed class RepairFlow : IDisposable
         }
         RepairSessionResult? result = null;
         RepairFlowState final;
-        int lastApplied = 0;
         try
         {
 #if SENTINELCORE_EXECUTOR_FIXTURE
+            int lastApplied = 0;
             result = current.ApplyFixture(presented, token, (applied, total) =>
             {
                 int monotonic = Math.Clamp(applied, lastApplied, total);

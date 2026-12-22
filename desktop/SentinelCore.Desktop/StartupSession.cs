@@ -65,7 +65,9 @@ internal sealed class StartupSession : IDisposable
     private IStartupApprovalFixtureStore? store;
     private StartupItemOutcome[] outcomes;
     private bool consumed;
+#if SENTINELCORE_EXECUTOR_FIXTURE
     private bool undoUsed;
+#endif
     private bool disposed;
     private bool operationRunning;
     private readonly ManualResetEventSlim operationEnded = new(true);

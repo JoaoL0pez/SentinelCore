@@ -1444,6 +1444,24 @@ class ValidationTests(unittest.TestCase):
         desk = (root / "docs" / "DESK-19.md").read_text(encoding="utf-8-sig")
         self.assertIn("19D — Homologação integrada limitada", desk)
 
+    def test_desk20_fix1_windows_compile_corrections(self):
+        root = Path(__file__).resolve().parents[1]
+        desk = root / "desktop" / "SentinelCore.Desktop"
+        history = (desk / "ReadDefenderHistory.cs").read_text(encoding="utf-8-sig")
+        self.assertIn('(string? Name, string Severity) found = (null, "desconhecida");', history)
+        self.assertNotIn("out var found", history)
+        for name in ("RepairFlow.cs", "StartupFlow.cs"):
+            flow = (desk / name).read_text(encoding="utf-8-sig")
+            self.assertLess(flow.index("#if SENTINELCORE_EXECUTOR_FIXTURE"),
+                            flow.index("int lastApplied = 0;"))
+        for name in ("RepairSession.cs", "StartupSession.cs"):
+            session = (desk / name).read_text(encoding="utf-8-sig")
+            self.assertIn("#if SENTINELCORE_EXECUTOR_FIXTURE\n    private bool undoUsed;\n#endif", session)
+        evidence = (root / "docs" / "evidencias" / "DESK-20-FIX1.md").read_text(encoding="utf-8-sig")
+        for token in ("CS0165", "CS0219", "CS0169", "nenhum comportamento alterado",
+                      "Não executado"):
+            self.assertIn(token, evidence)
+
     def test_desk15b01_concurrent_dispose_deterministic(self):
         root = Path(__file__).resolve().parents[1]
         session = (root / "desktop" / "SentinelCore.Desktop" / "StartupSession.cs").read_text(encoding="utf-8-sig")
