@@ -896,7 +896,9 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/17 {label}' for i, label in enumerate(('production unavailable without fallback or real write', 'exact identity and HKCU Run proof required', 'confirmation binds session digest principal scope and expiry', 'disable applies canonical bytes and reconciles', 'undo restores original bytes exactly', 'absence original undo deletes created value', 're-enable uses same closure apply and undo', 'divergence before apply blocks without write', 'cancellation preserves applied and reconciles', 'indeterminate readback blocks without retry', 'one-shot apply and one-shot undo refuse replay', 'empty machine and duplicate selection rejected', 'concurrent dispose idempotent and refuses later use', 'dispose in progress callback stops without further callback', 'concurrent apply and undo refused while operation running', 'dispose during running apply deterministic no callback after dispose', 'undo divergence blocks without write'), 1)] +
                          ['DESK-15B startup session fixture: 17 tests passed.'] +
                          [f'PASS: {i:02d}/18 {label}' for i, label in enumerate(('initial selection empty nothing pre-marked or prepared', 'production unavailable without confirmation panel or fallback', 'machine alias duplicate and unknown selection rejected', 'prepare and confirmation panel bound to two minutes', 'confirm gesture issues bound confirmation once', 'confirmed subset only completes with monotonic progress', 'counts before after honest entries only no performance promise', 'own undo restores bytes and counts', 'refusal means do not execute and preserves fixture', 'confirmation timeout expires without execution', 'selection change invalidates preparation and confirmation', 'cancellation partial reconciles counts and keeps undo', 'dispose idempotent seals flow deterministically', 'confirmation summary shows action and state per item', 'undo requires confirmed panel and refusal keeps undo', 'confirmed undo panel executes own undo once', 'selection change warns undo lost explicitly', 'dispose during execution deterministic reconciles no undo'), 1)] +
-                         ['DESK-15C/D startup selective flow: 18 tests passed.']) + "\n"
+                         ['DESK-15C/D startup selective flow: 18 tests passed.'] +
+                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('repair initial selection empty no recommendation', 'closed catalog three items counts reconciled', 'spooler running eligible restart', 'audio stopped eligible start not restart', 'explorer irreversible honest no exact undo', 'spooler and audio collateral warnings present', 'transitional unexpected scope ineligible explicit reasons', 'case alias duplicate and missing ineligible', 'expired snapshot ineligible session timeout', 'unconsulted source ineligible', 'exact identity selection limits 1 to 3 enforced', 'explorer stopped start shell semantics'), 1)] +
+                         ['DESK-16A repair plan: 12 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -1051,6 +1053,25 @@ class ValidationTests(unittest.TestCase):
         self.assertIn("fluxo com fixtures e produção recusada", evidence)
         self.assertIn("homologação visual", evidence)
         self.assertIn("não executada", evidence)
+
+    def test_desk16a_ledgers(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:855]) + "\n"
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("explorer irreversible honest", "other"), ""))
+
+    def test_desk16a_read_only_no_execution(self):
+        root = Path(__file__).resolve().parents[1]
+        plan = (root / "desktop" / "SentinelCore.Desktop" / "RepairPlan.cs").read_text(encoding="utf-8-sig")
+        for forbidden in ("ServiceController", "Process.Start", "Process.Kill", "RegistryKey",
+                          "SetValue", "DeleteValue", "writable", "sc.exe", "net start", "net stop"):
+            self.assertNotIn(forbidden, plan)
+        for token in ("servico:Spooler", "servico:Audiosrv", "processo:explorer.exe",
+                      "snapshot-expirado", "estado-transitorio", "escopo-divergente",
+                      "Irreversivel", "nao ha Desfazer exato", "iniciar-shell"):
+            self.assertIn(token, plan)
 
     def test_desk15b01_concurrent_dispose_deterministic(self):
         root = Path(__file__).resolve().parents[1]
@@ -1282,7 +1303,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 773)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 785)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -1590,7 +1611,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 773)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 785)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

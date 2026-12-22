@@ -1,0 +1,51 @@
+# DESK-16 — Soluções rápidas / reparos
+
+Catálogo fechado inicial: spooler de impressão (`servico:Spooler`),
+serviço de áudio (`servico:Audiosrv`) e Explorer do usuário atual
+(`processo:explorer.exe`). Fora do bloco, com gate próprio: limpeza de
+DNS, sincronização de horário, atualização do Defender/Windows Update,
+serviços além do catálogo, alteração de tipo de inicialização, parada
+definitiva, processos de terceiros, SFC/DISM e reset de rede.
+
+## 16A — Elegibilidade somente leitura (candidato)
+
+`RepairPlan.cs` sem WPF: identidade exata byte a byte (alias de caixa é
+duplicado/inelegível, nunca resolvido), estados fechados
+(`em-execucao`/`parado` elegíveis; transitorios, desconhecido e
+inesperado inelegíveis com motivo explícito), fonte consultada e escopo
+exato exigidos (Explorer só `usuario-atual`), item ausente inelegível,
+fora do catálogo contado e nunca elegível. Snapshot com validade de
+sessão de no máximo 2 minutos; expirado ou futuro torna tudo
+inelegível. Seleção inicialmente vazia, limites 1–3, sem recomendação
+automática e sem promessa de correção ("reiniciar pode restabelecer;
+não comprova causa").
+
+Semântica honesta de ação: serviço parado = `iniciar` (nunca
+"reiniciar"); em execução = `reiniciar`; Explorer = `iniciar-shell` /
+`reiniciar-shell`. Explorer é **irreversível quanto ao estado anterior
+exato**: janelas do shell fecham e não há Desfazer exato — relançar não
+restaura janelas, posições ou estado da sessão. Avisos por item:
+spooler pode interromper impressões e afetar a fila; áudio pode
+interromper reprodução e afetar dependentes; estado do serviço é
+restaurável, trabalho em curso não é garantido.
+
+Prova de não-escrita/não-execução por teste de fronteira (sem APIs de
+serviço/processo/registro no plano). Produção bloqueada; nenhuma
+execução real neste bloco.
+
+## Base e gates
+
+Base canônica declarada: cópia pós-DESK-15D (snapshot local `3ca8746`),
+**não validada no Windows** — DESK-15B/C/D e este candidato aguardam
+validação Windows integral no novo notebook e reconciliação de base
+antes de qualquer merge. Execução real de reparo, mesmo spooler/
+Explorer, é gate próprio pós-16D, item a item, com autorização
+específica e snapshot persistido validado. Integrado ≠ validado ≠
+autorizado para execução real.
+
+## Próximos
+
+16B sessão one-shot em fixture (confirmação vinculada, snapshot,
+releitura pré-ação, verificação, Desfazer de serviço com verificação de
+estado atual; Explorer sem Desfazer exato declarado), 16C UI seletiva
+honesta, 16D homologação integrada limitada.

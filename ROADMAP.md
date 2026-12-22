@@ -20,6 +20,7 @@ Metodologia aprovada pelo mantenedor: blocos funcionais maiores e coerentes, ent
 | DESK-15B | P0 | Sessão vinculada com rollback exato em fixture | Confirmação vinculada/expirável, prova HKCU Run, snapshot/rollback byte a byte em fixture incluindo ausência, Desfazer próprio, produção Unavailable | Candidato; validação Windows e revisão cruzadas pendentes |
 | DESK-15C | P0 | UI seletiva e medição antes/depois honesta | Seleção vazia sem recomendação, confirmação vinculada opaca, contagens de entradas antes/depois sem promessa de desempenho, Desfazer próprio, produção Unavailable | Candidato; validação Windows, revisão cruzada e homologação visual pendentes |
 | DESK-15D | P0 | Homologação integrada limitada e regressão | Ressalvas 15C incorporadas, checklist A–D, declaração limitada fluxo com fixtures e produção recusada, visual não executada | Candidato; validação Windows e revisão cruzada pendentes |
+| DESK-16A | P0 | Elegibilidade de reparos somente leitura | Catálogo fechado spooler/áudio/Explorer, identidade exata, estados fechados, iniciar≠reiniciar, Explorer irreversível sem Desfazer exato, seleção vazia, sem escrita/execução | Candidato; validação Windows e revisão cruzada pendentes |
 
 | ID | Prioridade | Entrega | Aceitação | Estado |
 |---|---|---|---|---|
