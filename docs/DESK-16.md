@@ -46,9 +46,21 @@ Explorer, é gate próprio pós-16D, item a item, com autorização
 específica e snapshot persistido validado. Integrado ≠ validado ≠
 autorizado para execução real.
 
+## 16B — Sessão one-shot em fixture (candidato)
+
+`RepairSession.cs` sem WPF e sem API real de serviço/processo:
+confirmação vinculada (sessão, digest seleção/ação/snapshot, principal,
+escopo fechado, ≤ 2 min; inválida/expirada consome), snapshot exato,
+releitura pré-ação, ação fixture iniciar/reiniciar só no subconjunto
+confirmado, verificação por releitura, indeterminado sem retry,
+cancelamento reconciliado e Dispose determinístico. Identidade Explorer
+completa (usuário/sessão/caminho/processo) vinculada no digest, resumo e
+verificação; dependências spooler/áudio no snapshot/confirmação ou
+ausência declarada explicitamente. Desfazer one-shot só de serviços com
+verificação de estado atual; Explorer declarado sem Desfazer exato.
+Produção `Unavailable`; execução real segue gate pós-16D. Base candidata
+não formalizada (cópia pós-16A+01, sem validação Windows).
+
 ## Próximos
 
-16B sessão one-shot em fixture (confirmação vinculada, snapshot,
-releitura pré-ação, verificação, Desfazer de serviço com verificação de
-estado atual; Explorer sem Desfazer exato declarado), 16C UI seletiva
-honesta, 16D homologação integrada limitada.
+16C UI seletiva honesta, 16D homologação integrada limitada.
