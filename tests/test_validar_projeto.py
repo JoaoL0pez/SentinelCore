@@ -884,7 +884,59 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('preview does not write policy', 'unknown is not confirmed absence', 'changed predecessor blocks publication', 'initial publication requires exact readback', 'revocation confirmed and rollback refused', 'unconfirmed publication never retries', 'cancelled publication does not write', 'flat row binds observed physical identity', 'mixed scope missing and duplicate evidence refused', 'changed metadata refuses confirmation without removal'), 1)] +
                          ['DESK-13Y/Z publication and visual selection: 10 tests passed.'] +
                          [f'PASS: {i:02d}/13 {label}' for i, label in enumerate(('production entry denied without provisioned authority', 'closed selection rejects empty aliases duplicates and missing targets', 'refusal consumes the session without observation', 'bound observation completes with progress and preserves fixtures', 'completed session cannot be replayed', 'revoked fresh policy refuses before admission', 'pre cancellation stops without mutation', 'confirmation binds session selection principal scope and expiry', 'mid cancellation preserves confirmed observed bytes', 'progress callback failure blocks preserving observed bytes', 'dispose is idempotent and refuses later use', 'mid block preserves confirmed observed bytes', 'fixture disposition removes only the selected disposable slots'), 1)] +
-                         ['DESK-14A cleanup session composition: 13 tests passed.']) + "\n"
+                         ['DESK-14A cleanup session composition: 13 tests passed.'] +
+                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('initial selection empty and nothing pre-marked or prepared', 'production unavailable without confirmation panel or fallback', 'confirmed subset only completes with distinct per-target bytes', 'refusal means do not execute and preserves fixtures', 'reprepare and reconfirm after refusal uses a new session', 'confirmation timeout expires without execution', 'confirmation never cloned or reissued with fresh validity', 'selection change invalidates preparation and confirmation', 'windows scope duplicates and visible limits rejected before session', 'refresh exception structured as blocked preserving observed bytes', 'cancellation structured preserving observed bytes', 'dispose during run seals flow without deadlock or exception'), 1)] +
+                         ['DESK-14B cleanup confirmation flow: 12 tests passed.'] +
+                         [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('foreign confirmation with distinct selection size refused', 'selection digest divergence refused', 'principal divergence refused', 'windows scope never widens current user confirmation', 'expired presentation consumes session without observation', 'reused confirmation refused after single use', 'validity above ceiling clamped to two minutes', 'bound confirmation observes exact distinct byte total'), 1)] +
+                         ['DESK-14B confirmation binding: 8 tests passed.']) + "\n"
+
+    def test_desk14b_ledgers(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:772]) + "\n"
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("refusal means do not execute", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("principal divergence refused", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), "", allow_previous=True))
+        r = self.execute()
+        r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0, stdout=previous, stderr=""))
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 696)
+
+    def test_desk14b_fixture_boundary(self):
+        root = Path(__file__).resolve().parents[1]
+        desktop = root / "desktop" / "SentinelCore.Desktop"
+        for name in ("MaintenanceWindow.cs", "MaintenanceCleanupFlow.cs", "PageActions.cs"):
+            text = (desktop / name).read_text(encoding="utf-8-sig")
+            self.assertNotIn("ExecuteFixture", text, name)
+            self.assertNotIn("SENTINELCORE_EXECUTOR_FIXTURE", text, name)
+        for csproj in (root / "desktop").rglob("*.csproj"):
+            if "ReadTests" in csproj.name:
+                continue
+            self.assertNotIn("SENTINELCORE_EXECUTOR_FIXTURE", csproj.read_text(encoding="utf-8-sig"), str(csproj))
+        flow = (desktop / "MaintenanceCleanupFlow.cs").read_text(encoding="utf-8-sig")
+        self.assertNotIn(".Prepare(", flow)
+        self.assertIn("TryOpenProduction", flow)
+
+    def test_desk14b_confirmation_opacity_and_initial_selection(self):
+        root = Path(__file__).resolve().parents[1]
+        desktop = root / "desktop" / "SentinelCore.Desktop"
+        for name in ("MaintenanceWindow.cs", "PageActions.cs", "dashboard.html", "dashboard.js"):
+            text = (desktop / name).read_text(encoding="utf-8-sig")
+            self.assertNotIn("SelectionDigest", text, name)
+            self.assertNotIn("SessionId", text, name)
+        window = (desktop / "MaintenanceWindow.cs").read_text(encoding="utf-8-sig")
+        self.assertNotIn("IsSelected = true", window)
+        self.assertIn("Execução de limpeza indisponível nesta versão", window)
+        self.assertIn("Nenhum arquivo foi excluído", window)
+
+    def test_desk14b_ram_elevated_report_compatibility(self):
+        root = Path(__file__).resolve().parents[1]
+        report = (root / "desktop" / "SentinelCore.Desktop" / "ReadReport.cs").read_text(encoding="utf-8-sig")
+        self.assertIn('"elevado"', report)
+        rules = (root / "desktop" / "SentinelCore.Core" / "MachineMetricRules.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("75", rules)
+        self.assertIn("85", rules)
 
     def test_publication_selection_ledger(self):
         output = self.native_output()
@@ -1108,7 +1160,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 696)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 716)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -1416,7 +1468,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 696)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 716)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

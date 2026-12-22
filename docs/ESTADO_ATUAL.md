@@ -1,4 +1,21 @@
-# Estado atual — handoff 30/11/2026
+# Estado atual — handoff 22/12/2026 (DESK-14B candidato)
+
+DESK-14A + corretivo 01 validados no Windows (31/31 etapas, 1.681 testes
+reais: 325 PowerShell, 660 Python, 696 C#; relatório SHA-256
+617e0551331422bbf02c159377612a037d1e87d68cf0d06b65cd24e56fc4f820),
+revisão cruzada sem bloqueador e merge autônomo na `main` em `164103e`.
+Homologação funcional não executada; limpeza real bloqueada.
+
+DESK-14B candidato sobre essa base: fluxo de confirmação/execução seletiva
+(`MaintenanceCleanupFlow` + painel na `MaintenanceWindow`), seleção
+inicial vazia, confirmação opaca one-shot sem clonagem com nova validade,
+recusa/fechar/timeout sem executar, produção `Unavailable` honesta sem
+fallback. Ledgers C# novos 12+8; previsão Windows 1.705 testes
+(325+664+716), 31 etapas — previsão, não resultado. Validação Windows e
+revisão cruzada pendentes; sem homologação declarada. Ver
+`docs/evidencias/DESK-14B.md`.
+
+## Histórico anterior (handoff 30/11/2026)
 
 ## Checkpoint DESK-13Y/Z — 11/12/2026
 

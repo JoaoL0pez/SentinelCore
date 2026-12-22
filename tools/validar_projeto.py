@@ -117,7 +117,7 @@ def fnd04a_tests_ok(out, err):
 
 def native_read_tests_ok(out, err, allow_previous=False):
     lines = [line.strip() for line in out.splitlines() if line.strip()]
-    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772) if allow_previous else (772,)):
+    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794) if allow_previous else (794,)):
         return False
     for start, summary in ((0, "DESK-03A native: 10 tests passed."),
                            (11, "DESK-03B rules: 10 tests passed."),
@@ -725,7 +725,19 @@ def native_read_tests_ok(out, err, allow_previous=False):
     if offset == len(lines):
         return allow_previous
     labels = ('production entry denied without provisioned authority', 'closed selection rejects empty aliases duplicates and missing targets', 'refusal consumes the session without observation', 'bound observation completes with progress and preserves fixtures', 'completed session cannot be replayed', 'revoked fresh policy refuses before admission', 'pre cancellation stops without mutation', 'confirmation binds session selection principal scope and expiry', 'mid cancellation preserves confirmed observed bytes', 'progress callback failure blocks preserving observed bytes', 'dispose is idempotent and refuses later use', 'mid block preserves confirmed observed bytes', 'fixture disposition removes only the selected disposable slots')
-    return lines[offset:] == [f"PASS: {i:02d}/13 {label}" for i, label in enumerate(labels, 1)] + ['DESK-14A cleanup session composition: 13 tests passed.']
+    if lines[offset:offset+14] != [f"PASS: {i:02d}/13 {label}" for i, label in enumerate(labels, 1)] + ['DESK-14A cleanup session composition: 13 tests passed.']:
+        return False
+    offset += 14
+    if offset == len(lines):
+        return allow_previous
+    labels = ('initial selection empty and nothing pre-marked or prepared', 'production unavailable without confirmation panel or fallback', 'confirmed subset only completes with distinct per-target bytes', 'refusal means do not execute and preserves fixtures', 'reprepare and reconfirm after refusal uses a new session', 'confirmation timeout expires without execution', 'confirmation never cloned or reissued with fresh validity', 'selection change invalidates preparation and confirmation', 'windows scope duplicates and visible limits rejected before session', 'refresh exception structured as blocked preserving observed bytes', 'cancellation structured preserving observed bytes', 'dispose during run seals flow without deadlock or exception')
+    if lines[offset:offset+13] != [f"PASS: {i:02d}/12 {label}" for i, label in enumerate(labels, 1)] + ['DESK-14B cleanup confirmation flow: 12 tests passed.']:
+        return False
+    offset += 13
+    if offset == len(lines):
+        return allow_previous
+    labels = ('foreign confirmation with distinct selection size refused', 'selection digest divergence refused', 'principal divergence refused', 'windows scope never widens current user confirmation', 'expired presentation consumes session without observation', 'reused confirmation refused after single use', 'validity above ceiling clamped to two minutes', 'bound confirmation observes exact distinct byte total')
+    return lines[offset:] == [f"PASS: {i:02d}/08 {label}" for i, label in enumerate(labels, 1)] + ['DESK-14B confirmation binding: 8 tests passed.']
 
 
 def git_value(root, *args):

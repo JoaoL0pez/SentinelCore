@@ -99,3 +99,46 @@ unificação.
 4. Entrada de produção continua recusada sem autoridade provisionada.
 5. Regressão desktop e critérios funcionais declarados pelo mantenedor,
    com relatório integral e manifesto do checkpoint.
+
+## DESK-14B — interface de confirmação e execução seletiva (candidato)
+
+Sobre a `main` pós-merge do 14A (`164103e`, validação Windows 31/31,
+1.681 testes reais, revisão cruzada sem bloqueador; homologação funcional
+não executada e limpeza real bloqueada):
+
+- `MaintenanceCleanupFlow` (sem WPF) é a máquina de estados fechada
+  `Idle → Selected → Prepared → AwaitingConfirmation → Running →
+  Completed | Blocked | Cancelled | Refused | Expired | Unavailable`.
+  A `MaintenanceWindow` apenas renderiza: seleção inicial vazia, sem
+  pré-marcação; botão "Preparar limpeza da seleção" só com seleção
+  elegível (1–32 itens, primeiro nível, somente usuário atual, até
+  64 MiB), com limites visíveis e explicação quando fora da elegibilidade.
+- Confirmação opaca: emitida só pelo gesto explícito na UI, guardada em
+  campo privado do fluxo, nunca exibida/serializada/logada nem enviada ao
+  renderer (sem digest, sem identificador de sessão, sem expiração
+  absoluta copiável — só contagem regressiva relativa). Nunca clonada nem
+  reemitida com nova validade: o prazo do painel (≤ 2 min) é fixado ao
+  abrir a confirmação e o gesto vincula a confirmação ao tempo restante.
+- Recusa, fechar a janela/painel e timeout significam não executar e
+  descartam a sessão; qualquer desfecho que não seja conclusão exige
+  repreparar + reconfirmar com sessão nova. Mudança de seleção invalida
+  preparação e confirmação pendentes.
+- Execução somente do subconjunto confirmado, pela reobservação vinculada
+  `ObserveAll` com progresso simples (x de N, bytes observados);
+  reconciliação de resultados é do 14C. Exceções na fronteira do fluxo
+  viram estado fechado `Blocked` preservando bytes já observados, sem
+  detalhe interno na UI. Dono único do Dispose: a sessão é disposta uma
+  vez, após a tarefa terminar; fechar durante a execução só cancela, e
+  callbacks de geração antiga são ignorados.
+- Produção continua recusada: `TryOpenProduction` nulo sem
+  provisionamento/antirrollback homologados, sem fallback; a UI cai em
+  `Unavailable` com texto honesto e sem painel de confirmação sobre
+  sessão inexistente. Escopo CurrentUser nunca é ampliado pela autoridade
+  LocalMachine. Fixtures descartáveis só nos testes; nenhum alvo pessoal.
+- Ledgers novos: fluxo 12 casos e confirmação isolada 8 casos (estrangeira
+  com tamanho distinto, digest, principal, escopo Windows, expirada,
+  reusada, teto de validade, total exato), sem inflar o ledger 13/13 do
+  14A. Previsão Windows: 716 C# e 664 Python, total previsto 1.705
+  (325 PowerShell + 664 Python + 716 C#), 31 etapas — previsão, não
+  resultado; só o relatório integral da base exata confirma. Sem
+  homologação declarada no 14B (é do 14D).

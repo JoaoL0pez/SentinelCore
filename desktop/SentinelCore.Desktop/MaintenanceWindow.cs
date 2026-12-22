@@ -1,7 +1,8 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Globalization;
+using System.Windows.Threading;
 
 namespace SentinelCore.Desktop;
 
@@ -55,6 +56,21 @@ internal sealed class MaintenanceWindow : Window
         var physicalButton = new Button { Content = "Conferir identidade física da seleção", IsEnabled = false, Padding = new Thickness(10,6,10,6) };
         var physicalSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,4,0,8) };
         reviewPanel.Children.Add(physicalButton); reviewPanel.Children.Add(physicalSummary);
+        // DESK-14B: preparation/confirmation panel. Production opening
+        // always refuses today, so this lands in an honest unavailable
+        // state; no confirmation is ever shown over a nonexistent session,
+        // and nothing here deletes files or promises future availability.
+        var prepareButton = new Button { Content = "Preparar limpeza da seleção", IsEnabled = false, Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,3,0,3) };
+        var flowSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,4,0,8) };
+        var confirmPanel = new StackPanel { Visibility = Visibility.Collapsed };
+        var confirmSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,4,0,4) };
+        var confirmButton = new Button { Content = "Confirmar limpeza destes itens", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,3,0,3) };
+        var refuseButton = new Button { Content = "Cancelar (não executar)", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,3,0,3) };
+        reviewPanel.Children.Add(prepareButton); reviewPanel.Children.Add(flowSummary);
+        reviewPanel.Children.Add(confirmPanel);
+        confirmPanel.Children.Add(confirmSummary); confirmPanel.Children.Add(confirmButton); confirmPanel.Children.Add(refuseButton);
+        var flow = MaintenanceCleanupFlow.CreateProduction();
+        var countdown = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         CancellationTokenSource? active = null;
         bool userCancelled = false, checkingPhysical = false;
         TemporaryReviewRow[] reviewRows = [];
@@ -66,12 +82,19 @@ internal sealed class MaintenanceWindow : Window
         {
             reviewRows = []; totalCandidates = 0; reviewButton.IsEnabled = false;
             reviewPanel.Visibility = Visibility.Collapsed; reviewList.Items.Clear(); selectedSummary.Text = ""; physicalSummary.Text = ""; physicalButton.IsEnabled = false;
+            countdown.Stop(); flow.SetSelection([]); confirmPanel.Visibility = Visibility.Collapsed; flowSummary.Text = ""; prepareButton.IsEnabled = false;
         }
         reviewList.SelectionChanged += (_, _) =>
         {
             var indices = reviewList.SelectedItems.Cast<ListBoxItem>().Select(i => (int)i.Tag).Where(i => i >= 0 && i < reviewRows.Length).ToArray();
             selectedSummary.Text = $"Selecionados para revisão: {indices.Length} · " + Bytes(indices.Sum(i => reviewRows[i].LogicalBytes)) + ". Nenhuma autorização de limpeza.";
             physicalSummary.Text = ""; physicalButton.IsEnabled = active is null && MaintenancePhysicalSelection.Eligible(SelectedRows());
+            // Selection change invalidates any preparation/confirmation.
+            countdown.Stop(); confirmPanel.Visibility = Visibility.Collapsed; flowSummary.Text = "";
+            flow.SetSelection(SelectedRows().Select(r => new CleanupSelectionItem(r.Name, r.LogicalBytes, r.Scope)).ToArray());
+            prepareButton.IsEnabled = active is null && MaintenancePhysicalSelection.Eligible(SelectedRows());
+            if (indices.Length > 0 && !MaintenancePhysicalSelection.Eligible(SelectedRows()))
+                flowSummary.Text = "Seleção fora dos limites de preparação: somente até 32 arquivos do primeiro nível do usuário atual, até 64 MiB no total, com identidade física conferível.";
         };
         reviewButton.Click += (_, _) =>
         {
@@ -88,6 +111,70 @@ internal sealed class MaintenanceWindow : Window
         };
         const string initial = "Nenhuma análise executada. Selecione as categorias e clique em Analisar temporários.";
         output.Text = initial;
+        void ShowConfirmation()
+        {
+            var items = flow.Selection;
+            confirmSummary.Text = $"Confirmar exatamente estes {items.Count} item(ns) do usuário atual, total " + Bytes(flow.SelectionBytes) +
+                " (limites: até 32 itens, até 64 MiB, somente usuário atual):\n" +
+                string.Join("\n", items.Select(i => "· " + i.Name + " · " + Bytes(i.Bytes))) +
+                "\nA confirmação vale por no máximo 2 minutos e uma única vez. Cancelar, fechar ou deixar expirar significa não executar.";
+            confirmPanel.Visibility = Visibility.Visible;
+            countdown.Start();
+        }
+        countdown.Tick += (_, _) =>
+        {
+            if (flow.ExpireIfNeeded())
+            {
+                countdown.Stop(); confirmPanel.Visibility = Visibility.Collapsed;
+                flowSummary.Text = "Confirmação expirada. Nada foi executado; prepare novamente para uma nova confirmação.";
+                prepareButton.IsEnabled = active is null && MaintenancePhysicalSelection.Eligible(SelectedRows());
+                return;
+            }
+            if (flow.State == CleanupFlowState.AwaitingConfirmation)
+                flowSummary.Text = $"Aguardando confirmação · restam {Math.Ceiling(flow.ConfirmationRemaining.TotalSeconds):0} segundo(s).";
+        };
+        prepareButton.Click += (_, _) =>
+        {
+            if (active is not null || lifetime.IsCancellationRequested) return;
+            if (!MaintenancePhysicalSelection.Eligible(SelectedRows())) return;
+            flow.SetSelection(SelectedRows().Select(r => new CleanupSelectionItem(r.Name, r.LogicalBytes, r.Scope)).ToArray());
+            var state = flow.Prepare(lifetime);
+            if (state == CleanupFlowState.Prepared && flow.RequestConfirmation()) { flowSummary.Text = ""; ShowConfirmation(); }
+            else if (state == CleanupFlowState.Unavailable)
+                flowSummary.Text = "Execução de limpeza indisponível nesta versão: autoridade de produção não provisionada. Nenhum arquivo foi excluído.";
+            else flowSummary.Text = "Preparação recusada. Nenhum arquivo foi excluído.";
+        };
+        refuseButton.Click += (_, _) =>
+        {
+            countdown.Stop(); flow.Refuse(); confirmPanel.Visibility = Visibility.Collapsed;
+            flowSummary.Text = "Cancelado. Nada foi executado; uma nova tentativa exige preparar e confirmar novamente.";
+            prepareButton.IsEnabled = active is null && MaintenancePhysicalSelection.Eligible(SelectedRows());
+        };
+        confirmButton.Click += async (_, _) =>
+        {
+            if (active is not null || !flow.Confirm()) { flowSummary.Text = "Confirmação expirada ou inválida. Nada foi executado."; confirmPanel.Visibility = Visibility.Collapsed; countdown.Stop(); return; }
+            countdown.Stop(); confirmPanel.Visibility = Visibility.Collapsed;
+            using var source = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+            active = source; userCancelled = false;
+            user.IsEnabled = windows.IsEnabled = expanded.IsEnabled = analyze.IsEnabled = close.IsEnabled = reviewList.IsEnabled = physicalButton.IsEnabled = prepareButton.IsEnabled = false;
+            cancel.IsEnabled = true; flowSummary.Text = "Reobservando itens confirmados…";
+            try
+            {
+                var result = await Task.Run(() => flow.RunConfirmed(p =>
+                    Dispatcher.InvokeAsync(() => flowSummary.Text = $"Reobservando itens confirmados: {p.Completed} de {p.Total} · " + Bytes(p.ObservedBytes) + " observados."), source.Token), source.Token);
+                flowSummary.Text = result.State switch
+                {
+                    CleanupFlowState.Completed => "Itens confirmados reobservados: " + Bytes(result.ObservedBytes) + ". Nenhum arquivo foi excluído nesta versão.",
+                    CleanupFlowState.Cancelled => "Cancelado. Bytes já observados preservados no resultado; nenhum arquivo foi excluído.",
+                    CleanupFlowState.Expired => "Confirmação expirada. Nada foi executado.",
+                    CleanupFlowState.Refused => "Execução recusada. Nada foi executado.",
+                    _ => "Bloqueado com segurança. Nenhum arquivo foi excluído; prepare e confirme novamente para tentar outra vez."
+                };
+            }
+            catch (OperationCanceledException) { flowSummary.Text = "Cancelado. Nenhum arquivo foi excluído."; }
+            catch (Exception) { flowSummary.Text = "Indisponível. Nenhum arquivo foi excluído."; }
+            finally { active = null; user.IsEnabled = windows.IsEnabled = expanded.IsEnabled = close.IsEnabled = reviewList.IsEnabled = true; analyze.IsEnabled = user.IsChecked == true || windows.IsChecked == true; cancel.IsEnabled = false; physicalButton.IsEnabled = MaintenancePhysicalSelection.Eligible(SelectedRows()); prepareButton.IsEnabled = MaintenancePhysicalSelection.Eligible(SelectedRows()); }
+        };
         physicalButton.Click += async (_, _) =>
         {
             if (active is not null || lifetime.IsCancellationRequested) return;
@@ -146,6 +233,7 @@ internal sealed class MaintenanceWindow : Window
         Closing += (_, e) =>
         {
             if (active is not null) { e.Cancel = true; userCancelled = true; cancel.IsEnabled = false; active.Cancel(); if (checkingPhysical) physicalSummary.Text = "Cancelamento solicitado; feche após a consulta terminar."; else output.Text = "Cancelamento solicitado; feche após a consulta terminar."; }
+            else { countdown.Stop(); flow.Refuse(); flow.Dispose(); }
         };
         close.Click += (_, _) => Close();
         Label("Otimização · orientações de desempenho", true);
@@ -162,7 +250,7 @@ internal sealed class MaintenanceWindow : Window
             output.Background = new SolidColorBrush(Color.FromRgb(29,47,65)); output.Foreground = Foreground;
             user.Foreground = windows.Foreground = expanded.Foreground = Foreground;
             reviewList.Background = output.Background; reviewList.Foreground = Foreground;
-            if (owner.TryFindResource("ToolbarButtonStyle") is Style style) foreach (var button in new[] { analyze, cancel, close, reviewButton, physicalButton }) button.Style = style;
+            if (owner.TryFindResource("ToolbarButtonStyle") is Style style) foreach (var button in new[] { analyze, cancel, close, reviewButton, physicalButton, prepareButton, confirmButton, refuseButton }) button.Style = style;
         }
     }
 }
