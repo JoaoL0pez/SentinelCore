@@ -76,6 +76,13 @@ estado nesta versão: plano sem observações, catálogo inelegível
 `Unavailable`; execução real segue gate pós-16D. Base candidata não
 formalizada (cópia pós-16B, sem validação Windows).
 
-## Próximos
+## 16D — Homologação integrada limitada (candidato)
 
-16D homologação integrada limitada.
+Consolidação documental/regressão do conjunto 16A+01+16B+16C:
+checklist A homologável com fixtures / B gates fora / C regressão /
+D declaração limitada **"fluxo com fixtures, produção recusada e sem coletor de estado"**, válida só após validação Windows integral e
+revisão cruzada sem bloqueador. Homologação visual não executada.
+Coletor somente leitura de estado registrado como pré-requisito de
+elegibilidade real futura (sem ele, `nao-observado`); coletor não
+autoriza execução. Produção `Unavailable`; execução real segue gate
+pós-16D, item a item. Ver `docs/evidencias/DESK-16D.md`.

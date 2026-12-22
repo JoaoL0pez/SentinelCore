@@ -1124,6 +1124,19 @@ class ValidationTests(unittest.TestCase):
                       "Base candidata não formalizada", "sem coletor"):
             self.assertIn(token, evidence)
 
+
+    def test_desk16d_homologation_boundary(self):
+        root = Path(__file__).resolve().parents[1]
+        evidence = (root / "docs" / "evidencias" / "DESK-16D.md").read_text(encoding="utf-8-sig")
+        for token in ("fluxo com fixtures, produção recusada e sem coletor de estado",
+                      "Coletor somente leitura", "pré-requisito",
+                      "homologação visual", "não executada", "nao-observado",
+                      "Nunca declarar"):
+            self.assertIn(token, evidence)
+        doc = (root / "docs" / "DESK-16.md").read_text(encoding="utf-8-sig")
+        self.assertIn("16D — Homologação integrada limitada", doc)
+        self.assertIn("sem coletor de estado", doc)
+
     def test_desk15b01_concurrent_dispose_deterministic(self):
         root = Path(__file__).resolve().parents[1]
         session = (root / "desktop" / "SentinelCore.Desktop" / "StartupSession.cs").read_text(encoding="utf-8-sig")

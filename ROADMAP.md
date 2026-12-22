@@ -23,6 +23,7 @@ Metodologia aprovada pelo mantenedor: blocos funcionais maiores e coerentes, ent
 | DESK-16A | P0 | Elegibilidade de reparos somente leitura | Catálogo fechado spooler/áudio/Explorer, identidade exata, estados fechados, iniciar≠reiniciar, Explorer irreversível sem Desfazer exato, seleção vazia, sem escrita/execução | Candidato; validação Windows e revisão cruzada pendentes |
 | DESK-16B | P0 | Sessão one-shot de reparos em fixture | Confirmação vinculada, identidade Explorer completa, dependências ou ausência declarada, Desfazer de serviço verificado, Explorer sem Desfazer exato, produção Unavailable | Candidato; validação Windows e revisão cruzada pendentes |
 | DESK-16C | P0 | UI seletiva honesta de reparos | Central de Soluções Rápidas, seleção vazia, inelegíveis com motivo, confirmação vinculada com resumo completo, resultado antes/depois honesto, Desfazer com painel confirmado, demais cartões indisponíveis com motivo, produção Unavailable | Candidato; validação Windows, revisão cruzada e homologação visual pendentes |
+| DESK-16D | P0 | Homologação integrada limitada e regressão | Checklist A–D, declaração limitada fluxo com fixtures/produção recusada/sem coletor, coletor somente leitura pré-requisito futuro, visual não executada | Candidato; validação Windows e revisão cruzada pendentes |
 
 | ID | Prioridade | Entrega | Aceitação | Estado |
 |---|---|---|---|---|
