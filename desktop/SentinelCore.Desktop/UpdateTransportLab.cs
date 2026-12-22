@@ -6,7 +6,8 @@ using System.Text;
 namespace SentinelCore.Desktop;
 
 // Offline transport contract only. No HTTP client, credentials or live provider.
-internal sealed record UpdatePageLab(int Status, string MediaType, Stream Body);
+internal sealed record UpdatePageLab(int Status, string MediaType, Stream Body,
+    string? ContentEncoding = null, long? ContentLength = null);
 internal static class UpdateTransportLab
 {
     internal const int PageSize = 25, MaxPages = 3;

@@ -29,6 +29,7 @@ Metodologia aprovada pelo mantenedor: blocos funcionais maiores e coerentes, ent
 | DESK-17C | P0 | UI de vistoria de segurança honesta somente leitura | Gesto explícito, progresso por fonte, alertas motivo/orientação Segurança do Windows, histórico descrito, resultado volátil, textos proibidos, complementar ao Defender | Candidato; validação Windows, revisão cruzada e homologação visual pendentes |
 | DESK-17D | P0 | Homologação integrada limitada e regressão | Checklist A–D, declaração limitada vistoria somente leitura fixtures/fontes declaradas sem detecção própria/remoção/quarentena, ressalva retenção volátil 5 min, visual não executada | Candidato; validação Windows e revisão cruzada pendentes |
 | DESK-18A | P0 | Modelo de verificação de versão somente leitura | Fonte fixture única, consentimento vinculado uso único, estados/cobertura/motivos fechados, sem nova só completa fresca, versão pública não atribuída indisponível, sem rede/download/instalação | Candidato; validação Windows e revisão cruzada pendentes |
+| DESK-18B | P0 | Fonte declarada com fixtures | Transporte simulado URI fixa, terminal vazia, limites/prazo/rejeições motivos fechados, snapshot instável indisponível, HTTPS inalcançável, sem rede/download/instalação | Candidato; validação Windows e revisão cruzada pendentes |
 
 | ID | Prioridade | Entrega | Aceitação | Estado |
 |---|---|---|---|---|

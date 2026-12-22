@@ -20,8 +20,29 @@ atribuída como indisponível honesto sem consultar fonte, resultado
 volátil de até 5 minutos e Dispose determinístico. Ver
 `docs/evidencias/DESK-18A.md`.
 
+## 18B — Fonte declarada com fixtures (candidato)
+
+Contrato documentado antes de codar: o endpoint público seria
+`GET https://api.github.com/repos/JoaoL0pez/SentinelCore/releases`
+com paginação `per_page=25&page=N`, rate limit não autenticado por
+IP (403/429) e campos consumidos apenas `tag_name`, `draft`,
+`prerelease`, `body` (projeção minimizada; URLs/assets/comandos da
+resposta ignorados). Neste subpasso nenhuma rede acontece:
+`UpdateFixtureSource.cs` recebe páginas somente de provedor fixture
+injetado em memória, entrega à fixture apenas a URI fixa compilada
+(host/repositório/caminho/query constantes), exige página terminal
+vazia (25×3), limites agregados de 50 registros/256 KiB, prazo
+cooperativo de 10 s e rejeita com motivos fechados rate limit,
+redirect, status, mídia, compressão, tamanho declarado divergente,
+UTF-8 inválido, paginação inválida e snapshot instável entre
+páginas (tag repetida ou página curta seguida de não vazia).
+Snapshot incompleto é parcial e nunca vira "sem nova versão" no
+fluxo 18A. O adaptador HTTPS de laboratório continua não conectado:
+teste de fronteira prova que nenhum arquivo de runtime o
+referencia. Sem download, instalação, token ou escrita. Ver
+`docs/evidencias/DESK-18B.md`.
+
 ## Próximos subpassos
 
-18B fonte declarada com fixtures (transporte simulado, adaptador
-HTTPS inalcançável provado), 18C UI honesta sem baixar/instalar,
-18D homologação integrada limitada com a declaração máxima do bloco.
+18C UI honesta sem baixar/instalar, 18D homologação integrada
+limitada com a declaração máxima do bloco.

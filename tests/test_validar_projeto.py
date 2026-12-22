@@ -910,7 +910,9 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/25 {label}' for i, label in enumerate(('inspection explicit gesture only nothing collected on open', 'explicit run progress per source complete coverage', 'summary read only complementary coverage volatile guidance', 'no alerts never absence of threats verdict', 'alerts carry reason source time windows security guidance', 'forbidden texts absent no verdict score or threat action', 'empty history window fact not clean verdict', 'history item described past defender action no action offered', 'history unavailable honest never no detections', 'source failure partial unknown never ok', 'passive mode passed to history unknown context', 'cancellation publishes no partial result', 'volatile result cleared on close dispose idempotent', 'truncated history partial explicit limit', 'effective coverage includes dependent history never complete when unavailable', 'confirmation scope sources limits defender only history informed gesture', 'unconfirmed expired wrong scope confirmation collects nothing', 'active history detection alerts summary coverage never complete unknown action', 'inconsistent history snapshot downgraded partial never shown as fact', 'history accepted only with normal mode sampled same inspection', 'known active abandoned history alerts coverage never complete', 'inconsistent path identity history items hidden count alert single', 'confirmation one shot bound instance replay cross flow collect nothing', 'empty partial history declared source window limit coverage no threat conclusion', 'clear during run publishes nothing result expires stale empty coverage partial'), 1)] +
                          ['DESK-17C security inspection flow: 25 tests passed.'] +
                          [f'PASS: {i:02d}/14 {label}' for i, label in enumerate(('fixture nova versao completa sem autorizar acao', 'sem nova versao apenas cobertura completa', 'parcial indisponivel mesmo com candidata', 'versao publica nao atribuida sem consultar fonte', 'versao instalada desconhecida indisponivel', 'sem confirmacao fonte nao consultada', 'confirmacao forjada outra instancia ou canal nao consulta', 'confirmacao expirada e replay nao consultam', 'catalogo duplicado ambiguo indisponivel', 'falha de fonte indisponivel honesto', 'coleta expirada nunca sem nova versao', 'canal estavel ignora beta e beta considera', 'clear durante coleta nao publica resultado', 'retencao volatil cinco minutos e dispose deterministico'), 1)] +
-                         ['DESK-18A update check flow: 14 tests passed.']) + "\n"
+                         ['DESK-18A update check flow: 14 tests passed.'] +
+                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('fixture uri fixa oficial paginacao terminal vazia completa', 'sem pagina terminal vazia cobertura parcial nunca completa', 'limites agregados entradas e bytes indisponivel', 'rate limit simulado indisponivel motivo fechado', 'redirect status midia compressao recusados sem seguir', 'tamanho declarado divergente e utf8 invalido recusados', 'snapshot instavel entre paginas indisponivel sem cobertura', 'prazo dez segundos excedido indisponivel', 'cancelamento cooperativo propaga sem publicar', 'fluxo com fonte fixture declarada nova versao completa', 'fluxo parcial rate limit nunca sem nova versao', 'pagina acima do tamanho e json invalido recusados'), 1)] +
+                         ['DESK-18B update fixture source: 12 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -1148,7 +1150,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17a_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 82]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 95]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1210,7 +1212,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17c_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 41]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 54]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1368,6 +1370,31 @@ class ValidationTests(unittest.TestCase):
         evidence = (root / "docs" / "evidencias" / "DESK-18A.md").read_text(encoding="utf-8-sig")
         for token in ("somente leitura", "fixture", "nenhum download",
                       "Base candidata não formalizada", "não validada no Windows"):
+            self.assertIn(token, evidence)
+
+    def test_desk18b_fixture_source_https_unreachable_boundary(self):
+        root = Path(__file__).resolve().parents[1]
+        desktop = root / "desktop" / "SentinelCore.Desktop"
+        source = (desktop / "UpdateFixtureSource.cs").read_text(encoding="utf-8-sig")
+        for token in ("UpdateCheckSourceKind.Fixture", "api.github.com/repos/",
+                      "SnapshotUnstable", "RateLimited", "Deadline",
+                      "NENHUMA rede", "nao conectado"):
+            self.assertIn(token, source)
+        for forbidden in ("HttpClient", "SocketsHttpHandler", "Process.Start",
+                          "File.Write", "DownloadFile", "baixar agora",
+                          "instalar agora"):
+            self.assertNotIn(forbidden, source)
+        # Adaptador HTTPS de laboratorio inalcançavel: nenhum arquivo
+        # de runtime o referencia; so o proprio arquivo e os testes.
+        for path in desktop.glob("*.cs"):
+            if path.name == "UpdateHttpsCandidate.cs":
+                continue
+            self.assertNotIn("UpdateHttpsCandidate",
+                             path.read_text(encoding="utf-8-sig"), path.name)
+        evidence = (root / "docs" / "evidencias" / "DESK-18B.md").read_text(encoding="utf-8-sig")
+        for token in ("somente fixture", "rede real", "inalcançável",
+                      "Nenhum download", "Base candidata não formalizada",
+                      "não validada no Windows"):
             self.assertIn(token, evidence)
 
     def test_desk15b01_concurrent_dispose_deterministic(self):
@@ -1600,7 +1627,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 899)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 911)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -1908,7 +1935,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 899)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 911)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

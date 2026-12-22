@@ -32,6 +32,24 @@ internal static class UpdateCheckReasons
     internal const string SourceFailed = "fonte-indisponivel";
     internal const string StaleSnapshot = "coleta-expirada-ou-futura";
     internal const string ConfirmationInvalid = "confirmacao-invalida";
+    internal const string RateLimited = "limite-de-taxa-da-fonte";
+    internal const string RedirectRefused = "redirecionamento-recusado";
+    internal const string StatusRefused = "status-da-fonte-recusado";
+    internal const string MediaRefused = "midia-da-fonte-recusada";
+    internal const string EncodingRefused = "compressao-da-fonte-recusada";
+    internal const string SizeLimit = "limite-de-tamanho-da-fonte";
+    internal const string InvalidUtf8 = "utf8-invalido-da-fonte";
+    internal const string PaginationInvalid = "paginacao-invalida-ou-sem-terminal";
+    internal const string SnapshotUnstable = "snapshot-instavel-entre-paginas";
+    internal const string DeadlineExceeded = "prazo-da-fonte-excedido";
+
+    // Somente motivos fechados da fonte podem atravessar o fluxo;
+    // texto livre nunca vira motivo exibido.
+    internal static bool IsClosedSourceReason(string? reason) => reason is
+        PartialCoverage or CatalogueInvalid or SourceFailed or RateLimited
+        or RedirectRefused or StatusRefused or MediaRefused
+        or EncodingRefused or SizeLimit or InvalidUtf8
+        or PaginationInvalid or SnapshotUnstable or DeadlineExceeded;
 }
 
 // Snapshot fixture em memoria: bytes do catalogo ja projetado, com
@@ -40,7 +58,8 @@ internal sealed record UpdateCheckSnapshot(
     UpdateCheckSourceKind Source,
     bool Complete,
     ReadOnlyMemory<byte> CatalogueJson,
-    DateTimeOffset CollectedAt);
+    DateTimeOffset CollectedAt,
+    string? Reason = null);
 
 internal sealed record UpdateCheckConfirmation(
     DateTimeOffset ConfirmadoEm, string Escopo, Guid Vinculo = default);
@@ -239,7 +258,9 @@ internal sealed class UpdateCheckFlow : IDisposable
             if (!snapshot.Complete)
                 return Publish(new UpdateCheckResult(
                     UpdateCheckState.Indisponivel, UpdateCheckCoverage.Parcial,
-                    UpdateCheckReasons.PartialCoverage, installed, channel, null, null,
+                    UpdateCheckReasons.IsClosedSourceReason(snapshot.Reason)
+                        ? snapshot.Reason! : UpdateCheckReasons.PartialCoverage,
+                    installed, channel, null, null,
                     "fixture", snapshot.CollectedAt, now), runGeneration);
 
             var observation = UpdateCatalogue.Evaluate(
