@@ -25,8 +25,15 @@ internal static class StartupPlanTests
         Check(plan.Itens.Where(i => i.Origem != "user").All(i => !i.Elegivel && i.Motivo == "origem-maquina"), "machine entries ineligible explicit reason");
         var partial = StartupPlanBuilder.Build(snap with { Fontes = [new("machine64", "consultada"), new("machine32", "consultada"), new("user", "parcial")] });
         Check(partial.Itens.Where(i => i.Origem == "user").All(i => !i.Elegivel), "partial user source ineligible");
-        Check(plan.Contagens.Single(c => c.Origem == "user") == new StartupPlanCounts("user", 1, 1, 1), "counts before by source and state");
-        Check(StartupPlanBuilder.ValidateSelection(plan, ["UserOn"]).Length == 1, "valid selection accepted");
+        var odd = StartupPlanBuilder.Build(snap with { Entradas = [.. snap.Entradas, new("Odd", "user", "estranho"), new("useron", "user", "habilitado")] });
+        Check(plan.Contagens.Single(c => c.Origem == "user") == new StartupPlanCounts("user", 1, 1, 1, 0)
+            && odd.Contagens.Single(c => c.Origem == "user").Inesperados == 1
+            && odd.Itens.Where(i => i.Nome.Equals("UserOn", StringComparison.OrdinalIgnoreCase)).All(i => !i.Elegivel && i.Motivo == "duplicado"),
+            "counts before by source and state");
+        bool alias = false;
+        try { StartupPlanBuilder.ValidateSelection(plan, ["useron"]); } catch (ArgumentException) { alias = true; }
+        Check(StartupPlanBuilder.ValidateSelection(plan, ["UserOn"]).Length == 1 && alias
+            && plan.Itens.Single(i => i.Nome == "UserOn").Identidade == "user\nUserOn", "valid selection accepted");
         bool dup = false, ineligible = false;
         try { StartupPlanBuilder.ValidateSelection(plan, ["UserOn", "useron"]); } catch (ArgumentException) { dup = true; }
         try { StartupPlanBuilder.ValidateSelection(plan, ["MachineOn"]); } catch (ArgumentException) { ineligible = true; }

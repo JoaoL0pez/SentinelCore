@@ -255,6 +255,7 @@ try
     SentinelCore.ReadTests.MaintenanceConfirmationTests.Run();
     SentinelCore.ReadTests.MaintenanceCleanupProgressTests.Run();
     SentinelCore.ReadTests.StartupPlanTests.Run();
+    SentinelCore.ReadTests.StartupSessionTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }

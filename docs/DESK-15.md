@@ -1,7 +1,7 @@
 # DESK-15 — Inicialização seletiva reversível
 
 - 15A: elegibilidade e plano somente leitura (candidato).
-- 15B: sessão vinculada com rollback exato em fixture.
+- 15B: sessão vinculada com rollback exato em fixture (candidato).
 - 15C: UI seletiva e medição antes/depois honesta.
 - 15D: homologação integrada e regressão.
 

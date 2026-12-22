@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- DESK-15B (candidato, 22/12/2026): sessão one-shot de inicialização seletiva com confirmação vinculada (sessão, digest da seleção exata, principal, escopo HKCU Run, validade ≤ 2 min) e rollback byte a byte somente em fixture descartável, incluindo ausência original e Desfazer próprio; produção `Unavailable` sem fallback, escrita real em registro proibida neste bloco, seleção inicialmente vazia, sem recomendação automática nem promessa de desempenho. Ressalvas do 15A incorporadas (identidade exata/duplicados, prova HKCU Run, estado inesperado nas contagens, reabilitar com mesmo fechamento). Ledger C# novo de 12 casos. Ver `docs/evidencias/DESK-15B.md`.
+
 - DESK-15A (candidato, 22/12/2026): elegibilidade e plano de inicialização somente leitura sobre a main pós-DESK-14 — só CurrentUser com estado conhecido e fonte consultada é elegível; máquina/desconhecido/parcial inelegíveis com motivo explícito; seleção inicialmente vazia, limites 1–32, nenhuma escrita, nenhuma recomendação automática, nenhuma promessa de desempenho. Ledger C# novo de 10 casos. Ver `docs/evidencias/DESK-15A.md`.
 
 - DESK-14D (candidato, 22/12/2026): homologação integrada e regressão do DESK-14 completo sobre a main pós-merge do 14C (5acf0ef) — consolidação documental e checklist A–D (homologável com fixtures; gates de produção fora; regressão com contagens/ledgers; aceite com declaração limitada "fluxo com fixtures e produção recusada", nunca limpeza real). Sem alteração de código de produção, sem gate aberto, homologação visual separada e não declarada. Previsão Windows de 1.719 testes (325 PowerShell, 666 Python, 728 C#), 31 etapas. Ver `docs/evidencias/DESK-14D.md`.
