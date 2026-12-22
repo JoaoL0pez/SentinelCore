@@ -12,7 +12,10 @@ definitiva, processos de terceiros, SFC/DISM e reset de rede.
 `RepairPlan.cs` sem WPF: identidade exata byte a byte (alias de caixa é
 duplicado/inelegível, nunca resolvido), estados fechados
 (`em-execucao`/`parado` elegíveis; transitorios, desconhecido e
-inesperado inelegíveis com motivo explícito), fonte consultada e escopo
+inesperado inelegíveis com motivo explícito) e tipos de inicialização
+fechados (serviço só `automatico`/`automatico-atrasado`/`manual`;
+`desabilitado` nunca elegível — corretivo DESK-16A-01 —, desconhecido/
+inesperado inelegíveis; Explorer só `nao-aplicavel`), fonte consultada e escopo
 exato exigidos (Explorer só `usuario-atual`), item ausente inelegível,
 fora do catálogo contado e nunca elegível. Snapshot com validade de
 sessão de no máximo 2 minutos; expirado ou futuro torna tudo

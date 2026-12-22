@@ -897,8 +897,8 @@ class ValidationTests(unittest.TestCase):
                          ['DESK-15B startup session fixture: 17 tests passed.'] +
                          [f'PASS: {i:02d}/18 {label}' for i, label in enumerate(('initial selection empty nothing pre-marked or prepared', 'production unavailable without confirmation panel or fallback', 'machine alias duplicate and unknown selection rejected', 'prepare and confirmation panel bound to two minutes', 'confirm gesture issues bound confirmation once', 'confirmed subset only completes with monotonic progress', 'counts before after honest entries only no performance promise', 'own undo restores bytes and counts', 'refusal means do not execute and preserves fixture', 'confirmation timeout expires without execution', 'selection change invalidates preparation and confirmation', 'cancellation partial reconciles counts and keeps undo', 'dispose idempotent seals flow deterministically', 'confirmation summary shows action and state per item', 'undo requires confirmed panel and refusal keeps undo', 'confirmed undo panel executes own undo once', 'selection change warns undo lost explicitly', 'dispose during execution deterministic reconciles no undo'), 1)] +
                          ['DESK-15C/D startup selective flow: 18 tests passed.'] +
-                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('repair initial selection empty no recommendation', 'closed catalog three items counts reconciled', 'spooler running eligible restart', 'audio stopped eligible start not restart', 'explorer irreversible honest no exact undo', 'spooler and audio collateral warnings present', 'transitional unexpected scope ineligible explicit reasons', 'case alias duplicate and missing ineligible', 'expired snapshot ineligible session timeout', 'unconsulted source ineligible', 'exact identity selection limits 1 to 3 enforced', 'explorer stopped start shell semantics'), 1)] +
-                         ['DESK-16A repair plan: 12 tests passed.']) + "\n"
+                         [f'PASS: {i:02d}/16 {label}' for i, label in enumerate(('repair initial selection empty no recommendation', 'closed catalog three items counts reconciled', 'spooler running eligible restart', 'audio stopped eligible start not restart', 'explorer irreversible honest no exact undo', 'spooler and audio collateral warnings present', 'transitional unexpected scope ineligible explicit reasons', 'case alias duplicate and missing ineligible', 'expired snapshot ineligible session timeout', 'unconsulted source ineligible', 'exact identity selection limits 1 to 3 enforced', 'explorer stopped start shell semantics', 'disabled service never eligible stopped or running', 'unknown unexpected incompatible startup types ineligible', 'closed eligible startup types preserved', 'explorer disabled startup type incompatible ineligible'), 1)] +
+                         ['DESK-16A repair plan: 16 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -1070,8 +1070,21 @@ class ValidationTests(unittest.TestCase):
             self.assertNotIn(forbidden, plan)
         for token in ("servico:Spooler", "servico:Audiosrv", "processo:explorer.exe",
                       "snapshot-expirado", "estado-transitorio", "escopo-divergente",
-                      "Irreversivel", "nao ha Desfazer exato", "iniciar-shell"):
+                      "Irreversivel", "nao ha Desfazer exato", "iniciar-shell",
+                      "tipo-inicializacao-desabilitado", "tipo-inicializacao-desconhecido",
+                      "tipo-inicializacao-inesperado", "tipo-inicializacao-incompativel",
+                      "automatico-atrasado"):
             self.assertIn(token, plan)
+
+    def test_desk16a01_disabled_service_never_eligible(self):
+        root = Path(__file__).resolve().parents[1]
+        plan = (root / "desktop" / "SentinelCore.Desktop" / "RepairPlan.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("EligibleServiceStartupTypes", plan)
+        self.assertNotIn('"desabilitado"]', plan.split("EligibleServiceStartupTypes")[1].split("];")[0])
+        evidence = (root / "docs" / "evidencias" / "DESK-16A-01.md").read_text(encoding="utf-8-sig")
+        for token in ("desabilitado", "Identidade Explorer completa",
+                      "Dependências no snapshot", "Base candidata não formalizada"):
+            self.assertIn(token, evidence)
 
     def test_desk15b01_concurrent_dispose_deterministic(self):
         root = Path(__file__).resolve().parents[1]
@@ -1303,7 +1316,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 785)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 789)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -1611,7 +1624,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 785)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 789)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

@@ -10,7 +10,7 @@ internal static class RepairPlanTests
         void Check(bool ok, string label)
         {
             if (!ok) throw new Exception("FAIL: " + label);
-            Console.WriteLine($"PASS: {++n:00}/12 {label}");
+            Console.WriteLine($"PASS: {++n:00}/16 {label}");
         }
         var now = DateTimeOffset.UtcNow;
         RepairSnapshot Snap(params RepairObservation[] obs) =>
@@ -72,6 +72,43 @@ internal static class RepairPlanTests
         Check(stoppedShell.Itens.Single(i => i.Identidade == "processo:explorer.exe") is
             { Elegivel: true, AcaoProposta: "iniciar-shell", Reversivel: false },
             "explorer stopped start shell semantics");
-        Console.WriteLine("DESK-16A repair plan: 12 tests passed.");
+        var disabled = RepairPlanBuilder.Build(Snap(
+            new("servico:Spooler", "maquina", "parado", "desabilitado", "servicos"),
+            new("servico:Audiosrv", "maquina", "em-execucao", "desabilitado", "servicos")), now);
+        bool disabledSelection = false;
+        try { RepairPlanBuilder.ValidateSelection(disabled, ["servico:Spooler"]); }
+        catch (ArgumentException) { disabledSelection = true; }
+        Check(disabled.Itens.Where(i => i.Identidade != "processo:explorer.exe").All(i =>
+                !i.Elegivel && i.AcaoProposta == "nenhuma"
+                && i.Motivo == "tipo-inicializacao-desabilitado"
+                && i.TipoInicializacao == "desabilitado") && disabledSelection,
+            "disabled service never eligible stopped or running");
+        var oddTypes = RepairPlanBuilder.Build(Snap(
+            new("servico:Spooler", "maquina", "parado", "desconhecido", "servicos"),
+            new("servico:Audiosrv", "maquina", "parado", "sob-demanda-x", "servicos"),
+            new("processo:explorer.exe", "usuario-atual", "em-execucao", "manual", "processos-usuario")), now);
+        Check(oddTypes.Itens.Single(i => i.Identidade == "servico:Spooler").Motivo
+                == "tipo-inicializacao-desconhecido"
+            && oddTypes.Itens.Single(i => i.Identidade == "servico:Audiosrv").Motivo
+                == "tipo-inicializacao-inesperado"
+            && oddTypes.Itens.Single(i => i.Identidade == "processo:explorer.exe").Motivo
+                == "tipo-inicializacao-incompativel"
+            && oddTypes.Contagens.Inesperados == 2
+            && oddTypes.Itens.All(i => !i.Elegivel && i.AcaoProposta == "nenhuma"),
+            "unknown unexpected incompatible startup types ineligible");
+        var eligibleTypes = RepairPlanBuilder.Build(Snap(
+            new("servico:Spooler", "maquina", "parado", "automatico-atrasado", "servicos"),
+            new("servico:Audiosrv", "maquina", "parado", "automatico", "servicos"),
+            new("processo:explorer.exe", "usuario-atual", "parado", "nao-aplicavel", "processos-usuario")), now);
+        Check(eligibleTypes.Itens.All(i => i.Elegivel)
+            && eligibleTypes.Itens.Single(i => i.Identidade == "servico:Spooler").TipoInicializacao
+                == "automatico-atrasado",
+            "closed eligible startup types preserved");
+        var disabledExplorer = RepairPlanBuilder.Build(Snap(
+            new("processo:explorer.exe", "usuario-atual", "parado", "desabilitado", "processos-usuario")), now);
+        Check(disabledExplorer.Itens.Single(i => i.Identidade == "processo:explorer.exe") is
+            { Elegivel: false, Motivo: "tipo-inicializacao-incompativel", AcaoProposta: "nenhuma" },
+            "explorer disabled startup type incompatible ineligible");
+        Console.WriteLine("DESK-16A repair plan: 16 tests passed.");
     }
 }

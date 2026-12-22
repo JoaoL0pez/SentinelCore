@@ -12,8 +12,8 @@ namespace SentinelCore.Desktop;
 // real e gate proprio pos-DESK-16D, item a item.
 internal sealed record RepairObservation(string Identidade, string Escopo, string Estado, string TipoInicializacao, string Fonte);
 internal sealed record RepairSnapshot(int Schema, DateTimeOffset CapturadoEm, string[] FontesConsultadas, RepairObservation[] Observacoes);
-internal sealed record RepairPlanItem(string Identidade, string Nome, string EstadoAtual, string AcaoProposta,
-    bool Elegivel, string Motivo, bool Reversivel, string Aviso);
+internal sealed record RepairPlanItem(string Identidade, string Nome, string EstadoAtual, string TipoInicializacao,
+    string AcaoProposta, bool Elegivel, string Motivo, bool Reversivel, string Aviso);
 internal sealed record RepairPlanCounts(int Elegiveis, int Inelegiveis, int Inesperados, int ForaDoCatalogo);
 internal sealed record RepairPlan(RepairPlanItem[] Itens, RepairPlanCounts Contagens, string[] SelecaoInicial, bool Expirado);
 
@@ -41,6 +41,30 @@ internal static class RepairPlanBuilder
     // qualquer outro valor conta como inesperado, nunca como conhecido.
     private static readonly string[] KnownStates = ["em-execucao", "parado"];
     private static readonly string[] TransitionalStates = ["iniciando", "parando", "pausado", "continuando"];
+    // Tipos de inicializacao fechados por natureza do item. Servico
+    // desabilitado NUNCA e elegivel: iniciar/reiniciar exigiria alterar
+    // o tipo de inicializacao, que e gate proprio fora do DESK-16.
+    // Desconhecido e qualquer outro valor sao inelegiveis com motivo
+    // explicito; Explorer so aceita "nao-aplicavel".
+    private static readonly string[] EligibleServiceStartupTypes =
+        ["automatico", "automatico-atrasado", "manual"];
+    private static readonly string[] KnownServiceStartupTypes =
+        ["automatico", "automatico-atrasado", "manual", "desabilitado", "desconhecido"];
+
+    private static string StartupTypeReason(string identity, string startupType) =>
+        identity == "processo:explorer.exe"
+            ? startupType == "nao-aplicavel" ? "elegivel"
+                : startupType == "desconhecido" ? "tipo-inicializacao-desconhecido"
+                : "tipo-inicializacao-incompativel"
+            : EligibleServiceStartupTypes.Contains(startupType) ? "elegivel"
+            : startupType == "desabilitado" ? "tipo-inicializacao-desabilitado"
+            : startupType == "desconhecido" ? "tipo-inicializacao-desconhecido"
+            : "tipo-inicializacao-inesperado";
+
+    private static bool UnexpectedStartupType(string identity, string startupType) =>
+        identity == "processo:explorer.exe"
+            ? startupType is not ("nao-aplicavel" or "desconhecido")
+            : !KnownServiceStartupTypes.Contains(startupType);
 
     internal static RepairPlan Build(RepairSnapshot snapshot, DateTimeOffset agora)
     {
@@ -49,8 +73,10 @@ internal static class RepairPlanBuilder
         var catalogIds = new HashSet<string>(Catalog.Select(c => c.Identidade), StringComparer.Ordinal);
         int foraDoCatalogo = snapshot.Observacoes.Count(o => !catalogIds.Contains(o.Identidade));
         int inesperados = snapshot.Observacoes.Count(o =>
-            catalogIds.Contains(o.Identidade) && !KnownStates.Contains(o.Estado)
-            && !TransitionalStates.Contains(o.Estado) && o.Estado != "desconhecido");
+            catalogIds.Contains(o.Identidade)
+            && ((!KnownStates.Contains(o.Estado) && !TransitionalStates.Contains(o.Estado)
+                    && o.Estado != "desconhecido")
+                || UnexpectedStartupType(o.Identidade, o.TipoInicializacao)));
 
         var items = Catalog.Select(entry =>
         {
@@ -62,6 +88,7 @@ internal static class RepairPlanBuilder
                 && string.Equals(o.Identidade, entry.Identidade, StringComparison.OrdinalIgnoreCase));
             var obs = exact.Length == 1 ? exact[0] : null;
             string state = obs?.Estado ?? "desconhecido";
+            string startupType = obs?.TipoInicializacao ?? "desconhecido";
             string reason =
                 expired ? "snapshot-expirado"
                 : exact.Length > 1 || aliases > 0 ? "duplicado"
@@ -71,7 +98,7 @@ internal static class RepairPlanBuilder
                 : TransitionalStates.Contains(state) ? "estado-transitorio"
                 : state == "desconhecido" ? "estado-desconhecido"
                 : !KnownStates.Contains(state) ? "estado-inesperado"
-                : "elegivel";
+                : StartupTypeReason(entry.Identidade, startupType);
             bool eligible = reason == "elegivel";
             // Semantica honesta: parado = iniciar (nunca "reiniciar");
             // em execucao = reiniciar. Explorer parado = iniciar-shell,
@@ -80,7 +107,7 @@ internal static class RepairPlanBuilder
                 : entry.Identidade == "processo:explorer.exe"
                     ? (state == "em-execucao" ? "reiniciar-shell" : "iniciar-shell")
                     : (state == "em-execucao" ? "reiniciar" : "iniciar");
-            return new RepairPlanItem(entry.Identidade, entry.Nome, state, action,
+            return new RepairPlanItem(entry.Identidade, entry.Nome, state, startupType, action,
                 eligible, reason, entry.Reversivel, entry.Aviso);
         }).ToArray();
 
