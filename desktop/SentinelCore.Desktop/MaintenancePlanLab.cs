@@ -72,7 +72,7 @@ internal static class MaintenancePlanLab
             new("OPT-POWER", portable is null || policyAllowsChanges is null ? "desconhecido" :
                 !policyAllowsChanges.Value ? "bloqueado" : portable.Value ? "preservar" : "revisar",
                 "Mantenha o plano atual até avaliar energia, temperatura, bateria, política e necessidade real."),
-            new("OPT-STARTUP", "revisar", "Revise o inventário de inicialização; não desative entradas automaticamente.")
+            new("OPT-STARTUP", "revisar", "Revise o plano de inicialização somente leitura; nenhuma entrada é recomendada ou desativada automaticamente.")
         ];
     }
 }

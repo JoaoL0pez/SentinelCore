@@ -1,4 +1,10 @@
-# Estado atual — handoff 22/12/2026 (DESK-14D candidato)
+# Estado atual — handoff 22/12/2026 (DESK-15A candidato)
+
+DESK-14 completo e mergeado (14D em `f25137d`). DESK-15A candidato:
+elegibilidade e plano de inicialização somente leitura, sem escrita,
+sem recomendação automática e sem promessa de desempenho; produção sem
+ação. Validação Windows e revisão cruzada pendentes. Ver
+`docs/evidencias/DESK-15A.md`.
 
 DESK-14A mergeado na `main` em `164103e` (31/31, 1.681 testes reais),
 DESK-14B mergeado em `9de29d2` (31/31, 1.705 testes reais) e
