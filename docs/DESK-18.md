@@ -42,7 +42,20 @@ teste de fronteira prova que nenhum arquivo de runtime o
 referencia. Sem download, instalação, token ou escrita. Ver
 `docs/evidencias/DESK-18B.md`.
 
+## 18C — UI honesta de verificação (candidato)
+
+`UpdateWindow.cs` compõe o fluxo 18A com fonte fixture declarada e
+`UpdateCheckUi.cs` (apresentação pura testável): nada roda ao abrir,
+dois gestos com escopo exibido e consentimento vinculado emitido na
+exibição (uso único, ≤2 minutos, canal/versão/repositório declarados),
+cancelar/fechar sem publicar parcial, resultado volátil de até
+5 minutos descartado ao expirar, trocar canal, iniciar outra
+verificação ou fechar, sem persistência/exportação/envio. Sem botão
+de baixar/instalar e sem rede: com a versão pública não atribuída, a
+verificação é indisponível sem consultar fonte e o desconhecido nunca
+é apresentado como conclusão de versão. Descoberta não autoriza ação.
+Ver `docs/evidencias/DESK-18C.md`.
+
 ## Próximos subpassos
 
-18C UI honesta sem baixar/instalar, 18D homologação integrada
-limitada com a declaração máxima do bloco.
+18D homologação integrada limitada com a declaração máxima do bloco.

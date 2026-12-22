@@ -1,4 +1,4 @@
-# Estado atual — handoff 22/12/2026 (DESK-18B candidato)
+# Estado atual — handoff 22/12/2026 (DESK-18C candidato)
 
 DESK-14 completo e mergeado (14D em `f25137d`). DESK-15A candidato
 (plano somente leitura), DESK-15B+01 candidato (sessão one-shot com
@@ -615,3 +615,5 @@ Base a5710a4971001234fe3b72ed7af71ec0ab5e8bba, PROT-04F integrado na main segund
 DESK-18A candidato: modelo puro de verificação de versão somente leitura (fixture única, consentimento vinculado, estados fechados, sem nova só completa fresca, versão pública não atribuída indisponível, sem rede/download/instalação) sobre base candidata não formalizada. Ver `docs/evidencias/DESK-18A.md`.
 
 DESK-18B candidato: fonte declarada somente fixture (URI fixa, terminal vazia, limites/prazo/rejeições com motivos fechados, snapshot instável indisponível, adaptador HTTPS inalcançável provado, sem rede/download/instalação) sobre base candidata não formalizada. Ver `docs/evidencias/DESK-18B.md`.
+
+DESK-18C candidato: UI honesta de verificação de versão somente leitura (dois gestos, consentimento vinculado, resultado volátil, sem botão baixar/instalar, desconhecido nunca conclusão, sem rede/download/instalação) sobre base candidata não formalizada. Ver `docs/evidencias/DESK-18C.md`.

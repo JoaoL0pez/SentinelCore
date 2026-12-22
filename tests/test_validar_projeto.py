@@ -912,7 +912,9 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/14 {label}' for i, label in enumerate(('fixture nova versao completa sem autorizar acao', 'sem nova versao apenas cobertura completa', 'parcial indisponivel mesmo com candidata', 'versao publica nao atribuida sem consultar fonte', 'versao instalada desconhecida indisponivel', 'sem confirmacao fonte nao consultada', 'confirmacao forjada outra instancia ou canal nao consulta', 'confirmacao expirada e replay nao consultam', 'catalogo duplicado ambiguo indisponivel', 'falha de fonte indisponivel honesto', 'coleta expirada nunca sem nova versao', 'canal estavel ignora beta e beta considera', 'clear durante coleta nao publica resultado', 'retencao volatil cinco minutos e dispose deterministico'), 1)] +
                          ['DESK-18A update check flow: 14 tests passed.'] +
                          [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('fixture uri fixa oficial paginacao terminal vazia completa', 'sem pagina terminal vazia cobertura parcial nunca completa', 'limites agregados entradas e bytes indisponivel', 'rate limit simulado indisponivel motivo fechado', 'redirect status midia compressao recusados sem seguir', 'tamanho declarado divergente e utf8 invalido recusados', 'snapshot instavel entre paginas indisponivel sem cobertura', 'prazo dez segundos excedido indisponivel', 'cancelamento cooperativo propaga sem publicar', 'fluxo com fonte fixture declarada nova versao completa', 'fluxo parcial rate limit nunca sem nova versao', 'pagina acima do tamanho e json invalido recusados'), 1)] +
-                         ['DESK-18B update fixture source: 12 tests passed.']) + "\n"
+                         ['DESK-18B update fixture source: 12 tests passed.'] +
+                         [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('initial unknown public version unassigned no source', 'scope consent channel validity one shot retention', 'no download install button captions', 'new version described discovery authorizes nothing', 'no new version complete fact no updated claim', 'partial unavailable unknown never no new version', 'stale result discarded no conclusion', 'future result discarded hidden', 'null result unknown no conclusion', 'result source channel collection volatile declared'), 1)] +
+                         ['DESK-18C update check ui: 10 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -1150,7 +1152,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17a_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 95]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 106]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1212,7 +1214,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17c_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 54]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 65]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1395,6 +1397,28 @@ class ValidationTests(unittest.TestCase):
         for token in ("somente fixture", "rede real", "inalcançável",
                       "Nenhum download", "Base candidata não formalizada",
                       "não validada no Windows"):
+            self.assertIn(token, evidence)
+
+    def test_desk18c_honest_ui_no_download_install_boundary(self):
+        root = Path(__file__).resolve().parents[1]
+        desktop = root / "desktop" / "SentinelCore.Desktop"
+        window = (desktop / "UpdateWindow.cs").read_text(encoding="utf-8-sig")
+        ui = (desktop / "UpdateCheckUi.cs").read_text(encoding="utf-8-sig")
+        for token in ("CreateConfirmation", "ConfirmationValidity",
+                      "ResultRetention", "flow.Clear()", "flow.Dispose()",
+                      "ChannelChanged", "pendingClose"):
+            self.assertIn(token, window)
+        for token in ("ButtonCaptions", "desconhecida", "uso unico",
+                      "expirado e descartado", "nao autoriza"):
+            self.assertIn(token, ui)
+        for forbidden in ("HttpClient", "Process.Start", "DownloadFile",
+                          "UpdateHttpsCandidate", "Baixar agora",
+                          "Instalar agora", "Atualizar agora"):
+            self.assertNotIn(forbidden, window)
+            self.assertNotIn(forbidden, ui)
+        evidence = (root / "docs" / "evidencias" / "DESK-18C.md").read_text(encoding="utf-8-sig")
+        for token in ("somente leitura", "Sem botão", "volátil",
+                      "Base candidata não formalizada", "não validada no Windows"):
             self.assertIn(token, evidence)
 
     def test_desk15b01_concurrent_dispose_deterministic(self):
@@ -1627,7 +1651,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 911)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 921)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -1935,7 +1959,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 911)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 921)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

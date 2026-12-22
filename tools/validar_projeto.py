@@ -117,7 +117,7 @@ def fnd04a_tests_ok(out, err):
 
 def native_read_tests_ok(out, err, allow_previous=False):
     lines = [line.strip() for line in out.splitlines() if line.strip()]
-    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923, 926, 942, 945, 947, 959, 966, 971, 972, 973, 988, 1001) if allow_previous else (1001,)):
+    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923, 926, 942, 945, 947, 959, 966, 971, 972, 973, 988, 1001, 1012) if allow_previous else (1012,)):
         return False
     for start, summary in ((0, "DESK-03A native: 10 tests passed."),
                            (11, "DESK-03B rules: 10 tests passed."),
@@ -809,7 +809,13 @@ def native_read_tests_ok(out, err, allow_previous=False):
     if offset == len(lines):
         return allow_previous
     labels = ('fixture uri fixa oficial paginacao terminal vazia completa', 'sem pagina terminal vazia cobertura parcial nunca completa', 'limites agregados entradas e bytes indisponivel', 'rate limit simulado indisponivel motivo fechado', 'redirect status midia compressao recusados sem seguir', 'tamanho declarado divergente e utf8 invalido recusados', 'snapshot instavel entre paginas indisponivel sem cobertura', 'prazo dez segundos excedido indisponivel', 'cancelamento cooperativo propaga sem publicar', 'fluxo com fonte fixture declarada nova versao completa', 'fluxo parcial rate limit nunca sem nova versao', 'pagina acima do tamanho e json invalido recusados')
-    return lines[offset:] == [f"PASS: {i:02d}/12 {label}" for i, label in enumerate(labels, 1)] + ['DESK-18B update fixture source: 12 tests passed.']
+    if lines[offset:offset+13] != [f"PASS: {i:02d}/12 {label}" for i, label in enumerate(labels, 1)] + ['DESK-18B update fixture source: 12 tests passed.']:
+        return False
+    offset += 13
+    if offset == len(lines):
+        return allow_previous
+    labels = ('initial unknown public version unassigned no source', 'scope consent channel validity one shot retention', 'no download install button captions', 'new version described discovery authorizes nothing', 'no new version complete fact no updated claim', 'partial unavailable unknown never no new version', 'stale result discarded no conclusion', 'future result discarded hidden', 'null result unknown no conclusion', 'result source channel collection volatile declared')
+    return lines[offset:] == [f"PASS: {i:02d}/10 {label}" for i, label in enumerate(labels, 1)] + ['DESK-18C update check ui: 10 tests passed.']
 
 
 def git_value(root, *args):

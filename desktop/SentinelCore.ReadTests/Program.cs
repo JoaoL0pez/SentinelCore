@@ -265,6 +265,7 @@ try
     await SentinelCore.ReadTests.SecurityInspectionFlowTests.RunAsync();
     await SentinelCore.ReadTests.UpdateCheckFlowTests.RunAsync();
     await SentinelCore.ReadTests.UpdateFixtureSourceTests.RunAsync();
+    SentinelCore.ReadTests.UpdateCheckUiTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
