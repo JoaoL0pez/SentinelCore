@@ -1,6 +1,6 @@
-# Estado atual — handoff 22/12/2026 (DESK-19B candidato)
+# Estado atual — handoff 22/12/2026 (DESK-19C candidato)
 
-DESK-19B candidato: instalador por usuário sem admin gerado localmente do ZIP verificado (manifesto fechado, Inno lowest, sem serviço/tarefa/elevação/assinar/publicar) sobre cópia pós-19A não validada no Windows. Ver `docs/evidencias/DESK-19B.md`. DESK-19A candidato: ZIP portátil local endurecido (inventário fechado, manifesto SHA-256 por arquivo, LEIA-ME, WebView2 declarado não baixado, reproduzível, sem publicar/assinar) sobre cópia pós-18D não validada no Windows. Ver `docs/evidencias/DESK-19A.md`. DESK-14 completo e mergeado (14D em `f25137d`). DESK-15A candidato
+DESK-19C candidato: desinstalação só manifesto íntegro com dados preservados e atualização forward-only sem downgrade silencioso, fixture/local, sobre cópia pós-19B não validada no Windows. Ver `docs/evidencias/DESK-19C.md`. DESK-19B candidato: instalador por usuário sem admin gerado localmente do ZIP verificado (manifesto fechado, Inno lowest, sem serviço/tarefa/elevação/assinar/publicar) sobre cópia pós-19A não validada no Windows. Ver `docs/evidencias/DESK-19B.md`. DESK-19A candidato: ZIP portátil local endurecido (inventário fechado, manifesto SHA-256 por arquivo, LEIA-ME, WebView2 declarado não baixado, reproduzível, sem publicar/assinar) sobre cópia pós-18D não validada no Windows. Ver `docs/evidencias/DESK-19A.md`. DESK-14 completo e mergeado (14D em `f25137d`). DESK-15A candidato
 (plano somente leitura), DESK-15B+01 candidato (sessão one-shot com
 confirmação vinculada e rollback byte a byte somente em fixture
 descartável) e DESK-15C candidato: UI seletiva honesta com seleção

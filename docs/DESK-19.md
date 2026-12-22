@@ -40,3 +40,25 @@ instala, não assina, não publica e não usa rede nem subprocesso; geração
 exige `--gerar-local` explícito e recusa sobrescrever a saída. Compilar e
 executar o instalador em usuário descartável sem admin é etapa Windows
 futura; desinstalação/atualização é o 19C.
+
+## 19C — Desinstalação só manifesto e atualização sem downgrade (fixture/local)
+`tools/install_lifecycle.py` planeja desinstalação e atualização a partir do
+manifesto fechado do instalador (19B, agora com `version: null` — versão
+pública não atribuída — e política `lifecycle` declarada; script Inno declara
+dados preservados e downgrade recusado). Desinstalação remove somente
+arquivos do manifesto com tamanho/SHA-256 ainda íntegros; arquivo do
+manifesto modificado e qualquer arquivo fora do manifesto (dados do
+usuário) são preservados e relatados, nunca apagados; ausentes são
+relatados; atalhos e entrada HKCU são removidos pelo desinstalador; dados em
+`%LOCALAPPDATA%\SentinelCore` preservados. Aplicar só em diretório fixture
+local marcado (`.sentinelcore-fixture-local`) com `--aplicar-fixture-local`;
+sem marcador recusa — desinstalar de verdade é etapa Windows futura.
+Atualização compara versões fechadas `vX.Y.Z[-beta.N]` (release acima dos
+betas): candidata maior atualiza com diff adicionar/substituir/remover só
+via manifesto e dados preservados; igual é sem-ação declarada; menor é
+downgrade recusado, nunca silencioso; versão desconhecida/não atribuída
+recusa o plano. Sem download, instalação real, assinatura, publicação ou
+rede. Limitação declarada: o Inno Setup sozinho não confere hash de arquivo
+modificado; a prova desta etapa é o planejador fixture, e a execução real
+(compilar, instalar, atualizar, desinstalar em usuário descartável sem
+admin) continua gate Windows do 19D/futuro.
