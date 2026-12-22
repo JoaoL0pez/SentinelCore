@@ -1421,6 +1421,17 @@ class ValidationTests(unittest.TestCase):
                       "Base candidata não formalizada", "não validada no Windows"):
             self.assertIn(token, evidence)
 
+    def test_desk18d_limited_homologation_declaration(self):
+        root = Path(__file__).resolve().parents[1]
+        evidence = (root / "docs" / "evidencias" / "DESK-18D.md").read_text(encoding="utf-8-sig")
+        for token in ("verificação de", "versão somente leitura com fixtures",
+                      "nenhum", "download, instalação ou rede de produção",
+                      "não", "executada", "Base", "validada no Windows",
+                      "desconhecido nunca"):
+            self.assertIn(token, evidence)
+        desk = (root / "docs" / "DESK-18.md").read_text(encoding="utf-8-sig")
+        self.assertIn("18D — Homologação integrada limitada", desk)
+
     def test_desk15b01_concurrent_dispose_deterministic(self):
         root = Path(__file__).resolve().parents[1]
         session = (root / "desktop" / "SentinelCore.Desktop" / "StartupSession.cs").read_text(encoding="utf-8-sig")

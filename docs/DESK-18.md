@@ -56,6 +56,12 @@ verificação é indisponível sem consultar fonte e o desconhecido nunca
 é apresentado como conclusão de versão. Descoberta não autoriza ação.
 Ver `docs/evidencias/DESK-18C.md`.
 
-## Próximos subpassos
+## 18D — Homologação integrada limitada (candidato)
 
-18D homologação integrada limitada com a declaração máxima do bloco.
+Checklist A fixtures/fontes declaradas, B gates fora, C regressão e
+D aceite documental/regressão, sem código de produção alterado.
+Declaração máxima permitida só após validação Windows integral e
+revisão cruzada sem bloqueador: "verificação de versão somente
+leitura com fixtures e fontes declaradas; nenhum download,
+instalação ou rede de produção". Homologação visual não executada.
+Ver `docs/evidencias/DESK-18D.md`.
