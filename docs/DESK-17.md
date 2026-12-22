@@ -73,4 +73,8 @@ em `docs/evidencias/DESK-17D.md`. Declaração limitada permitida só
 após validação Windows integral e revisão cruzada sem bloqueador:
 "vistoria somente leitura com fixtures e fontes declaradas; nenhuma
 detecção própria, remoção ou quarentena", com ressalva de retenção
-volátil de até 5 minutos. Homologação visual não executada.
+volátil de até 5 minutos **só do resultado** — registros na fonte
+(Defender/Central de Segurança) seguem a retenção própria do
+Windows/Defender, sem apagamento/expiração pelo SentinelCore, e a
+janela de consulta de 30 dias não é garantia de retenção da fonte
+(17D-01). Homologação visual não executada.

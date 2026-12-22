@@ -1343,7 +1343,9 @@ class ValidationTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         evidence = (root / "docs" / "evidencias" / "DESK-17D.md").read_text(encoding="utf-8-sig")
         for token in ("vistoria somente", "nenhuma detecção", "remoção ou quarentena",
-                      "retenção", "5 minutos", "não", "executada",
+                      "retenção", "5 minutos", "só para a cópia volátil do resultado",
+                      "registros **na fonte**", "não os apaga, expira nem controla",
+                      "não é garantia de retenção da", "não", "executada",
                       "Base", "não validada no Windows"):
             self.assertIn(token, evidence)
         desk = (root / "docs" / "DESK-17.md").read_text(encoding="utf-8-sig")

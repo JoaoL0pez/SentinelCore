@@ -29,11 +29,17 @@ documental/regressão; nenhum código de produção alterado.
   (limpo/protegido/score/sem malware/remover/quarentenar),
   complementar ao Defender/antivírus principal, nunca substituto
   (ledger fluxo 25 casos).
-- [x] Ressalva de retenção da fonte/resultado: resultado volátil
-  retido no máximo 5 minutos, descartado ao expirar, fechar,
-  Clear/Dispose ou iniciar outra vistoria, sem
-  persistência/exportação/envio; cobertura completa só fresca,
-  stale/parcial/indisponível rebaixa para parcial (17C-05).
+- [x] Ressalva de retenção — fonte ≠ resultado: a retenção de 5
+  minutos vale **só para a cópia volátil do resultado** no
+  SentinelCore (descartada ao expirar, fechar, Clear/Dispose ou
+  iniciar outra vistoria, sem persistência/exportação/envio).
+  Os registros **na fonte** (histórico do Defender, Central de
+  Segurança) seguem a retenção própria do Windows/Defender: o
+  SentinelCore não os apaga, expira nem controla, e a janela de
+  consulta de 30 dias/limite de 50 não é garantia de retenção da
+  fonte nem prova de ausência fora dela. Cobertura completa só
+  fresca; stale/parcial/indisponível rebaixa para parcial
+  (17C-05; distinção fonte/resultado: 17D-01).
 - [ ] UI temas/larguras: homologação visual separada, **não
   executada** nesta consolidação; requer inspeção visual no
   Windows (temas claro/escuro/alto contraste e larguras). Não
@@ -74,8 +80,10 @@ Declaração permitida após validação Windows integral do conjunto
 DESK-17 e revisão cruzada sem bloqueador: **"vistoria somente
 leitura com fixtures e fontes declaradas; nenhuma detecção
 própria, remoção ou quarentena"** homologada no escopo do DESK-17
-(17A+01+17B+17C+01–05+17D integrados), com a ressalva de retenção
-volátil de até 5 minutos da seção A.
+(17A+01+17B+17C+01–05+17D+01 integrados), com a ressalva da seção A: retenção volátil de até 5 minutos
+**só do resultado**; registros na fonte seguem a retenção
+própria do Windows/Defender, sem apagamento/expiração pelo
+SentinelCore.
 
 Nunca declarar: antivírus homologado, detecção própria, remoção ou
 quarentena, computador limpo/protegido, homologação visual sem
