@@ -906,7 +906,9 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/19 {label}' for i, label in enumerate(('inspection complete coverage twelve stable findings ok', 'stable ids source collection time and reason on every finding', 'declaration read only complementary no clean verdict', 'declared age thresholds attention above limit', 'age exactly at declared threshold still ok', 'unknown age never ok', 'defender flags off attention in normal mode', 'passive mode unknown context flags not evaluated', 'edr block mode unknown context not ok not failure', 'unknown mode unknown never healthy', 'wsc bad suspended and bitlocker off attention', 'wsc unknown unexpected bitlocker denied explicit', 'uac configured inactive attention', 'no sources consulted unavailable coverage never ok', 'partial coverage unconsulted sources unavailable', 'stale snapshot unknown counts reconciled', 'passive sec005 unknown never ok coverage partial', 'any unknown finding coverage never complete', 'known attention only still complete coverage'), 1)] +
                          ['DESK-17A security inspection model: 19 tests passed.'] +
                          [f'PASS: {i:02d}/14 {label}' for i, label in enumerate(('history minimized projection name severity state action', 'fixed documented source no personal path user process fields', 'empty consulted history is window fact not clean verdict', 'closed thirty day window boundary kept older excluded', 'limit fifty explicit truncation newest first', 'third party passive defender unavailable never no threats', 'unknown defender mode unavailable honest', 'denied source unavailable elevation never requested', 'missing source unavailable not empty history', 'invalid row partial explicit valid row kept', 'missing catalog name severity unknown not invented', 'path like threat name dropped minimized', 'closed state enum ambiguous action never guessed', 'cancellation before query cooperative'), 1)] +
-                         ['DESK-17B defender detection history: 14 tests passed.']) + "\n"
+                         ['DESK-17B defender detection history: 14 tests passed.'] +
+                         [f'PASS: {i:02d}/14 {label}' for i, label in enumerate(('inspection explicit gesture only nothing collected on open', 'explicit run progress per source complete coverage', 'summary read only complementary coverage volatile guidance', 'no alerts never absence of threats verdict', 'alerts carry reason source time windows security guidance', 'forbidden texts absent no verdict score or threat action', 'empty history window fact not clean verdict', 'history item described past defender action no action offered', 'history unavailable honest never no detections', 'source failure partial unknown never ok', 'passive mode passed to history unknown context', 'cancellation publishes no partial result', 'volatile result cleared on close dispose idempotent', 'truncated history partial explicit limit'), 1)] +
+                         ['DESK-17C security inspection flow: 14 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -1144,7 +1146,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17a_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 35]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 50]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1201,6 +1203,44 @@ class ValidationTests(unittest.TestCase):
         for token in ("Fonte documentada", "MSFT_MpThreatDetection", "minimizada",
                       "terceiros", "elevação", "somente leitura",
                       "Base candidata não formalizada"):
+            self.assertIn(token, evidence)
+
+    def test_desk17c_ledgers(self):
+        output = self.native_output()
+        total = len(output.splitlines())
+        previous = "\n".join(output.splitlines()[:total - 15]) + "\n"
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("explicit gesture only", "other"), ""))
+
+    def test_desk17c_ui_honest_read_only_boundary(self):
+        root = Path(__file__).resolve().parents[1]
+        flow = (root / "desktop" / "SentinelCore.Desktop" / "SecurityInspectionFlow.cs").read_text(encoding="utf-8-sig")
+        window = (root / "desktop" / "SentinelCore.Desktop" / "SecurityInspectionWindow.cs").read_text(encoding="utf-8-sig")
+        for forbidden in ("RegistryKey", "SetValue", "DeleteValue", "Process.Start",
+                          "HttpClient", "WebRequest", "File.Write", "File.Delete",
+                          "MpCmdRun", "Start-MpScan", "Remove-MpThreat",
+                          "limpo", "protegido", "score", "sem malware",
+                          "Remover", "Quarentenar", "quarentenar", "Corrigir agora"):
+            self.assertNotIn(forbidden, flow)
+            self.assertNotIn(forbidden, window)
+        # "remover" so aparece como chave interna do enum do historico
+        # 17B, traduzida para linguagem passada; nunca texto exibido.
+        self.assertEqual(flow.count('"remover"'), 1)
+        self.assertIn('"remover" => "exclusao anterior"', flow)
+        for token in ("SecurityInspectionFlow", "SecurityInspectionPresentation",
+                      "SOMENTE LEITURA", "complementar ao Defender", "Seguranca do Windows",
+                      "nada foi salvo", "nao comprova ausencia de ameacas",
+                      "nenhuma acao sobre eles e oferecida", "Clear()", "Dispose()"):
+            self.assertIn(token, flow)
+        for token in ("Fazer vistoria (somente leitura)", "Cancelar vistoria",
+                      "Alertas", "Histórico de detecções do Defender",
+                      "Detalhes técnicos", "flow.Clear()", "flow.Dispose()"):
+            self.assertIn(token, window)
+        evidence = (root / "docs" / "evidencias" / "DESK-17C.md").read_text(encoding="utf-8-sig")
+        for token in ("somente leitura", "volátil", "Segurança do Windows",
+                      "Textos proibidos", "Base candidata não formalizada"):
             self.assertIn(token, evidence)
 
     def test_desk15b01_concurrent_dispose_deterministic(self):
@@ -1433,7 +1473,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 854)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 868)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -1741,7 +1781,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 854)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 868)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

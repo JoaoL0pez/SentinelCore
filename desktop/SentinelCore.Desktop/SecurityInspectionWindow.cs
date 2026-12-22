@@ -1,0 +1,120 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace SentinelCore.Desktop;
+
+// DESK-17C: UI honesta de vistoria de seguranca SOMENTE LEITURA. Nada
+// roda ao abrir: a coleta so comeca no botao explicito, com progresso
+// por fonte e cancelamento; cancelar/fechar nao publica resultado
+// parcial como conclusao e o resultado e volatil (some ao fechar).
+// Alertas com motivo/orientacao para a Seguranca do Windows, historico
+// do Defender apenas descrito e nenhum botao de acao sobre ameaca:
+// complementar ao Defender/antivirus principal, nunca substituto.
+internal sealed class SecurityInspectionWindow : Window
+{
+    internal SecurityInspectionWindow(Window owner, CancellationToken lifetime, bool dark)
+    {
+        Owner = owner; Title = "SentinelCore · Segurança · Vistoria somente leitura"; Width = 740; Height = 720;
+        MinWidth = 460; MinHeight = 400; ShowInTaskbar = false; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        var panel = new StackPanel { Margin = new Thickness(20) };
+        void Label(string text, bool heading = false) => panel.Children.Add(new TextBlock
+        { Text = text, TextWrapping = TextWrapping.Wrap, FontWeight = heading ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 4, 0, 8) });
+        Label("Vistoria de segurança · somente leitura", true);
+        Label("Lê a postura e o histórico do Defender ou do antivírus principal e mostra alertas com motivo e orientação. Não detecta malware por conta própria, não substitui a verificação do antivírus e não altera nenhuma proteção. Nada é salvo: o resultado vale só nesta janela.");
+        var run = new Button { Content = "Fazer vistoria (somente leitura)", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var cancel = new Button { Content = "Cancelar vistoria", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var close = new Button { Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        panel.Children.Add(run); panel.Children.Add(cancel);
+        var progressBar = new ProgressBar { Minimum = 0, Maximum = 1, Value = 0, Height = 14, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 4) };
+        var progressText = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
+        panel.Children.Add(progressBar); panel.Children.Add(progressText);
+        Label("Resumo", true);
+        var summary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8), Text = "Nenhuma vistoria feita nesta janela ainda." };
+        panel.Children.Add(summary);
+        Label("Alertas — motivo e orientação", true);
+        var alerts = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
+        panel.Children.Add(alerts);
+        Label("Histórico de detecções do Defender", true);
+        var history = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
+        panel.Children.Add(history);
+        var details = new Expander { Header = "Detalhes técnicos por achado", Margin = new Thickness(0, 4, 0, 8) };
+        var detailText = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        details.Content = detailText;
+        panel.Children.Add(details);
+        panel.Children.Add(close);
+        System.Windows.Automation.AutomationProperties.SetName(summary, "Resumo da vistoria somente leitura");
+        System.Windows.Automation.AutomationProperties.SetName(alerts, "Alertas da vistoria com motivo e orientação");
+        System.Windows.Automation.AutomationProperties.SetName(history, "Histórico de detecções do Defender apenas descrito");
+
+        var flow = SecurityInspectionFlow.CreateProduction();
+        CancellationTokenSource? active = null;
+        bool userCancelled = false, pendingClose = false;
+        run.Click += async (_, _) =>
+        {
+            if (active is not null || lifetime.IsCancellationRequested) return;
+            using var source = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+            active = source; userCancelled = false;
+            run.IsEnabled = close.IsEnabled = false; cancel.IsEnabled = true;
+            progressBar.Value = 0; progressBar.Visibility = Visibility.Visible;
+            summary.Text = "Vistoria em andamento…"; alerts.Text = ""; history.Text = ""; detailText.Text = "";
+            try
+            {
+                var state = await flow.RunAsync(progress =>
+                    Dispatcher.InvokeAsync(() =>
+                    {
+                        progressBar.Value = progress.Total == 0 ? 0 : (double)progress.Concluidas / progress.Total;
+                        progressText.Text = progress.Terminou
+                            ? $"Fonte concluída: {progress.Rotulo} ({progress.Concluidas} de {progress.Total})."
+                            : $"Consultando somente leitura: {progress.Rotulo}…";
+                    }), source.Token);
+                if (state == SecurityInspectionFlowState.Completed && flow.Result is { } result)
+                {
+                    progressBar.Value = 1;
+                    progressText.Text = "Vistoria concluída. Coleta parcial aparece rotulada na cobertura e nas fontes.";
+                    summary.Text = string.Join("\n", SecurityInspectionPresentation.SummaryLines(result));
+                    alerts.Text = string.Join("\n", SecurityInspectionPresentation.AlertLines(result).Select(l => "· " + l));
+                    history.Text = string.Join("\n", SecurityInspectionPresentation.HistoryLines(result).Select(l => "· " + l));
+                    detailText.Text = string.Join("\n", SecurityInspectionPresentation.DetailLines(result).Select(l => "· " + l));
+                }
+                else
+                {
+                    progressText.Text = "Vistoria cancelada. Nenhum resultado publicado.";
+                    summary.Text = "Nenhuma vistoria concluída nesta janela.";
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                progressText.Text = userCancelled || lifetime.IsCancellationRequested
+                    ? "Vistoria cancelada. Nenhum resultado publicado."
+                    : "Prazo atingido. Nenhum resultado publicado.";
+                summary.Text = "Nenhuma vistoria concluída nesta janela.";
+            }
+            catch (Exception)
+            {
+                progressText.Text = "Vistoria indisponível. Nenhum resultado publicado.";
+                summary.Text = "Nenhuma vistoria concluída nesta janela.";
+            }
+            finally
+            {
+                active = null;
+                run.IsEnabled = close.IsEnabled = true; cancel.IsEnabled = false;
+                if (pendingClose) { pendingClose = false; Close(); }
+            }
+        };
+        cancel.Click += (_, _) => { userCancelled = true; cancel.IsEnabled = false; active?.Cancel(); progressText.Text = "Cancelamento solicitado; aguardando a coleta terminar."; };
+        Closing += (_, e) =>
+        {
+            if (active is not null) { e.Cancel = true; pendingClose = true; userCancelled = true; cancel.IsEnabled = false; active.Cancel(); progressText.Text = "Cancelamento solicitado; a janela fecha quando a coleta terminar."; }
+            else { flow.Clear(); flow.Dispose(); }
+        };
+        close.Click += (_, _) => Close();
+        Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        if (dark && !SystemParameters.HighContrast)
+        {
+            Background = new SolidColorBrush(Color.FromRgb(16, 28, 41)); Foreground = new SolidColorBrush(Color.FromRgb(235, 245, 255));
+            if (owner.TryFindResource("ToolbarButtonStyle") is Style style)
+                foreach (var button in new[] { run, cancel, close }) button.Style = style;
+        }
+    }
+}

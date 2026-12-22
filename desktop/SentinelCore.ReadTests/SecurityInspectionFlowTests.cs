@@ -1,0 +1,148 @@
+using SentinelCore.Desktop;
+
+namespace SentinelCore.ReadTests;
+
+internal static class SecurityInspectionFlowTests
+{
+    internal static async Task RunAsync()
+    {
+        int n = 0;
+        void Check(bool ok, string label)
+        {
+            if (!ok) throw new Exception("FAIL: " + label);
+            Console.WriteLine($"PASS: {++n:00}/14 {label}");
+        }
+        var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
+        DefenderSnapshot Def(string? modo = "Normal", bool? tempoReal = true) =>
+            new(1, now, modo, true, true, tempoReal, true,
+                "1.0.0.0", 1, now, "1.0.0.0", "1.0.0.0", 2, 10);
+        DefenderHistorySnapshot History(string estado = "consultada", DefenderHistoryEntry[]? itens = null,
+            string? motivo = null, bool truncado = false) =>
+            new(1, now, now.AddDays(-30), estado, motivo, truncado, itens ?? []);
+        SecurityInspectionFlow Flow(
+            Func<CancellationToken, Task<DefenderSnapshot?>>? defender = null,
+            Func<CancellationToken, Task<SecuritySample?>>? security = null,
+            Func<CancellationToken, Task<EnvironmentSample?>>? environment = null,
+            Func<string?, CancellationToken, Task<DefenderHistorySnapshot>>? history = null) =>
+            new(defender ?? (_ => Task.FromResult<DefenderSnapshot?>(Def())),
+                security ?? (_ => Task.FromResult<SecuritySample?>(new(now, 0, 0, true))),
+                environment ?? (_ => Task.FromResult<EnvironmentSample?>(
+                    new(now, "Running", "Running", "Running", true, true))),
+                history ?? ((_, _) => Task.FromResult(History())),
+                () => now);
+
+        // Nada roda sem gesto explicito: construir nao coleta.
+        int calls = 0;
+        var idle = Flow(defender: _ => { calls++; return Task.FromResult<DefenderSnapshot?>(Def()); });
+        Check(idle.State == SecurityInspectionFlowState.Idle && idle.Result is null && calls == 0,
+            "inspection explicit gesture only nothing collected on open");
+
+        var progress = new List<SecurityInspectionSourceProgress>();
+        var flow = Flow();
+        var state = await flow.RunAsync(progress.Add, CancellationToken.None);
+        Check(state == SecurityInspectionFlowState.Completed && flow.Result is not null
+            && flow.Result.Inspecao.Cobertura == "completa"
+            && progress.Where(p => p.Terminou).Select(p => p.Fonte)
+                .SequenceEqual(["defender", "wsc", "uac", "historico"])
+            && progress[^1].Concluidas == 4 && progress[^1].Total == 4,
+            "explicit run progress per source complete coverage");
+
+        var summary = string.Join("\n", SecurityInspectionPresentation.SummaryLines(flow.Result!));
+        Check(summary.Contains("somente leitura") && summary.Contains("nao substitui")
+            && summary.Contains("Cobertura da vistoria: completa")
+            && summary.Contains("nada foi salvo") && summary.Contains("Seguranca do Windows"),
+            "summary read only complementary coverage volatile guidance");
+
+        var alerts = string.Join("\n", SecurityInspectionPresentation.AlertLines(flow.Result!));
+        Check(alerts.Contains("Nenhum alerta") && alerts.Contains("nao comprova ausencia de ameacas"),
+            "no alerts never absence of threats verdict");
+
+        var attention = Flow(defender: _ => Task.FromResult<DefenderSnapshot?>(Def(tempoReal: false)));
+        await attention.RunAsync(null, CancellationToken.None);
+        var alertLines = SecurityInspectionPresentation.AlertLines(attention.Result!);
+        Check(alertLines.Any(l => l.Contains("SEC-008") && l.Contains("atencao")
+                && l.Contains("tempo-real-inativo") && l.Contains("fonte defender")
+                && l.Contains("Seguranca do Windows")),
+            "alerts carry reason source time windows security guidance");
+
+        var allText = summary + alerts + string.Join("\n", alertLines)
+            + string.Join("\n", SecurityInspectionPresentation.DetailLines(flow.Result!))
+            + string.Join("\n", SecurityInspectionPresentation.HistoryLines(flow.Result!));
+        Check(!allText.Contains("limpo") && !allText.Contains("protegido")
+            && !allText.Contains("score") && !allText.Contains("sem malware")
+            && !allText.Contains("remover") && !allText.Contains("quarentenar")
+            && !allText.Contains("%"),
+            "forbidden texts absent no verdict score or threat action");
+
+        var emptyHistory = string.Join("\n", SecurityInspectionPresentation.HistoryLines(flow.Result!));
+        Check(emptyHistory.Contains("Nenhuma deteccao registrada pelo Defender na janela consultada")
+            && emptyHistory.Contains("nao comprova ausencia de ameacas")
+            && emptyHistory.Contains("janela de 30 dias"),
+            "empty history window fact not clean verdict");
+
+        var item = new DefenderHistoryEntry(now.AddDays(-1), "Trojan:Win32/Exemplo",
+            "alta", "quarentena", "quarentena", true);
+        var withHistory = Flow(history: (_, _) => Task.FromResult(History(itens: [item])));
+        await withHistory.RunAsync(null, CancellationToken.None);
+        var historyLines = string.Join("\n", SecurityInspectionPresentation.HistoryLines(withHistory.Result!));
+        Check(historyLines.Contains("Trojan:Win32/Exemplo") && historyLines.Contains("severidade alta")
+            && historyLines.Contains("isolada anteriormente")
+            && historyLines.Contains("nenhuma acao sobre eles e oferecida"),
+            "history item described past defender action no action offered");
+
+        var unavailable = Flow(history: (_, _) => Task.FromResult(
+            History("indisponivel", motivo: "defender-passivo-antivirus-terceiros")));
+        await unavailable.RunAsync(null, CancellationToken.None);
+        var unavailableLines = string.Join("\n", SecurityInspectionPresentation.HistoryLines(unavailable.Result!));
+        Check(unavailableLines.Contains("indisponivel") && unavailableLines.Contains("defender-passivo")
+            && unavailableLines.Contains("nao significa ausencia de deteccoes"),
+            "history unavailable honest never no detections");
+
+        var failed = Flow(
+            defender: _ => throw new InvalidOperationException("fonte"),
+            security: _ => Task.FromResult<SecuritySample?>(null));
+        await failed.RunAsync(null, CancellationToken.None);
+        Check(failed.Result!.Inspecao.Cobertura == "parcial"
+            && failed.Result.Inspecao.Achados.Single(a => a.Id == "SEC-005").Estado == "desconhecido"
+            && failed.Result.Inspecao.Contagens.Ok < 12,
+            "source failure partial unknown never ok");
+
+        string? modeSeen = "sentinel";
+        var passive = Flow(
+            defender: _ => Task.FromResult<DefenderSnapshot?>(Def(modo: "Passive Mode")),
+            history: (mode, _) => { modeSeen = mode; return Task.FromResult(
+                History("indisponivel", motivo: "defender-passivo-antivirus-terceiros")); });
+        await passive.RunAsync(null, CancellationToken.None);
+        Check(modeSeen == "Passive Mode"
+            && passive.Result!.Inspecao.Achados.Single(a => a.Id == "SEC-005").Estado == "desconhecido",
+            "passive mode passed to history unknown context");
+
+        using var cts = new CancellationTokenSource();
+        var cancelled = Flow(security: token =>
+        {
+            cts.Cancel();
+            token.ThrowIfCancellationRequested();
+            return Task.FromResult<SecuritySample?>(null);
+        });
+        var cancelledState = await cancelled.RunAsync(null, cts.Token);
+        Check(cancelledState == SecurityInspectionFlowState.Cancelled && cancelled.Result is null,
+            "cancellation publishes no partial result");
+
+        var volatileFlow = Flow();
+        await volatileFlow.RunAsync(null, CancellationToken.None);
+        volatileFlow.Clear();
+        bool cleared = volatileFlow.Result is null && volatileFlow.State == SecurityInspectionFlowState.Idle;
+        await volatileFlow.RunAsync(null, CancellationToken.None);
+        volatileFlow.Dispose();
+        Check(cleared && volatileFlow.Result is null && volatileFlow.IsDisposed,
+            "volatile result cleared on close dispose idempotent");
+        volatileFlow.Dispose();
+
+        var truncated = Flow(history: (_, _) => Task.FromResult(
+            History("parcial", [item], "limite-de-itens", truncado: true)));
+        await truncated.RunAsync(null, CancellationToken.None);
+        var truncatedLines = string.Join("\n", SecurityInspectionPresentation.HistoryLines(truncated.Result!));
+        Check(truncatedLines.Contains("parcial") && truncatedLines.Contains("truncada no limite de 50"),
+            "truncated history partial explicit limit");
+    }
+}

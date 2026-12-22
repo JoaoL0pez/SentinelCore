@@ -274,6 +274,13 @@ internal sealed class MaintenanceWindow : Window
         var repairsButton = new Button { Content = "Soluções rápidas · reparos seletivos (somente leitura)", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,3,0,3) };
         repairsButton.Click += (_, _) => new RepairWindow(this, lifetime, dark).ShowDialog();
         panel.Children.Add(repairsButton);
+        // DESK-17C: honest read-only security inspection UI (explicit
+        // gesture, per-source progress, volatile result, no threat action).
+        Label("Segurança · vistoria somente leitura", true);
+        Label("Postura e histórico do Defender ou antivírus principal, com alertas e orientação para a Segurança do Windows. Complementar ao antivírus, nunca substituto; nenhuma ação sobre ameaça.");
+        var inspectionButton = new Button { Content = "Vistoria de segurança (somente leitura)", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,3,0,3) };
+        inspectionButton.Click += (_, _) => new SecurityInspectionWindow(this, lifetime, dark).ShowDialog();
+        panel.Children.Add(inspectionButton);
         panel.Children.Add(close);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         System.Windows.Automation.AutomationProperties.SetName(output, "Resultado da análise de temporários");
@@ -283,7 +290,7 @@ internal sealed class MaintenanceWindow : Window
             output.Background = new SolidColorBrush(Color.FromRgb(29,47,65)); output.Foreground = Foreground;
             user.Foreground = windows.Foreground = expanded.Foreground = Foreground;
             reviewList.Background = output.Background; reviewList.Foreground = Foreground;
-            if (owner.TryFindResource("ToolbarButtonStyle") is Style style) foreach (var button in new[] { analyze, cancel, close, reviewButton, physicalButton, prepareButton, confirmButton, refuseButton, startupButton, repairsButton }) button.Style = style;
+            if (owner.TryFindResource("ToolbarButtonStyle") is Style style) foreach (var button in new[] { analyze, cancel, close, reviewButton, physicalButton, prepareButton, confirmButton, refuseButton, startupButton, repairsButton, inspectionButton }) button.Style = style;
         }
     }
 }

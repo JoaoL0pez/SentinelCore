@@ -47,7 +47,20 @@ elevação nunca é pedida para coletar e histórico vazio nunca é
 veredito de computador limpo. Sem escrita, verificação iniciada,
 remoção, quarentena ou rede. Ver `docs/evidencias/DESK-17B.md`.
 
+## 17C — UI de vistoria honesta (candidato)
+
+`SecurityInspectionFlow.cs` sem WPF + `SecurityInspectionWindow.cs`:
+vistoria somente leitura só por gesto explícito, progresso por fonte
+(Defender, WSC/BitLocker, UAC, histórico), cancelamento sem resultado
+parcial publicado, falha de fonte como desconhecido/parcial, resumo
+com cobertura/horários/contagens, alertas com motivo/fonte/orientação
+para a Segurança do Windows, histórico apenas descrito e detalhes
+técnicos expansíveis. Resultado volátil na janela, sem persistência
+nova. Textos proibidos por contrato: sem veredito de computador
+limpo/protegido, sem score/percentual e sem ação sobre ameaça;
+complementar ao Defender/antivírus principal, nunca substituto.
+Ver `docs/evidencias/DESK-17C.md`.
+
 ## Próximas subetapas
 
-- 17C: UI de vistoria honesta.
 - 17D: homologação integrada limitada e regressão.
