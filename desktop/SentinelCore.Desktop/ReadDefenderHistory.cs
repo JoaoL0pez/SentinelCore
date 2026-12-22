@@ -40,34 +40,57 @@ internal static class ReadDefenderHistory
     private static bool IsReadFailure(Exception ex) => IsDenied(ex) || ex is ManagementException or
         COMException or TimeoutException or InvalidOperationException;
 
-    private static string Severity(object? value) => value switch
+    // WMI pode entregar inteiros em larguras distintas (byte/int/uint/
+    // long/ulong conforme a classe); identidade e codigos aceitam
+    // qualquer integral dentro da faixa, nunca texto convertido.
+    private static long? Integral(object? value) => value switch
     {
-        byte 1 => "baixa", byte 2 => "moderada", byte 3 => "alta", byte 4 => "grave",
+        byte v => v, sbyte v => v, short v => v, ushort v => v,
+        int v => v, uint v => v, long v => v,
+        ulong v when v <= long.MaxValue => (long)v,
+        _ => null
+    };
+    private static int? Code(object? value) =>
+        Integral(value) is long v && v is >= 0 and <= 255 ? (int)v : null;
+
+    private static string Severity(object? value) => Code(value) switch
+    {
+        1 => "baixa", 2 => "moderada", 3 => "alta", 4 => "grave",
         _ => "desconhecida"
     };
 
     // ThreatStatusID documentado: 0 desconhecido, 1 detectada, 2 limpa, 3 quarentena,
     // 4 removida, 5 permitida, 6 bloqueada, 102/103/104/107 falhas, 105 abandonada.
-    private static string State(object? value) => value switch
+    private static string State(object? value) => Code(value) switch
     {
-        byte 1 => "detectada", byte 2 => "limpa", byte 3 => "quarentena",
-        byte 4 => "removida", byte 5 => "permitida", byte 6 => "bloqueada",
-        byte 102 => "falha-quarentena", byte 103 => "falha-remocao",
-        byte 104 => "falha-permissao", byte 105 => "abandonada",
-        byte 107 => "falha-bloqueio", _ => "desconhecido"
+        1 => "detectada", 2 => "limpa", 3 => "quarentena",
+        4 => "removida", 5 => "permitida", 6 => "bloqueada",
+        102 => "falha-quarentena", 103 => "falha-remocao",
+        104 => "falha-permissao", 105 => "abandonada",
+        107 => "falha-bloqueio", _ => "desconhecido"
     };
 
     // CleaningActionID: so 1/2/3 sao inequivocos entre as enumeracoes publicadas
     // (limpar/quarentena/remover); demais valores nao sao traduzidos por chute.
-    private static string Action(object? value) => value switch
+    private static string Action(object? value) => Code(value) switch
     {
-        byte 1 => "limpar", byte 2 => "quarentena", byte 3 => "remover",
+        1 => "limpar", 2 => "quarentena", 3 => "remover",
         _ => "desconhecida"
     };
 
-    private static string? ThreatName(object? value) =>
-        value is string s && s.Length is > 0 and <= 128 && !s.Any(char.IsControl) &&
-        !s.Contains('\\') && !s.Contains('/') ? s : null;
+    // Nome de ameaca do Defender usa barra como separador de familia
+    // (ex.: Trojan:Win32/Exemplo) e nao e caminho: aceita apenas o
+    // formato fechado letras/digitos e . _ : + - com barras simples
+    // internas. Barra invertida, espaco, "..", barra inicial/final ou
+    // dupla sao caminho-like e o nome e descartado (minimizacao).
+    private static string? ThreatName(object? value)
+    {
+        if (value is not string s || s.Length is 0 or > 128) return null;
+        if (!char.IsAsciiLetter(s[0]) || s.Contains("..") || s.Contains("//")
+            || s.EndsWith('/') || s.EndsWith('.') || s.EndsWith(':')) return null;
+        return s.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or ':'
+            or '+' or '-' or '/') ? s : null;
+    }
 
     internal static DefenderHistorySnapshot Collect(
         Func<Dictionary<string, object?>[]?> detections,
@@ -97,6 +120,7 @@ internal static class ReadDefenderHistory
         if (rows is null) return Unavailable("fonte-indisponivel");
 
         bool partial = rows.Length > RawCap;
+        bool identityPartial = false;
         var catalog = new Dictionary<long, (string? Name, string Severity)>();
         try
         {
@@ -106,7 +130,7 @@ internal static class ReadDefenderHistory
             else foreach (var row in threatRows.Take(RawCap))
             {
                 token.ThrowIfCancellationRequested();
-                if (row is not null && row.TryGetValue("ThreatID", out var id) && id is long key && key > 0)
+                if (row is not null && row.TryGetValue("ThreatID", out var id) && Integral(id) is long key && key > 0)
                 {
                     var entry = (ThreatName(row.GetValueOrDefault("ThreatName")),
                         Severity(row.GetValueOrDefault("SeverityID")));
@@ -116,7 +140,9 @@ internal static class ReadDefenderHistory
                     // a fonte parcial.
                     if (catalog.TryGetValue(key, out var existing))
                     {
-                        if (existing != entry) partial = true;
+                        // Duplicado, mesmo identico, e identidade
+                        // ambigua: primeiro mantido, fonte parcial.
+                        identityPartial = true;
                     }
                     else catalog[key] = entry;
                 }
@@ -135,26 +161,37 @@ internal static class ReadDefenderHistory
             var at = ReadDefender.UpdateDate(row.GetValueOrDefault("InitialDetectionTime"), now);
             if (at is not DateTimeOffset when) { partial = true; continue; }
             if (when < from) continue;
-            long? threatId = row.GetValueOrDefault("ThreatID") is long id && id > 0 ? id : null;
-            if (threatId is null) partial = true;
+            if (when > now) { partial = true; continue; }
+            long? threatId = Integral(row.GetValueOrDefault("ThreatID")) is long id && id > 0 ? id : null;
+            if (threatId is null) identityPartial = true;
             // Deteccao na janela sem identidade no catalogo (ThreatID
             // ausente do MSFT_MpThreat) e fonte parcial declarada,
             // nunca item normal com nome nao informado silencioso.
-            bool identified = threatId is long key && catalog.TryGetValue(key, out var found);
-            if (!identified) partial = true;
-            (string? Name, string Severity) known = identified ? found : (null, "desconhecida");
-            entries.Add(new(when, known.Name, known.Severity,
-                State(row.GetValueOrDefault("ThreatStatusID")),
-                Action(row.GetValueOrDefault("CleaningActionID")),
-                row.GetValueOrDefault("ActionSuccess") is bool ok ? ok : null));
+            bool inCatalog = threatId is long key && catalog.TryGetValue(key, out var found);
+            (string? Name, string Severity) known = inCatalog ? found : (null, "desconhecida");
+            // Identidade completa exige nome valido E severidade
+            // conhecida; catalogo presente mas incompleto tambem e
+            // parcial declarado, nunca item normal silencioso.
+            bool identified = inCatalog && known.Name is not null
+                && known.Severity != "desconhecida";
+            if (!identified) identityPartial = true;
+            string estado = State(row.GetValueOrDefault("ThreatStatusID"));
+            string acao = Action(row.GetValueOrDefault("CleaningActionID"));
+            bool? sucesso = row.GetValueOrDefault("ActionSuccess") is bool ok ? ok : null;
+            if (estado == "desconhecido" || acao == "desconhecida" || sucesso is null)
+                partial = true;
+            entries.Add(new(when, known.Name, known.Severity, estado, acao, sucesso));
         }
         token.ThrowIfCancellationRequested();
         var ordered = entries.OrderByDescending(x => x.HorarioUtc)
             .ThenBy(x => x.NomeAmeaca, StringComparer.Ordinal)
             .ThenBy(x => x.Estado, StringComparer.Ordinal).ToArray();
         bool truncated = ordered.Length > Limit;
-        return new(1, now, from, partial || truncated ? "parcial" : "consultada",
-            truncated ? "limite-de-itens" : partial ? "linhas-invalidas-ou-catalogo-parcial" : null,
+        return new(1, now, from,
+            partial || identityPartial || truncated ? "parcial" : "consultada",
+            truncated ? "limite-de-itens"
+                : identityPartial ? "identidade-ameaca-incompleta-ou-ambigua"
+                : partial ? "linhas-invalidas-ou-catalogo-parcial" : null,
             truncated, ordered.Take(Limit).ToArray());
     }
 

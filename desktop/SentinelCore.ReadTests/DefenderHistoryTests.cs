@@ -10,7 +10,7 @@ internal static class DefenderHistoryTests
         void Check(bool ok, string label)
         {
             if (!ok) throw new Exception("FAIL: " + label);
-            Console.WriteLine($"PASS: {++n:00}/15 {label}");
+            Console.WriteLine($"PASS: {++n:00}/18 {label}");
         }
         var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
         string Cim(DateTimeOffset at) => at.UtcDateTime.ToString("yyyyMMddHHmmss.ffffff") + "+000";
@@ -106,6 +106,24 @@ internal static class DefenderHistoryTests
         }
         catch (OperationCanceledException) { stopped = true; }
         Check(stopped && !invoked, "cancellation before query cooperative");
-        Console.WriteLine("DESK-17B defender detection history: 15 tests passed.");
+        var integral = Run([new Dictionary<string, object?>
+            {
+                ["ThreatID"] = 7, ["InitialDetectionTime"] = Cim(now.AddDays(-1)),
+                ["ThreatStatusID"] = 3, ["CleaningActionID"] = 2u, ["ActionSuccess"] = true
+            }], threats: [new Dictionary<string, object?>
+            { ["ThreatID"] = 7UL, ["ThreatName"] = "Trojan:Win32/Exemplo", ["SeverityID"] = 3 }]);
+        Check(integral.FonteEstado == "consultada"
+            && integral.Itens[0].NomeAmeaca == "Trojan:Win32/Exemplo",
+            "integral widths accepted valid family slash name kept not path");
+        var incomplete = Run([Detection()], threats: [Threat(name: @"C:\Users\pessoa\ameaca", severity: 9)]);
+        Check(incomplete.FonteEstado == "parcial"
+            && incomplete.Motivo == "identidade-ameaca-incompleta-ou-ambigua"
+            && incomplete.Itens[0] is { NomeAmeaca: null, Severidade: "desconhecida" },
+            "incomplete catalog identity partial declared name severity not invented");
+        var future = Run([Detection(at: now.AddHours(1)), Detection(status: 200, action: 9, success: null)]);
+        Check(future.FonteEstado == "parcial" && future.Itens.Length == 1
+            && future.Itens[0].Estado == "desconhecido",
+            "future row excluded unknown fields partial never consulted");
+        Console.WriteLine("DESK-17B defender detection history: 18 tests passed.");
     }
 }

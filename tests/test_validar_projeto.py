@@ -899,16 +899,16 @@ class ValidationTests(unittest.TestCase):
                          ['DESK-15C/D startup selective flow: 18 tests passed.'] +
                          [f'PASS: {i:02d}/16 {label}' for i, label in enumerate(('repair initial selection empty no recommendation', 'closed catalog three items counts reconciled', 'spooler running eligible restart', 'audio stopped eligible start not restart', 'explorer irreversible honest no exact undo', 'spooler and audio collateral warnings present', 'transitional unexpected scope ineligible explicit reasons', 'case alias duplicate and missing ineligible', 'expired snapshot ineligible session timeout', 'unconsulted source ineligible', 'exact identity selection limits 1 to 3 enforced', 'explorer stopped start shell semantics', 'disabled service never eligible stopped or running', 'unknown unexpected incompatible startup types ineligible', 'closed eligible startup types preserved', 'explorer disabled startup type incompatible ineligible'), 1)] +
                          ['DESK-16A repair plan: 16 tests passed.'] +
-                         [f'PASS: {i:02d}/15 {label}' for i, label in enumerate(('repair production unavailable without fallback or real execution', 'fixture scope and complete explorer identity required', 'dependencies and explorer identity in confirmation summary', 'unknown dependencies declared absence in confirmation', 'confirmation binds session digest principal scope expiry consumed', 'start stopped service verified undo stops it back', 'restart running service undo exact state no extra restart', 'explorer restart shell new process undo no exact honest', 'divergence before apply blocks without action', 'cancellation preserves applied and reconciles', 'indeterminate readback blocks without retry', 'one-shot apply and one-shot undo refuse replay', 'undo divergence blocks without action', 'dispose in progress callback deterministic no further callback', 'concurrent operation refused dispose during apply deterministic'), 1)] +
+                         [f'PASS: {i:02d}/18 {label}' for i, label in enumerate(('repair production unavailable without fallback or real execution', 'fixture scope and complete explorer identity required', 'dependencies and explorer identity in confirmation summary', 'unknown dependencies declared absence in confirmation', 'confirmation binds session digest principal scope expiry consumed', 'start stopped service verified undo stops it back', 'restart running service undo exact state no extra restart', 'explorer restart shell new process undo no exact honest', 'divergence before apply blocks without action', 'cancellation preserves applied and reconciles', 'indeterminate readback blocks without retry', 'one-shot apply and one-shot undo refuse replay', 'undo divergence blocks without action', 'dispose in progress callback deterministic no further callback', 'concurrent operation refused dispose during apply deterministic'), 1)] +
                          ['DESK-16B repair session fixture: 15 tests passed.'] +
                          [f'PASS: {i:02d}/17 {label}' for i, label in enumerate(('repair flow initial selection empty nothing pre-marked', 'central cards closed catalog opens flow others unavailable with reason', 'repair production unavailable without confirmation panel or fallback', 'ineligible alias duplicate and outside catalog selection rejected with reason', 'repair prepare and confirmation panel bound to two minutes', 'confirmation summary action state warnings dependencies per item', 'repair confirm gesture issues bound confirmation once', 'confirmed subset only completes with monotonic progress', 'result before after honest state only no resolved claim', 'repair undo requires confirmed panel and refusal keeps undo', 'confirmed undo panel restores service state exactly once', 'explorer only applied offers no exact undo honestly', 'repair refusal means do not execute and preserves fixture', 'repair confirmation timeout expires without execution', 'repair cancellation partial reconciles and keeps undo', 'repair selection change warns undo lost explicitly', 'repair dispose during execution deterministic reconciles no undo'), 1)] +
                          ['DESK-16C repair selective flow: 17 tests passed.'] +
                          [f'PASS: {i:02d}/19 {label}' for i, label in enumerate(('inspection complete coverage twelve stable findings ok', 'stable ids source collection time and reason on every finding', 'declaration read only complementary no clean verdict', 'declared age thresholds attention above limit', 'age exactly at declared threshold still ok', 'unknown age never ok', 'defender flags off attention in normal mode', 'passive mode unknown context flags not evaluated', 'edr block mode unknown context not ok not failure', 'unknown mode unknown never healthy', 'wsc bad suspended and bitlocker off attention', 'wsc unknown unexpected bitlocker denied explicit', 'uac configured inactive attention', 'no sources consulted unavailable coverage never ok', 'partial coverage unconsulted sources unavailable', 'stale snapshot unknown counts reconciled', 'passive sec005 unknown never ok coverage partial', 'any unknown finding coverage never complete', 'known attention only still complete coverage'), 1)] +
                          ['DESK-17A security inspection model: 19 tests passed.'] +
-                         [f'PASS: {i:02d}/15 {label}' for i, label in enumerate(('history minimized projection name severity state action', 'fixed documented source no personal path user process fields', 'empty consulted history is window fact not clean verdict', 'closed thirty day window boundary kept older excluded', 'limit fifty explicit truncation newest first', 'third party passive defender unavailable never no threats', 'unknown defender mode unavailable honest', 'denied source unavailable elevation never requested', 'missing source unavailable not empty history', 'invalid row partial explicit valid row kept', 'missing catalog identity partial name severity unknown not invented', 'duplicate catalog identity divergent partial first kept not last wins', 'path like threat name dropped minimized', 'closed state enum ambiguous action never guessed', 'cancellation before query cooperative'), 1)] +
-                         ['DESK-17B defender detection history: 15 tests passed.'] +
-                         [f'PASS: {i:02d}/16 {label}' for i, label in enumerate(('inspection explicit gesture only nothing collected on open', 'explicit run progress per source complete coverage', 'summary read only complementary coverage volatile guidance', 'no alerts never absence of threats verdict', 'alerts carry reason source time windows security guidance', 'forbidden texts absent no verdict score or threat action', 'empty history window fact not clean verdict', 'history item described past defender action no action offered', 'history unavailable honest never no detections', 'source failure partial unknown never ok', 'passive mode passed to history unknown context', 'cancellation publishes no partial result', 'volatile result cleared on close dispose idempotent', 'truncated history partial explicit limit', 'effective coverage includes dependent history never complete when unavailable', 'confirmation scope sources limits defender only history informed gesture'), 1)] +
-                         ['DESK-17C security inspection flow: 16 tests passed.']) + "\n"
+                         [f'PASS: {i:02d}/18 {label}' for i, label in enumerate(('history minimized projection name severity state action', 'fixed documented source no personal path user process fields', 'empty consulted history is window fact not clean verdict', 'closed thirty day window boundary kept older excluded', 'limit fifty explicit truncation newest first', 'third party passive defender unavailable never no threats', 'unknown defender mode unavailable honest', 'denied source unavailable elevation never requested', 'missing source unavailable not empty history', 'invalid row partial explicit valid row kept', 'missing catalog identity partial name severity unknown not invented', 'duplicate catalog identity divergent partial first kept not last wins', 'path like threat name dropped minimized', 'closed state enum ambiguous action never guessed', 'cancellation before query cooperative', 'integral widths accepted valid family slash name kept not path', 'incomplete catalog identity partial declared name severity not invented', 'future row excluded unknown fields partial never consulted'), 1)] +
+                         ['DESK-17B defender detection history: 18 tests passed.'] +
+                         [f'PASS: {i:02d}/20 {label}' for i, label in enumerate(('inspection explicit gesture only nothing collected on open', 'explicit run progress per source complete coverage', 'summary read only complementary coverage volatile guidance', 'no alerts never absence of threats verdict', 'alerts carry reason source time windows security guidance', 'forbidden texts absent no verdict score or threat action', 'empty history window fact not clean verdict', 'history item described past defender action no action offered', 'history unavailable honest never no detections', 'source failure partial unknown never ok', 'passive mode passed to history unknown context', 'cancellation publishes no partial result', 'volatile result cleared on close dispose idempotent', 'truncated history partial explicit limit', 'effective coverage includes dependent history never complete when unavailable', 'confirmation scope sources limits defender only history informed gesture', 'unconfirmed expired wrong scope confirmation collects nothing', 'active history detection alerts summary coverage never complete unknown action', 'inconsistent history snapshot downgraded partial never shown as fact', 'history accepted only with normal mode sampled same inspection'), 1)] +
+                         ['DESK-17C security inspection flow: 20 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -1146,7 +1146,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17a_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 53]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 60]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1208,7 +1208,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17c_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 17]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 21]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1262,6 +1262,29 @@ class ValidationTests(unittest.TestCase):
         self.assertNotIn("histórico do Defender ou do antivírus principal", window)
         evidence = (root / "docs" / "evidencias" / "DESK-17C-01.md").read_text(encoding="utf-8-sig")
         for token in ("identidade/fonte", "dependências/cobertura",
+                      "confirmação/textos", "Base candidata não formalizada"):
+            self.assertIn(token, evidence)
+
+    def test_desk17c02_blockers_closed_identity_coverage_confirmation(self):
+        root = Path(__file__).resolve().parents[1]
+        desktop = root / "desktop" / "SentinelCore.Desktop"
+        history = (desktop / "ReadDefenderHistory.cs").read_text(encoding="utf-8-sig")
+        flow = (desktop / "SecurityInspectionFlow.cs").read_text(encoding="utf-8-sig")
+        window = (desktop / "SecurityInspectionWindow.cs").read_text(encoding="utf-8-sig")
+        for token in ("IsAsciiLetter", "identidade-ameaca-incompleta-ou-ambigua",
+                      "Integral(", "when > now"):
+            self.assertIn(token, history)
+        for token in ("SecurityInspectionConfirmation", "CreateConfirmation",
+                      "HistoryConsistent", "HistoryAlertCount",
+                      "modo-defender-nao-normal-historico-nao-aceito",
+                      "historico-inconsistente-nao-exibido",
+                      "ate 50 itens", "substitui o resultado exibido"):
+            self.assertIn(token, flow)
+        for token in ("Confirmar escopo da vistoria", "Confirmar e fazer vistoria",
+                      "Voltar sem fazer vistoria", "CreateConfirmation()"):
+            self.assertIn(token, window)
+        evidence = (root / "docs" / "evidencias" / "DESK-17C-02.md").read_text(encoding="utf-8-sig")
+        for token in ("identidade/fonte", "cobertura efetiva",
                       "confirmação/textos", "Base candidata não formalizada"):
             self.assertIn(token, evidence)
 
@@ -1495,7 +1518,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 871)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 878)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -1803,7 +1826,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 871)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 878)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

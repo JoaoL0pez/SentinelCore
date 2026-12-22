@@ -117,7 +117,7 @@ def fnd04a_tests_ok(out, err):
 
 def native_read_tests_ok(out, err, allow_previous=False):
     lines = [line.strip() for line in out.splitlines() if line.strip()]
-    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923, 926, 942, 959) if allow_previous else (959,)):
+    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923, 926, 942, 945, 959, 966) if allow_previous else (966,)):
         return False
     for start, summary in ((0, "DESK-03A native: 10 tests passed."),
                            (11, "DESK-03B rules: 10 tests passed."),
@@ -773,7 +773,7 @@ def native_read_tests_ok(out, err, allow_previous=False):
     if offset == len(lines):
         return allow_previous
     labels = ('repair production unavailable without fallback or real execution', 'fixture scope and complete explorer identity required', 'dependencies and explorer identity in confirmation summary', 'unknown dependencies declared absence in confirmation', 'confirmation binds session digest principal scope expiry consumed', 'start stopped service verified undo stops it back', 'restart running service undo exact state no extra restart', 'explorer restart shell new process undo no exact honest', 'divergence before apply blocks without action', 'cancellation preserves applied and reconciles', 'indeterminate readback blocks without retry', 'one-shot apply and one-shot undo refuse replay', 'undo divergence blocks without action', 'dispose in progress callback deterministic no further callback', 'concurrent operation refused dispose during apply deterministic')
-    if lines[offset:offset+16] != [f"PASS: {i:02d}/15 {label}" for i, label in enumerate(labels, 1)] + ['DESK-16B repair session fixture: 15 tests passed.']:
+    if lines[offset:offset+16] != [f"PASS: {i:02d}/18 {label}" for i, label in enumerate(labels, 1)] + ['DESK-16B repair session fixture: 15 tests passed.']:
         return False
     offset += 16
     if offset == len(lines):
@@ -790,14 +790,14 @@ def native_read_tests_ok(out, err, allow_previous=False):
     offset += 20
     if offset == len(lines):
         return allow_previous
-    labels = ('history minimized projection name severity state action', 'fixed documented source no personal path user process fields', 'empty consulted history is window fact not clean verdict', 'closed thirty day window boundary kept older excluded', 'limit fifty explicit truncation newest first', 'third party passive defender unavailable never no threats', 'unknown defender mode unavailable honest', 'denied source unavailable elevation never requested', 'missing source unavailable not empty history', 'invalid row partial explicit valid row kept', 'missing catalog identity partial name severity unknown not invented', 'duplicate catalog identity divergent partial first kept not last wins', 'path like threat name dropped minimized', 'closed state enum ambiguous action never guessed', 'cancellation before query cooperative')
-    if lines[offset:offset+16] != [f"PASS: {i:02d}/15 {label}" for i, label in enumerate(labels, 1)] + ['DESK-17B defender detection history: 15 tests passed.']:
+    labels = ('history minimized projection name severity state action', 'fixed documented source no personal path user process fields', 'empty consulted history is window fact not clean verdict', 'closed thirty day window boundary kept older excluded', 'limit fifty explicit truncation newest first', 'third party passive defender unavailable never no threats', 'unknown defender mode unavailable honest', 'denied source unavailable elevation never requested', 'missing source unavailable not empty history', 'invalid row partial explicit valid row kept', 'missing catalog identity partial name severity unknown not invented', 'duplicate catalog identity divergent partial first kept not last wins', 'path like threat name dropped minimized', 'closed state enum ambiguous action never guessed', 'cancellation before query cooperative', 'integral widths accepted valid family slash name kept not path', 'incomplete catalog identity partial declared name severity not invented', 'future row excluded unknown fields partial never consulted')
+    if lines[offset:offset+19] != [f"PASS: {i:02d}/18 {label}" for i, label in enumerate(labels, 1)] + ['DESK-17B defender detection history: 18 tests passed.']:
         return False
-    offset += 16
+    offset += 19
     if offset == len(lines):
         return allow_previous
-    labels = ('inspection explicit gesture only nothing collected on open', 'explicit run progress per source complete coverage', 'summary read only complementary coverage volatile guidance', 'no alerts never absence of threats verdict', 'alerts carry reason source time windows security guidance', 'forbidden texts absent no verdict score or threat action', 'empty history window fact not clean verdict', 'history item described past defender action no action offered', 'history unavailable honest never no detections', 'source failure partial unknown never ok', 'passive mode passed to history unknown context', 'cancellation publishes no partial result', 'volatile result cleared on close dispose idempotent', 'truncated history partial explicit limit', 'effective coverage includes dependent history never complete when unavailable', 'confirmation scope sources limits defender only history informed gesture')
-    return lines[offset:] == [f"PASS: {i:02d}/16 {label}" for i, label in enumerate(labels, 1)] + ['DESK-17C security inspection flow: 16 tests passed.']
+    labels = ('inspection explicit gesture only nothing collected on open', 'explicit run progress per source complete coverage', 'summary read only complementary coverage volatile guidance', 'no alerts never absence of threats verdict', 'alerts carry reason source time windows security guidance', 'forbidden texts absent no verdict score or threat action', 'empty history window fact not clean verdict', 'history item described past defender action no action offered', 'history unavailable honest never no detections', 'source failure partial unknown never ok', 'passive mode passed to history unknown context', 'cancellation publishes no partial result', 'volatile result cleared on close dispose idempotent', 'truncated history partial explicit limit', 'effective coverage includes dependent history never complete when unavailable', 'confirmation scope sources limits defender only history informed gesture', 'unconfirmed expired wrong scope confirmation collects nothing', 'active history detection alerts summary coverage never complete unknown action', 'inconsistent history snapshot downgraded partial never shown as fact', 'history accepted only with normal mode sampled same inspection')
+    return lines[offset:] == [f"PASS: {i:02d}/20 {label}" for i, label in enumerate(labels, 1)] + ['DESK-17C security inspection flow: 20 tests passed.']
 
 
 def git_value(root, *args):

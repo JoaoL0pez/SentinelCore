@@ -10,7 +10,7 @@ internal static class SecurityInspectionFlowTests
         void Check(bool ok, string label)
         {
             if (!ok) throw new Exception("FAIL: " + label);
-            Console.WriteLine($"PASS: {++n:00}/16 {label}");
+            Console.WriteLine($"PASS: {++n:00}/20 {label}");
         }
         var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
         DefenderSnapshot Def(string? modo = "Normal", bool? tempoReal = true) =>
@@ -30,6 +30,10 @@ internal static class SecurityInspectionFlowTests
                     new(now, "Running", "Running", "Running", true, true))),
                 history ?? ((_, _) => Task.FromResult(History())),
                 () => now);
+        Task<SecurityInspectionFlowState> RunConfirmed(SecurityInspectionFlow f,
+            Action<SecurityInspectionSourceProgress>? progress = null,
+            CancellationToken token = default) =>
+            f.RunAsync(f.CreateConfirmation(), progress, token);
 
         // Nada roda sem gesto explicito: construir nao coleta.
         int calls = 0;
@@ -39,7 +43,7 @@ internal static class SecurityInspectionFlowTests
 
         var progress = new List<SecurityInspectionSourceProgress>();
         var flow = Flow();
-        var state = await flow.RunAsync(progress.Add, CancellationToken.None);
+        var state = await RunConfirmed(flow, progress.Add);
         Check(state == SecurityInspectionFlowState.Completed && flow.Result is not null
             && flow.Result.Inspecao.Cobertura == "completa"
             && progress.Where(p => p.Terminou).Select(p => p.Fonte)
@@ -58,7 +62,7 @@ internal static class SecurityInspectionFlowTests
             "no alerts never absence of threats verdict");
 
         var attention = Flow(defender: _ => Task.FromResult<DefenderSnapshot?>(Def(tempoReal: false)));
-        await attention.RunAsync(null, CancellationToken.None);
+        await RunConfirmed(attention);
         var alertLines = SecurityInspectionPresentation.AlertLines(attention.Result!);
         Check(alertLines.Any(l => l.Contains("SEC-008") && l.Contains("atencao")
                 && l.Contains("tempo-real-inativo") && l.Contains("fonte defender")
@@ -83,7 +87,7 @@ internal static class SecurityInspectionFlowTests
         var item = new DefenderHistoryEntry(now.AddDays(-1), "Trojan:Win32/Exemplo",
             "alta", "quarentena", "quarentena", true);
         var withHistory = Flow(history: (_, _) => Task.FromResult(History(itens: [item])));
-        await withHistory.RunAsync(null, CancellationToken.None);
+        await RunConfirmed(withHistory);
         var historyLines = string.Join("\n", SecurityInspectionPresentation.HistoryLines(withHistory.Result!));
         Check(historyLines.Contains("Trojan:Win32/Exemplo") && historyLines.Contains("severidade alta")
             && historyLines.Contains("isolada anteriormente")
@@ -92,7 +96,7 @@ internal static class SecurityInspectionFlowTests
 
         var unavailable = Flow(history: (_, _) => Task.FromResult(
             History("indisponivel", motivo: "defender-passivo-antivirus-terceiros")));
-        await unavailable.RunAsync(null, CancellationToken.None);
+        await RunConfirmed(unavailable);
         var unavailableLines = string.Join("\n", SecurityInspectionPresentation.HistoryLines(unavailable.Result!));
         Check(unavailableLines.Contains("indisponivel") && unavailableLines.Contains("defender-passivo")
             && unavailableLines.Contains("nao significa ausencia de deteccoes"),
@@ -101,7 +105,7 @@ internal static class SecurityInspectionFlowTests
         var failed = Flow(
             defender: _ => throw new InvalidOperationException("fonte"),
             security: _ => Task.FromResult<SecuritySample?>(null));
-        await failed.RunAsync(null, CancellationToken.None);
+        await RunConfirmed(failed);
         Check(failed.Result!.Inspecao.Cobertura == "parcial"
             && failed.Result.Inspecao.Achados.Single(a => a.Id == "SEC-005").Estado == "desconhecido"
             && failed.Result.Inspecao.Contagens.Ok < 12,
@@ -112,7 +116,7 @@ internal static class SecurityInspectionFlowTests
             defender: _ => Task.FromResult<DefenderSnapshot?>(Def(modo: "Passive Mode")),
             history: (mode, _) => { modeSeen = mode; return Task.FromResult(
                 History("indisponivel", motivo: "defender-passivo-antivirus-terceiros")); });
-        await passive.RunAsync(null, CancellationToken.None);
+        await RunConfirmed(passive);
         Check(modeSeen == "Passive Mode"
             && passive.Result!.Inspecao.Achados.Single(a => a.Id == "SEC-005").Estado == "desconhecido",
             "passive mode passed to history unknown context");
@@ -124,15 +128,15 @@ internal static class SecurityInspectionFlowTests
             token.ThrowIfCancellationRequested();
             return Task.FromResult<SecuritySample?>(null);
         });
-        var cancelledState = await cancelled.RunAsync(null, cts.Token);
+        var cancelledState = await RunConfirmed(cancelled, null, cts.Token);
         Check(cancelledState == SecurityInspectionFlowState.Cancelled && cancelled.Result is null,
             "cancellation publishes no partial result");
 
         var volatileFlow = Flow();
-        await volatileFlow.RunAsync(null, CancellationToken.None);
+        await RunConfirmed(volatileFlow);
         volatileFlow.Clear();
         bool cleared = volatileFlow.Result is null && volatileFlow.State == SecurityInspectionFlowState.Idle;
-        await volatileFlow.RunAsync(null, CancellationToken.None);
+        await RunConfirmed(volatileFlow);
         volatileFlow.Dispose();
         Check(cleared && volatileFlow.Result is null && volatileFlow.IsDisposed,
             "volatile result cleared on close dispose idempotent");
@@ -140,7 +144,7 @@ internal static class SecurityInspectionFlowTests
 
         var truncated = Flow(history: (_, _) => Task.FromResult(
             History("parcial", [item], "limite-de-itens", truncado: true)));
-        await truncated.RunAsync(null, CancellationToken.None);
+        await RunConfirmed(truncated);
         var truncatedLines = string.Join("\n", SecurityInspectionPresentation.HistoryLines(truncated.Result!));
         Check(truncatedLines.Contains("parcial") && truncatedLines.Contains("truncada no limite de 50"),
             "truncated history partial explicit limit");
@@ -159,9 +163,62 @@ internal static class SecurityInspectionFlowTests
             SecurityInspectionPresentation.ConfirmationLines());
         Check(confirmation.Contains("historico de deteccoes do Defender")
             && confirmation.Contains("antivirus principal nao e identificado")
+            && confirmation.Contains("Central de Seguranca")
+            && confirmation.Contains("ate 50 itens")
+            && confirmation.Contains("passivo ou com modo desconhecido")
+            && confirmation.Contains("nenhuma elevacao sera pedida")
+            && confirmation.Contains("substitui o resultado exibido")
             && confirmation.Contains("Nada sera alterado")
             && confirmation.Contains("nada sera salvo")
             && !confirmation.Contains("limpo") && !confirmation.Contains("protegido"),
             "confirmation scope sources limits defender only history informed gesture");
+
+        int gatedCalls = 0;
+        var gated = Flow(defender: _ => { gatedCalls++; return Task.FromResult<DefenderSnapshot?>(Def()); });
+        var noConfirm = await gated.RunAsync(null, null, CancellationToken.None);
+        var expired = await gated.RunAsync(
+            new SecurityInspectionConfirmation(now.AddMinutes(-3),
+                SecurityInspectionPresentation.ScopeText()), null, CancellationToken.None);
+        var wrongScope = await gated.RunAsync(
+            new SecurityInspectionConfirmation(now, "outro escopo"), null, CancellationToken.None);
+        Check(noConfirm == SecurityInspectionFlowState.Idle
+            && expired == SecurityInspectionFlowState.Idle
+            && wrongScope == SecurityInspectionFlowState.Idle
+            && gatedCalls == 0 && gated.Result is null,
+            "unconfirmed expired wrong scope confirmation collects nothing");
+
+        var activeItem = new DefenderHistoryEntry(now.AddDays(-1),
+            "Trojan:Win32/Exemplo", "alta", "detectada", "desconhecida", false);
+        var active = Flow(history: (_, _) => Task.FromResult(History(itens: [activeItem])));
+        await RunConfirmed(active);
+        var activeAlerts = string.Join("\n",
+            SecurityInspectionPresentation.AlertLines(active.Result!));
+        var activeSummary = string.Join("\n",
+            SecurityInspectionPresentation.SummaryLines(active.Result!));
+        Check(activeAlerts.Contains("Trojan:Win32/Exemplo")
+            && activeAlerts.Contains("Seguranca do Windows")
+            && !activeAlerts.Contains("Nenhum alerta")
+            && activeSummary.Contains("1 alerta(s) de historico")
+            && SecurityInspectionPresentation.EffectiveCoverage(active.Result!) == "parcial",
+            "active history detection alerts summary coverage never complete unknown action");
+
+        var inconsistent = Flow(history: (_, _) => Task.FromResult(
+            History("consultada", [item], motivo: "limite-de-itens", truncado: true)));
+        await RunConfirmed(inconsistent);
+        Check(inconsistent.Result!.Historico.FonteEstado == "parcial"
+            && inconsistent.Result.Historico.Motivo == "historico-inconsistente-nao-exibido"
+            && inconsistent.Result.Historico.Itens.Length == 0
+            && SecurityInspectionPresentation.EffectiveCoverage(inconsistent.Result!) == "parcial",
+            "inconsistent history snapshot downgraded partial never shown as fact");
+
+        var modeMismatch = Flow(
+            defender: _ => Task.FromResult<DefenderSnapshot?>(Def(modo: "Passive Mode")),
+            history: (_, _) => Task.FromResult(History(itens: [item])));
+        await RunConfirmed(modeMismatch);
+        Check(modeMismatch.Result!.Historico.FonteEstado == "indisponivel"
+            && modeMismatch.Result.Historico.Itens.Length == 0
+            && SecurityInspectionPresentation.EffectiveCoverage(modeMismatch.Result!) == "parcial",
+            "history accepted only with normal mode sampled same inspection");
+        Console.WriteLine("DESK-17C security inspection flow: 20 tests passed.");
     }
 }

@@ -59,7 +59,10 @@ técnicos expansíveis. Resultado volátil na janela, sem persistência
 nova. Textos proibidos por contrato: sem veredito de computador
 limpo/protegido, sem score/percentual e sem ação sobre ameaça;
 complementar ao Defender/antivírus principal, nunca substituto.
-Ver `docs/evidencias/DESK-17C.md`.
+Ver `docs/evidencias/DESK-17C.md`. Corretivos 17C-01/17C-02:
+identidade do catálogo completa/ambígua, cobertura efetiva com
+histórico consistente e alertas de histórico, confirmação em dois
+gestos vinculada ao escopo; ver `docs/evidencias/DESK-17C-02.md`.
 
 ## Próximas subetapas
 

@@ -21,12 +21,21 @@ internal sealed class SecurityInspectionWindow : Window
         void Label(string text, bool heading = false) => panel.Children.Add(new TextBlock
         { Text = text, TextWrapping = TextWrapping.Wrap, FontWeight = heading ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 4, 0, 8) });
         Label("Vistoria de segurança · somente leitura", true);
-        Label("Lê a postura de segurança e o histórico de detecções apenas do Defender e mostra alertas com motivo e orientação. O antivírus principal não é identificado nem consultado aqui. Não substitui a verificação do antivírus e não altera nenhuma proteção. Nada é salvo: o resultado vale só nesta janela.");
-        foreach (var line in SecurityInspectionPresentation.ConfirmationLines()) Label("· " + line);
+        Label("Lê a postura de segurança e o histórico de detecções apenas do Defender e mostra alertas com motivo e orientação. O antivírus principal não é identificado por nome e o histórico dele não é consultado aqui. Não substitui a verificação do antivírus e não altera nenhuma proteção. Nada é salvo: o resultado vale só nesta janela.");
         var run = new Button { Content = "Fazer vistoria (somente leitura)", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        // Confirmacao em dois gestos: o primeiro abre o painel de
+        // escopo; so o botao de confirmar emite a confirmacao
+        // vinculada e inicia a coleta. Voltar nao coleta nada.
+        var confirmPanel = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 4) };
+        confirmPanel.Children.Add(new TextBlock { Text = "Confirmar escopo da vistoria", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) });
+        foreach (var line in SecurityInspectionPresentation.ConfirmationLines())
+            confirmPanel.Children.Add(new TextBlock { Text = "· " + line, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) });
+        var confirm = new Button { Content = "Confirmar e fazer vistoria", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var back = new Button { Content = "Voltar sem fazer vistoria", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        confirmPanel.Children.Add(confirm); confirmPanel.Children.Add(back);
         var cancel = new Button { Content = "Cancelar vistoria", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var close = new Button { Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
-        panel.Children.Add(run); panel.Children.Add(cancel);
+        panel.Children.Add(run); panel.Children.Add(confirmPanel); panel.Children.Add(cancel);
         var progressBar = new ProgressBar { Minimum = 0, Maximum = 1, Value = 0, Height = 14, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 4) };
         var progressText = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
         panel.Children.Add(progressBar); panel.Children.Add(progressText);
@@ -51,17 +60,30 @@ internal sealed class SecurityInspectionWindow : Window
         var flow = SecurityInspectionFlow.CreateProduction();
         CancellationTokenSource? active = null;
         bool userCancelled = false, pendingClose = false;
-        run.Click += async (_, _) =>
+        run.Click += (_, _) =>
         {
             if (active is not null || lifetime.IsCancellationRequested) return;
+            run.IsEnabled = false;
+            confirmPanel.Visibility = Visibility.Visible;
+        };
+        back.Click += (_, _) =>
+        {
+            confirmPanel.Visibility = Visibility.Collapsed;
+            run.IsEnabled = true;
+        };
+        confirm.Click += async (_, _) =>
+        {
+            if (active is not null || lifetime.IsCancellationRequested) return;
+            var confirmation = flow.CreateConfirmation();
+            confirmPanel.Visibility = Visibility.Collapsed;
             using var source = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
             active = source; userCancelled = false;
-            run.IsEnabled = close.IsEnabled = false; cancel.IsEnabled = true;
+            run.IsEnabled = confirm.IsEnabled = back.IsEnabled = close.IsEnabled = false; cancel.IsEnabled = true;
             progressBar.Value = 0; progressBar.Visibility = Visibility.Visible;
             summary.Text = "Vistoria em andamento…"; alerts.Text = ""; history.Text = ""; detailText.Text = "";
             try
             {
-                var state = await flow.RunAsync(progress =>
+                var state = await flow.RunAsync(confirmation, progress =>
                     Dispatcher.InvokeAsync(() =>
                     {
                         progressBar.Value = progress.Total == 0 ? 0 : (double)progress.Concluidas / progress.Total;
@@ -99,7 +121,7 @@ internal sealed class SecurityInspectionWindow : Window
             finally
             {
                 active = null;
-                run.IsEnabled = close.IsEnabled = true; cancel.IsEnabled = false;
+                run.IsEnabled = confirm.IsEnabled = back.IsEnabled = close.IsEnabled = true; cancel.IsEnabled = false;
                 if (pendingClose) { pendingClose = false; Close(); }
             }
         };
@@ -115,7 +137,7 @@ internal sealed class SecurityInspectionWindow : Window
         {
             Background = new SolidColorBrush(Color.FromRgb(16, 28, 41)); Foreground = new SolidColorBrush(Color.FromRgb(235, 245, 255));
             if (owner.TryFindResource("ToolbarButtonStyle") is Style style)
-                foreach (var button in new[] { run, cancel, close }) button.Style = style;
+                foreach (var button in new[] { run, confirm, back, cancel, close }) button.Style = style;
         }
     }
 }
