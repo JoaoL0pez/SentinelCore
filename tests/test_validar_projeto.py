@@ -902,7 +902,9 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/15 {label}' for i, label in enumerate(('repair production unavailable without fallback or real execution', 'fixture scope and complete explorer identity required', 'dependencies and explorer identity in confirmation summary', 'unknown dependencies declared absence in confirmation', 'confirmation binds session digest principal scope expiry consumed', 'start stopped service verified undo stops it back', 'restart running service undo exact state no extra restart', 'explorer restart shell new process undo no exact honest', 'divergence before apply blocks without action', 'cancellation preserves applied and reconciles', 'indeterminate readback blocks without retry', 'one-shot apply and one-shot undo refuse replay', 'undo divergence blocks without action', 'dispose in progress callback deterministic no further callback', 'concurrent operation refused dispose during apply deterministic'), 1)] +
                          ['DESK-16B repair session fixture: 15 tests passed.'] +
                          [f'PASS: {i:02d}/17 {label}' for i, label in enumerate(('repair flow initial selection empty nothing pre-marked', 'central cards closed catalog opens flow others unavailable with reason', 'repair production unavailable without confirmation panel or fallback', 'ineligible alias duplicate and outside catalog selection rejected with reason', 'repair prepare and confirmation panel bound to two minutes', 'confirmation summary action state warnings dependencies per item', 'repair confirm gesture issues bound confirmation once', 'confirmed subset only completes with monotonic progress', 'result before after honest state only no resolved claim', 'repair undo requires confirmed panel and refusal keeps undo', 'confirmed undo panel restores service state exactly once', 'explorer only applied offers no exact undo honestly', 'repair refusal means do not execute and preserves fixture', 'repair confirmation timeout expires without execution', 'repair cancellation partial reconciles and keeps undo', 'repair selection change warns undo lost explicitly', 'repair dispose during execution deterministic reconciles no undo'), 1)] +
-                         ['DESK-16C repair selective flow: 17 tests passed.']) + "\n"
+                         ['DESK-16C repair selective flow: 17 tests passed.'] +
+                         [f'PASS: {i:02d}/16 {label}' for i, label in enumerate(('inspection complete coverage twelve stable findings ok', 'stable ids source collection time and reason on every finding', 'declaration read only complementary no clean verdict', 'declared age thresholds attention above limit', 'age exactly at declared threshold still ok', 'unknown age never ok', 'defender flags off attention in normal mode', 'passive mode legitimate context flags not evaluated', 'edr block mode legitimate context not failure', 'unknown mode unknown never healthy', 'wsc bad suspended and bitlocker off attention', 'wsc unknown unexpected bitlocker denied explicit', 'uac configured inactive attention', 'no sources consulted unavailable coverage never ok', 'partial coverage unconsulted sources unavailable', 'stale snapshot unknown counts reconciled'), 1)] +
+                         ['DESK-17A security inspection model: 16 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -1137,6 +1139,35 @@ class ValidationTests(unittest.TestCase):
         self.assertIn("16D — Homologação integrada limitada", doc)
         self.assertIn("sem coletor de estado", doc)
 
+    def test_desk17a_ledgers(self):
+        output = self.native_output()
+        total = len(output.splitlines())
+        previous = "\n".join(output.splitlines()[:total - 17]) + "\n"
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("passive mode legitimate", "other"), ""))
+
+    def test_desk17a_read_only_no_write_boundary(self):
+        root = Path(__file__).resolve().parents[1]
+        model = (root / "desktop" / "SentinelCore.Desktop" / "SecurityInspection.cs").read_text(encoding="utf-8-sig")
+        for forbidden in ("RegistryKey", "SetValue", "DeleteValue", "Process.Start",
+                          "HttpClient", "WebRequest", "File.Write", "File.Delete",
+                          "ManagementObjectSearcher", "MpCmdRun", "Start-MpScan",
+                          "Remove-MpThreat", "quarentena", "score", "limpo", "protegido"):
+            self.assertNotIn(forbidden, model)
+        for token in ("SEC-001", "SEC-012", "SignatureAttentionDays = 7",
+                      "QuickScanAttentionDays = 14", "FullScanAttentionDays = 30",
+                      "modo-passivo-contexto-legitimo", "nao-avaliado-modo-passivo",
+                      "idade-desconhecida", "snapshot-expirado", "fonte-nao-consultada",
+                      "completa", "parcial", "indisponivel", "somente leitura",
+                      "nao substitui"):
+            self.assertIn(token, model)
+        evidence = (root / "docs" / "evidencias" / "DESK-17A.md").read_text(encoding="utf-8-sig")
+        for token in ("somente leitura", "Limiares declarados", "Passivo legítimo",
+                      "Desconhecido nunca", "Sem score", "Base candidata não formalizada"):
+            self.assertIn(token, evidence)
+
     def test_desk15b01_concurrent_dispose_deterministic(self):
         root = Path(__file__).resolve().parents[1]
         session = (root / "desktop" / "SentinelCore.Desktop" / "StartupSession.cs").read_text(encoding="utf-8-sig")
@@ -1367,7 +1398,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 821)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 837)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -1675,7 +1706,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 821)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 837)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

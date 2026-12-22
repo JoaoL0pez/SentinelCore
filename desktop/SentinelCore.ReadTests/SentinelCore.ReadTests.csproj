@@ -45,6 +45,7 @@
     <Compile Include="../SentinelCore.Desktop/RepairPlan.cs" Link="RepairPlan.cs" />
     <Compile Include="../SentinelCore.Desktop/RepairSession.cs" Link="RepairSession.cs" />
     <Compile Include="../SentinelCore.Desktop/RepairFlow.cs" Link="RepairFlow.cs" />
+    <Compile Include="../SentinelCore.Desktop/SecurityInspection.cs" Link="SecurityInspection.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenanceProvisioningPlan.cs" Link="MaintenanceProvisioningPlan.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenanceRemovalResult.cs" Link="MaintenanceRemovalResult.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenanceExecutionLab.cs" Link="MaintenanceExecutionLab.cs" />
