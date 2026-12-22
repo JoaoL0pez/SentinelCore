@@ -35,6 +35,7 @@ Metodologia aprovada pelo mantenedor: blocos funcionais maiores e coerentes, ent
 | DESK-19A | P0 | ZIP portátil local endurecido | Inventário fechado, manifesto SHA-256 por arquivo, LEIA-ME uso/remoção, WebView2 declarado não baixado, reproduzível, sem publicar/assinar | Candidato; validação Windows e revisão cruzada pendentes |
 | DESK-19B | P0 | Instalador por usuário sem admin (local/fixture) | Manifesto fechado, Inno lowest, destino LOCALAPPDATA, atalhos/HKCU, sem serviço/tarefa/elevação/assinar/publicar | Candidato; validação Windows e revisão cruzada pendentes |
 | DESK-19C | P0 | Desinstalação só manifesto/atualização sem downgrade (fixture/local) | Remove só manifesto íntegro, dados preservados, downgrade recusado nunca silencioso, sem publicar | Candidato; validação Windows e revisão cruzada pendentes |
+| DESK-19D | P0 | Homologação integrada limitada e regressão | Checklist A–D, declaração limitada gerado/testado localmente não assinado não publicado, execução real Windows e visual não executadas | Candidato; validação Windows e revisão cruzada pendentes |
 
 | ID | Prioridade | Entrega | Aceitação | Estado |
 |---|---|---|---|---|

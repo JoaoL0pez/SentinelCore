@@ -62,3 +62,17 @@ rede. Limitação declarada: o Inno Setup sozinho não confere hash de arquivo
 modificado; a prova desta etapa é o planejador fixture, e a execução real
 (compilar, instalar, atualizar, desinstalar em usuário descartável sem
 admin) continua gate Windows do 19D/futuro.
+
+## 19D — Homologação integrada limitada (documental/regressão)
+Checklist A–D em `docs/evidencias/DESK-19D.md`: A gerado/testado
+localmente (19A ZIP portátil, 19B instalador por usuário gerado,
+19C desinstalação só manifesto/atualização sem downgrade em
+fixture), B gates fora (assinatura Authenticode, publicação,
+release, versão pública, instalador para todos os usuários,
+serviço, elevação, download de runtime, auto-update aplicado,
+licença SEC-01), C regressão, D declaração limitada permitida só
+após validação Windows integral e revisão sem bloqueador:
+"pacote portátil e instalador por usuário gerados e testados
+localmente, não assinados e não publicados". Compilar/instalar/
+atualizar/desinstalar em usuário Windows descartável sem admin e
+homologação visual não executadas nesta consolidação.
