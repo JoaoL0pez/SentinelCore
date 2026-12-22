@@ -10,7 +10,7 @@ internal static class SecurityInspectionFlowTests
         void Check(bool ok, string label)
         {
             if (!ok) throw new Exception("FAIL: " + label);
-            Console.WriteLine($"PASS: {++n:00}/23 {label}");
+            Console.WriteLine($"PASS: {++n:00}/24 {label}");
         }
         var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
         DefenderSnapshot Def(string? modo = "Normal", bool? tempoReal = true) =>
@@ -79,9 +79,14 @@ internal static class SecurityInspectionFlowTests
             "forbidden texts absent no verdict score or threat action");
 
         var emptyHistory = string.Join("\n", SecurityInspectionPresentation.HistoryLines(flow.Result!));
-        Check(emptyHistory.Contains("Nenhuma deteccao registrada pelo Defender na janela consultada")
-            && emptyHistory.Contains("nao comprova ausencia de ameacas")
-            && emptyHistory.Contains("janela de 30 dias"),
+        Check(emptyHistory.Contains("fonte consultada")
+            && emptyHistory.Contains("janela de 30 dias")
+            && emptyHistory.Contains("limite de 50 itens mais recentes")
+            && emptyHistory.Contains("Resultado vazio nesta coleta consultada: 0 itens retornados")
+            && emptyHistory.Contains("Nenhuma conclusao sobre ameacas e extraida")
+            && !emptyHistory.Contains("Nenhuma deteccao")
+            && !emptyHistory.Contains("sem ameacas")
+            && !emptyHistory.Contains("limpo") && !emptyHistory.Contains("protegido"),
             "empty history window fact not clean verdict");
 
         var item = new DefenderHistoryEntry(now.AddDays(-1), "Trojan:Win32/Exemplo",
@@ -99,7 +104,9 @@ internal static class SecurityInspectionFlowTests
         await RunConfirmed(unavailable);
         var unavailableLines = string.Join("\n", SecurityInspectionPresentation.HistoryLines(unavailable.Result!));
         Check(unavailableLines.Contains("indisponivel") && unavailableLines.Contains("defender-passivo")
-            && unavailableLines.Contains("nao significa ausencia de deteccoes"),
+            && unavailableLines.Contains("Resultado vazio por fonte indisponivel: 0 itens descritos")
+            && unavailableLines.Contains("Nenhuma conclusao sobre ameacas e extraida")
+            && !unavailableLines.Contains("Nenhuma deteccao"),
             "history unavailable honest never no detections");
 
         var failed = Flow(
@@ -258,6 +265,22 @@ internal static class SecurityInspectionFlowTests
             && crossRun == SecurityInspectionFlowState.Idle
             && replayCalls == 1 && otherFlow.Result is null,
             "confirmation one shot bound instance replay cross flow collect nothing");
-        Console.WriteLine("DESK-17C security inspection flow: 23 tests passed.");
+        var emptyPartial = Flow(history: (_, _) => Task.FromResult(
+            History("parcial", motivo: "linhas-invalidas-ou-catalogo-parcial")));
+        await RunConfirmed(emptyPartial);
+        var emptyPartialLines = string.Join("\n",
+            SecurityInspectionPresentation.HistoryLines(emptyPartial.Result!));
+        Check(emptyPartialLines.Contains("fonte parcial")
+            && emptyPartialLines.Contains("motivo linhas-invalidas-ou-catalogo-parcial")
+            && emptyPartialLines.Contains("janela de 30 dias")
+            && emptyPartialLines.Contains("limite de 50 itens mais recentes")
+            && emptyPartialLines.Contains("Resultado vazio nesta coleta parcial: 0 itens retornados")
+            && emptyPartialLines.Contains("Nenhuma conclusao sobre ameacas e extraida")
+            && !emptyPartialLines.Contains("Nenhuma deteccao")
+            && !emptyPartialLines.Contains("sem ameacas")
+            && SecurityInspectionPresentation.EffectiveCoverage(emptyPartial.Result!) == "parcial"
+            && SecurityInspectionPresentation.EffectiveCoverage(flow.Result!) == "completa",
+            "empty partial history declared source window limit coverage no threat conclusion");
+        Console.WriteLine("DESK-17C security inspection flow: 24 tests passed.");
     }
 }

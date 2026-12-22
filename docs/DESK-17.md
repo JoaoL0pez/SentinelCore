@@ -59,10 +59,10 @@ técnicos expansíveis. Resultado volátil na janela, sem persistência
 nova. Textos proibidos por contrato: sem veredito de computador
 limpo/protegido, sem score/percentual e sem ação sobre ameaça;
 complementar ao Defender/antivírus principal, nunca substituto.
-Ver `docs/evidencias/DESK-17C.md`. Corretivos 17C-01/17C-02/17C-03:
+Ver `docs/evidencias/DESK-17C.md`. Corretivos 17C-01/17C-02/17C-03/17C-04:
 identidade do catálogo completa/ambígua, cobertura efetiva com
 histórico consistente e alertas de histórico, confirmação em dois
-gestos vinculada ao escopo; ver `docs/evidencias/DESK-17C-02.md` e `docs/evidencias/DESK-17C-03.md` (nome fechado anti-caminho, cobertura sem alertas de histórico, confirmação de uso único vinculada).
+gestos vinculada ao escopo; ver `docs/evidencias/DESK-17C-02.md` e `docs/evidencias/DESK-17C-03.md` (nome fechado anti-caminho, cobertura sem alertas de histórico, confirmação de uso único vinculada; 17C-04: histórico vazio declara só fonte/janela/limite e 0 itens retornados, sem conclusão sobre ameaças — ver `docs/evidencias/DESK-17C-04.md`).
 
 ## Próximas subetapas
 

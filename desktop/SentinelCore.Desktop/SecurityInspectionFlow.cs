@@ -441,6 +441,7 @@ internal static class SecurityInspectionPresentation
         var history = result.Historico;
         var header = $"Historico do Defender: fonte {history.FonteEstado}, janela de " +
             $"{ReadDefenderHistory.WindowDays} dias desde {When(history.InicioUtc)}, " +
+            $"limite de {ReadDefenderHistory.Limit} itens mais recentes, " +
             $"coleta {When(history.ColetaUtc)}" +
             (history.Motivo is null ? "." : $", motivo {history.Motivo}.");
         if (!HistoryConsistent(history, result.ConcluidoEm))
@@ -449,12 +450,14 @@ internal static class SecurityInspectionPresentation
                 "Consulte a Seguranca do Windows ou o administrador."];
         if (history.FonteEstado == "indisponivel")
             return [header,
-                "Historico indisponivel nesta coleta; isso nao significa ausencia de deteccoes. " +
+                "Resultado vazio por fonte indisponivel: 0 itens descritos nesta coleta. " +
+                "Nenhuma conclusao sobre ameacas e extraida deste resultado. " +
                 "Consulte a Seguranca do Windows ou o antivirus principal."];
         if (history.Itens.Length == 0)
             return [header,
-                "Nenhuma deteccao registrada pelo Defender na janela consultada. " +
-                "Isso nao comprova ausencia de ameacas."];
+                $"Resultado vazio nesta coleta {history.FonteEstado}: 0 itens retornados " +
+                "pela fonte do Defender na janela e no limite declarados acima. " +
+                "Nenhuma conclusao sobre ameacas e extraida deste resultado."];
         var lines = new List<string> { header };
         if (history.Truncado)
             lines.Add($"Lista truncada no limite de {ReadDefenderHistory.Limit} itens mais recentes.");
