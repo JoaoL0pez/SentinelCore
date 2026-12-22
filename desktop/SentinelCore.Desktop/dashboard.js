@@ -82,7 +82,7 @@ const catalogue = Object.freeze([
   ['NET-003','Gateway IPv4 configurado','Rede','network'],
   ['NET-004','Servidor DNS configurado','Rede','network']
 ]);
-const stateLabels = Object.freeze({saudavel:['Sem alerta','good'],atencao:['Atenção','attention'],critico:['Crítico','critical'],desconhecido:['Desconhecido','unknown'],pending:['Aguardando','unknown']});
+const stateLabels = Object.freeze({saudavel:['Sem alerta','good'],elevado:['Elevado','elevated'],atencao:['Atenção','attention'],critico:['Crítico','critical'],desconhecido:['Desconhecido','unknown'],pending:['Aguardando','unknown']});
 const groups = {basic:undefined,environment:undefined,security:undefined,network:undefined};
 let snapshot, snapshotFailure, selectedFilter='Todos';
 const byId = id => document.getElementById(id);
@@ -102,7 +102,7 @@ function ruleData(entry) {
   const data=groups[group];
   const matches=data?.Schema===1 && Array.isArray(data.Itens) ? data.Itens.filter(item=>item?.Id===id) : [];
   const item=matches.length===1 ? matches[0] : null;
-  const state=data===undefined ? 'pending' : item && ['saudavel','atencao','critico','desconhecido'].includes(item.Estado) ? item.Estado : 'desconhecido';
+  const state=data===undefined ? 'pending' : item && ['saudavel','elevado','atencao','critico','desconhecido'].includes(item.Estado) ? item.Estado : 'desconhecido';
   const value=state==='pending'||state==='desconhecido' ? '—' : typeof item.Valor==='number' && Number.isFinite(item.Valor) ? `${item.Valor} ${knownText(item.Unidade)}` : knownText(item.Valor);
   const advice=item && typeof item.Orientacao==='string' ? item.Orientacao : state==='pending' ? 'Aguardando a fonte local.' : 'Não foi possível confirmar esta condição.';
   return {id,title,category,state,value,advice,at:data?.ColetaUtc};
@@ -121,7 +121,7 @@ function renderRules() {
   byId('rules-list').replaceChildren(...list.map(ruleElement));
   byId('security-list').replaceChildren(...rules.filter(rule=>rule.category==='Segurança').map(ruleElement));
   text('rules-count',`${list.length} de ${rules.length} regras exibidas`);
-  for (const [id,state] of [['good','saudavel'],['attention','atencao'],['critical','critico']]) text('count-'+id,rules.filter(rule=>rule.state===state).length);
+  for (const [id,state] of [['good','saudavel'],['elevated','elevado'],['attention','atencao'],['critical','critico']]) text('count-'+id,rules.filter(rule=>rule.state===state).length);
   text('count-unknown',rules.filter(rule=>['pending','desconhecido'].includes(rule.state)).length);
   // Network summary describes only the three passive address/gateway/DNS rules.
   const net=rules.filter(rule=>['NET-002','NET-003','NET-004'].includes(rule.id));
@@ -146,7 +146,7 @@ function metricPresentation(s, diagnosis, id, field, invert) {
   const matches=diagnosis?.Schema===1 && diagnosis.ColetaUtc===s?.ColetaUtc &&
     Array.isArray(diagnosis.Itens) ? diagnosis.Itens.filter(x=>x?.Id===id) : [];
   const finding=matches.length===1?matches[0]:null;
-  const state=raw!==null && finding?.Valor===raw && ['saudavel','atencao','critico'].includes(finding.Estado)
+  const state=raw!==null && finding?.Valor===raw && ['saudavel','elevado','atencao','critico'].includes(finding.Estado)
     ? finding.Estado : 'desconhecido';
   return {value:raw===null?null:invert?100-raw:raw,state};
 }
@@ -403,7 +403,7 @@ function protectionPosture(item,rules,defender) {
   const inCycle=at=>typeof at==='string'&&Number.isFinite(Date.parse(at))&&Date.parse(at)>=start&&Date.parse(at)<=end;
   const native=postureIds.map(id=>{
     const matches=rules.filter(r=>r.id===id), rule=matches.length===1?matches[0]:null;
-    const known=rule&&inCycle(rule.at)&&['saudavel','atencao','critico'].includes(rule.state);
+    const known=rule&&inCycle(rule.at)&&['saudavel','elevado','atencao','critico'].includes(rule.state);
     return {id,state:known?rule.state:null};
   });
   // The host reads Defender AFTER report.ConsolidadoUtc, before the terminal cycle message.
@@ -676,7 +676,7 @@ function renderSupport(item) {
       Number(context.repeated.has(b.id))-Number(context.repeated.has(a.id))||
       Number(context.related.has(b.id))-Number(context.related.has(a.id)));
   renderInvestigation(item,selected,context);
-  const summary = `${item.known}/14 condições conhecidas · ${item.critical} crítico · ${item.attention} atenção · ${14-item.known} não confirmadas`;
+  const summary = `${item.known}/14 condições conhecidas · ${item.critical} crítico · ${item.attention} atenção · ${count('elevado')} elevado (sem alerta) · ${14-item.known} não confirmadas`;
   text('support-status', `${timestamp(item.at)} · ${summary}. ` +
     (item.timeout ? 'Tempo limite na coleta; não repita sem reabrir o aplicativo. ' : '') +
     (selected.length ? 'Revise as orientações abaixo.' : 'Nenhum alerta nestas 14 condições; não comprova saúde global.'));
@@ -775,7 +775,7 @@ function appendTrendCycle(rows,item,rules) {
   const conditions=[];
   for (const rule of rules) {
     const observed=timedTrendValue(rule.at,start,end);
-    const state=observed!==null&&['saudavel','atencao','critico'].includes(rule.state)?rule.state:null;
+    const state=observed!==null&&['saudavel','elevado','atencao','critico'].includes(rule.state)?rule.state:null;
     conditions.push({id:rule.id,title:rule.title,state,at:observed});
   }
   for (const [key,id] of [['cpu','CPU-001'],['ram','RAM-001'],['disk','DISK-001']]) {
@@ -802,6 +802,7 @@ function projectTrendWindow(rows) {
   }
   const conditions=[];
   const adverse=s=>s==='atencao'||s==='critico';
+  const calm=s=>s==='saudavel'||s==='elevado'; // elevado is informative, never an alert
   let comparable=0;
   for (const rule of rows[2].conditions) {
     const samples=rows.map(row=>row.conditions.find(r=>r.id===rule.id));
@@ -810,9 +811,9 @@ function projectTrendWindow(rows) {
     const [a,b,c]=samples.map(s=>s.state);
     let state=null;
     if (adverse(a)&&adverse(b)&&adverse(c)) state='persistent';
-    else if (adverse(a)&&adverse(b)&&c==='saudavel') state='cleared';
-    else if (a==='saudavel'&&adverse(b)&&c==='saudavel') state='point';
-    else if (a==='saudavel'&&b==='saudavel'&&adverse(c)) state='new';
+    else if (adverse(a)&&adverse(b)&&calm(c)) state='cleared';
+    else if (calm(a)&&adverse(b)&&calm(c)) state='point';
+    else if (calm(a)&&calm(b)&&adverse(c)) state='new';
     if (state) conditions.push({id:rule.id,title:rule.title,state,states:[a,b,c],from:samples[0].at,to:samples[2].at});
   }
   return {metrics,conditions,comparable};

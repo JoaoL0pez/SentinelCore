@@ -13,7 +13,7 @@ class RootGuardBoundaries(unittest.TestCase):
         for forbidden in ('File.Delete(', 'Directory.Delete(', 'SetFileInformationByHandle', 'EnumerateFiles', 'FileStream', 'Process.Start'):
             self.assertNotIn(forbidden, text.split('#if SENTINELCORE_EXECUTOR_FIXTURE', 1)[0] + text.split('#endif', 1)[1])
         for path in D.glob('*.cs'):
-            if path.name not in ('MaintenanceRootGuard.cs', 'MaintenanceNativeAdmission.cs', 'MaintenanceBoundReview.cs', 'MaintenanceRead.cs', 'MaintenancePhysicalSelection.cs'):
+            if path.name not in ('MaintenanceRootGuard.cs', 'MaintenanceNativeAdmission.cs', 'MaintenanceBoundReview.cs', 'MaintenanceRead.cs', 'MaintenancePhysicalSelection.cs', 'MaintenanceCleanupSession.cs'):
                 self.assertNotIn('MaintenanceRootGuard', path.read_text(encoding='utf-8-sig'))
 
     def test_scope_stable_and_fixture_only_reservation(self):

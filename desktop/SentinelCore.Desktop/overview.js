@@ -57,7 +57,7 @@ function pgVisao(){
 function pgDesktopDiagnosis(){
   const d = localDiagnosis;
   if (!d) return `<div class="head"><h1>Diagnóstico básico</h1></div><div class="card vazio">${localFailed ? 'Diagnóstico indisponível: coleta local não concluída.' : 'Aguardando a coleta local…'}</div>${pgEnvironment()}${pgSecurity()}${pgNetwork()}`;
-  const states = {saudavel:['Sem alerta','t-ok'],atencao:['Atenção','t-aviso'],critico:['Crítico','t-erro'],desconhecido:['Desconhecido','t-aviso']};
+  const states = {saudavel:['Sem alerta','t-ok'],elevado:['Elevado','t-aviso'],atencao:['Atenção','t-aviso'],critico:['Crítico','t-erro'],desconhecido:['Desconhecido','t-aviso']};
   const coverage = {completa:'3 regras verificadas',parcial:'Coleta parcial — existem regras desconhecidas',indisponivel:'Nenhuma regra pôde ser verificada'};
   return `<div class="head"><div><h1>Diagnóstico básico real</h1><p>Amostra de ${esc(new Date(d.ColetaUtc).toLocaleString('pt-BR'))} · reabra para atualizar</p></div></div>
   <div class="banner a-info">${esc(coverage[d.Cobertura] || 'Cobertura desconhecida')} · Sem índice global. Estas três regras não avaliam segurança, rede, eventos ou saúde integral.</div>

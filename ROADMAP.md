@@ -6,6 +6,17 @@ Planejamento proposto em 30/11/2026, sem compromisso de datas. Versões posterio
 
 Repositório canônico previsto: `JoaoL0pez/SentinelCore`. Mantenedor informou criação privada e origin local configurado; nenhum push autorizado. Objetivo: download gratuito e fontes abertas com créditos, somente após direitos comprovados. Não é necessário concluir toda a proteção futura antes da beta de leitura; manter remediação e serviço de produção bloqueados. Versão `2.1.0-beta.1` é proposta, não versão atribuída ao binário. Não usar prazo como autorização de lançamento.
 
+### Metodologia e próximo bloco — DESK-14 (22/12/2026)
+
+Metodologia aprovada pelo mantenedor: blocos funcionais maiores e coerentes, entregas utilizáveis, reaproveitamento dos mecanismos de segurança existentes, sem laboratórios redundantes, testes específicos durante o desenvolvimento e validação consolidada no fechamento, documentação/patches consolidados preservando evidências e checkpoints. Prioridades até a primeira beta pública: 1) limpeza inteligente funcional; 2) otimização funcional; 3) soluções rápidas e reparos; 4) atualizador integrado ao GitHub; 5) instalador e versão portátil; 6) auditoria e preparação da release. Ver `docs/DESK-14.md`.
+
+| ID | Prioridade | Entrega | Aceitação | Estado |
+|---|---|---|---|---|
+| DESK-14A | P0 | Integração da política e do executor de limpeza | Composição fechada reaproveitando autoridade assinada, admissão nativa, reserva, revisão vinculada e disposição de fixture; produção recusada sem provisionamento/rollback homologados; estado RAM "elevado" 75–84% sem alerta nem penalidade | Candidato neste patch; validação Windows e homologação pendentes |
+| DESK-14B | P0 | Interface de confirmação e execução seletiva | Seleção visual explícita, confirmação única, escopo CurrentUser, limites e recusa por padrão; sem alvo pessoal preexistente em testes | Planejado; depende de DESK-14A e dos gates de provisionamento |
+| DESK-14C | P0 | Progresso, cancelamento e resultados | Progresso por alvo, cancelamento cooperativo, resultado por alvo e bytes lógicos confirmados; indeterminado interrompe sem retry | Planejado; costura de progresso/cancelamento preparada em DESK-14A |
+| DESK-14D | P0 | Homologação integrada e regressão | Validação consolidada Windows, critérios funcionais do bloco e regressão desktop; evidência e manifesto do checkpoint | Planejado; sem declaração de homologação antes da evidência |
+
 | ID | Prioridade | Entrega | Aceitação | Estado |
 |---|---|---|---|---|
 | UPD-01 | P0 | Checkpoint de fundação A/B | Comparação de versões, canais, interface e cenários offline; sem instalação | 1406 testes, 31 etapas e 10/10 critérios funcionais confirmados; somente fundação e prévia offline; integrado em 70f6ed2 |

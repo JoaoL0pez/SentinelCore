@@ -10,7 +10,7 @@ internal sealed class MaintenanceWindow : Window
     private static string State(string value) => value switch
     {
         "completa" => "Completa no escopo limitado", "parcial" => "Parcial", "indisponivel" => "Indisponível",
-        "saudavel" => "Sem alerta na amostra", "atencao" => "Atenção", "critico" => "Crítico",
+        "saudavel" => "Sem alerta na amostra", "elevado" => "Elevado (sem alerta)", "atencao" => "Atenção", "critico" => "Crítico",
         "revisar" => "Revisar", _ => "Desconhecido"
     };
     private static string Bytes(long? bytes)

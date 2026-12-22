@@ -49,7 +49,7 @@ class TrendTests(unittest.TestCase):
         self.assertNotIn('priority[', self.block)
 
     def test_rule_patterns_require_known_three_samples(self):
-        for term in ('samples.some(s=>s.state===null)', 'adverse(a)&&adverse(b)&&adverse(c)', "adverse(a)&&adverse(b)&&c==='saudavel'", "a==='saudavel'&&adverse(b)&&c==='saudavel'", "a==='saudavel'&&b==='saudavel'&&adverse(c)"):
+        for term in ('samples.some(s=>s.state===null)', 'adverse(a)&&adverse(b)&&adverse(c)', "adverse(a)&&adverse(b)&&calm(c)", "calm(a)&&adverse(b)&&calm(c)", "calm(a)&&calm(b)&&adverse(c)", "const calm=s=>s==='saudavel'||s==='elevado'"):
             self.assertIn(term, self.block)
         self.assertIn('comparable++', self.block)
 

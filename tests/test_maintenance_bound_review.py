@@ -10,9 +10,15 @@ class BoundReviewBoundaries(unittest.TestCase):
         for marker in ('RegistryHive.LocalMachine, RegistryView.Registry64', 'PolicyEnvelopeV1', 'RegGetKeySecurity', 'ProtectedDescriptor', 'RegQueryValueExW', 'MaxEnvelope = 4096', 'SequenceEqual(second)', 'MaintenanceAuthority.Verify'):
             self.assertIn(marker, source)
         self.assertIn('LoadProduction() => null', (D / 'MaintenanceAuthority.cs').read_text())
+        session = (D / 'MaintenanceCleanupSession.cs').read_text()
+        for marker in ('TryOpenProduction(bool consent', 'MaintenanceAuthority.LoadProduction() is null', 'review.ObserveNext(refresh, token)', 'CleanupSessionState.Cancelled'):
+            self.assertIn(marker, session)
+        gated = session.split('#if SENTINELCORE_EXECUTOR_FIXTURE', 1)[1].split('#endif', 1)[0]
+        self.assertIn('ExecuteFixture(', gated)
+        self.assertNotIn('ExecuteFixture(', session.split('#if SENTINELCORE_EXECUTOR_FIXTURE', 1)[0])
         self.assertNotIn('RegistryHive.CurrentUser', source)
         for path in D.glob('*.cs'):
-            if path.name not in ('MaintenancePolicySource.cs', 'MaintenanceBoundReview.cs', 'MaintenanceProvisioningPlan.cs'):
+            if path.name not in ('MaintenancePolicySource.cs', 'MaintenanceBoundReview.cs', 'MaintenanceProvisioningPlan.cs', 'MaintenanceCleanupSession.cs'):
                 for name in ('MaintenancePolicySource', 'MaintenanceBoundReview'):
                     self.assertNotIn(name, path.read_text(encoding='utf-8-sig'))
 

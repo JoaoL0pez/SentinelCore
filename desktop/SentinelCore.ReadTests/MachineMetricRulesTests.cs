@@ -14,16 +14,16 @@ internal static class MachineMetricRulesTests
             if (!condition) throw new Exception("FAIL: " + label);
             Console.WriteLine($"PASS: {++count:00}/08 {label}");
         }
-        var good = MachineMetricRules.Evaluate(0, 84, 20);
+        var good = MachineMetricRules.Evaluate(0, 74, 20);
         Check(good.Cpu.Id == "CPU-001" && good.Ram.Id == "RAM-001" && good.Disk.Id == "DISK-001", "fixed machine rule ids");
-        Check(good.Coverage == "completa" && good.KnownState == "saudavel" && good.Cpu.Value == 0, "known zero and complete coverage");
-        Check(Enumerable.Range(0, 101).All(v => { var m = MachineMetricRules.Evaluate(v, v, 20); return m.Cpu.State == (v >= 85 ? "atencao" : "saudavel") && m.Ram.State == m.Cpu.State; }), "all CPU and RAM percentage boundaries");
+        Check(good.Coverage == "completa" && good.KnownState == "saudavel" && good.Cpu.Value == 0 && MachineMetricRules.Evaluate(0, 77, 20) is { Ram.State: "elevado", KnownState: "elevado" } && MachineMetricRules.Evaluate(85, 77, 20).KnownState == "atencao", "known zero and complete coverage");
+        Check(Enumerable.Range(0, 101).All(v => { var m = MachineMetricRules.Evaluate(v, v, 20); return m.Cpu.State == (v >= 85 ? "atencao" : "saudavel") && m.Ram.State == (v >= 85 ? "atencao" : v >= 75 ? "elevado" : "saudavel"); }), "all CPU and RAM percentage boundaries");
         Check(Enumerable.Range(0, 101).All(v => MachineMetricRules.Evaluate(0, 0, v).Disk.State == (v < 10 ? "critico" : v < 20 ? "atencao" : "saudavel")), "all disk percentage boundaries");
         var missing = MachineMetricRules.Evaluate(null, -1, 101);
         Check(missing.Coverage == "indisponivel" && missing.KnownState == "desconhecido" && missing.Cpu.Value is null && missing.Ram.Value is null && missing.Disk.Value is null, "invalid and missing metrics unknown");
         var partial = MachineMetricRules.Evaluate(null, 85, 0);
         Check(partial.Coverage == "parcial" && partial.KnownState == "critico" && partial.Disk.Value == 0, "partial preserves adverse severity");
-        int?[] values = [null, -1, 0, 9, 10, 19, 20, 84, 85, 100, 101];
+        int?[] values = [null, -1, 0, 9, 10, 19, 20, 74, 75, 77, 84, 85, 100, 101];
         bool same = true;
         var utc = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
         foreach (var c in values) foreach (var r in values) foreach (var d in values)

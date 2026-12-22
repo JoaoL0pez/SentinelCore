@@ -17,6 +17,8 @@ internal sealed class MaintenanceBoundReview : IDisposable
     private bool consumed, sealedReview;
     private int next;
     private DateTimeOffset last;
+    internal int TargetCount => rows.Length;
+    internal long TotalBytes => rows.Sum(x => x.Bytes);
     private MaintenanceBoundReview(MaintenanceRootGuard root, MaintenancePrincipal principal, MaintenancePolicyObservation policy,
         MaintenanceRootGuard.LeafSnapshot[] rows, DateTimeOffset created)
     { this.root = root; this.principal = principal; this.policy = policy; this.rows = rows; this.created = last = created; }

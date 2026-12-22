@@ -21,7 +21,7 @@ class ExecutorFixtureBoundaries(unittest.TestCase):
         self.assertNotIn(SYMBOL, (D / 'SentinelCore.Desktop.csproj').read_text())
         self.assertIn('LoadProduction() => null', (D / 'MaintenanceAuthority.cs').read_text())
         for path in D.glob('*.cs'):
-            if path.name not in {'MaintenanceRootGuard.cs', 'MaintenanceBoundReview.cs'}:
+            if path.name not in {'MaintenanceRootGuard.cs', 'MaintenanceBoundReview.cs', 'MaintenanceCleanupSession.cs'}:
                 text = path.read_text(encoding='utf-8-sig')
                 self.assertNotIn('ExecuteFixture(', text)
                 self.assertNotIn('RemoveReviewedLeaf(', text)

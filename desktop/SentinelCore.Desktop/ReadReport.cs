@@ -25,7 +25,7 @@ internal static class ReadReport
         ("NET-001", "Disponibilidade de interface"), ("SEC-002", "Antivírus (WSC)"), ("SEC-003", "Firewall (WSC)"),
         ("SEC-004", "BitLocker (volume do sistema)"), ("NET-002", "IPv4 não APIPA"), ("NET-003", "Gateway IPv4 configurado"), ("NET-004", "DNS configurado") ];
 
-    private static string RuleState(string? state) => state is "saudavel" or "atencao" or "critico" ? state : "desconhecido";
+    private static string RuleState(string? state) => state is "saudavel" or "elevado" or "atencao" or "critico" ? state : "desconhecido";
     private static string Failure(string? failure) => failure is "timeout" or "skipped" ? failure : "indisponivel";
     private static string Coverage(string[] sources) => sources.Length == 0 || sources.All(s => s == "indisponivel") ? "indisponivel" :
         sources.All(s => s == "consultada") ? "consultada" : "parcial";

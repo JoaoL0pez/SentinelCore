@@ -81,10 +81,10 @@ try
     }
     ReadDiagnosisResult Evaluate(int? cpu, int? ram, int? disk) =>
         ReadDiagnosis.Evaluate(s with { CpuPct = cpu, RamPct = ram, DiscoPctLivre = disk });
-    var good = Evaluate(0, 84, 20);
+    var good = Evaluate(0, 74, 20);
     Check(good.Schema == 1 && good.ColetaUtc == s.ColetaUtc && good.Itens.Select(x => x.Id).SequenceEqual(new[] {"CPU-001","RAM-001","DISK-001"}), "stable rule ids and sample time");
     Check(good.Cobertura == "completa" && good.EstadoConhecido == "saudavel" && good.Itens.All(x => x.Estado == "saudavel") && good.Itens[0].Valor == 0, "known zero and normal boundaries");
-    Check(Evaluate(85, 85, 20).Itens.Take(2).All(x => x.Estado == "atencao"), "CPU and RAM warning boundary");
+    Check(Evaluate(85, 85, 20).Itens.Take(2).All(x => x.Estado == "atencao") && Evaluate(0, 77, 20).Itens[1].Estado == "elevado" && Evaluate(0, 77, 20).EstadoConhecido == "elevado", "CPU and RAM warning boundary and RAM elevado band");
     Check(Evaluate(100, 100, 20).EstadoConhecido == "atencao", "point sample not critical CPU or RAM");
     Check(Evaluate(0, 0, 10).Itens[2].Estado == "atencao" && Evaluate(0, 0, 19).Itens[2].Estado == "atencao", "disk warning boundaries");
     Check(Evaluate(0, 0, 9).EstadoConhecido == "critico" && Evaluate(0, 0, 0).Itens[2].Estado == "critico", "disk critical and zero free");
@@ -250,6 +250,7 @@ try
     await SentinelCore.ReadTests.MaintenanceBoundReviewTests.RunAsync();
     SentinelCore.ReadTests.MaintenanceExecutorFixtureTests.Run();
     SentinelCore.ReadTests.MaintenancePublicationSelectionTests.Run();
+    SentinelCore.ReadTests.MaintenanceCleanupSessionTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }

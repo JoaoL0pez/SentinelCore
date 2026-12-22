@@ -28,7 +28,7 @@ class MaintenanceNativeAdmissionBoundaries(unittest.TestCase):
             if path.name in names:
                 for forbidden in ('File.Delete(', 'Directory.Delete(', 'SetFileInformationByHandle', 'WaitForConnection', 'ConnectClient', 'Process.Start(', 'Registry.SetValue('):
                     self.assertNotIn(forbidden, text)
-            elif path.name not in {'MaintenancePolicySource.cs', 'MaintenanceBoundReview.cs', 'MaintenanceProvisioningPlan.cs'}:
+            elif path.name not in {'MaintenancePolicySource.cs', 'MaintenanceBoundReview.cs', 'MaintenanceProvisioningPlan.cs', 'MaintenanceCleanupSession.cs'}:
                 for name in names:
                     self.assertNotIn(name[:-3], text)
         fixture = (T / 'MaintenanceAdmissionTests.cs').read_text(encoding='utf-8-sig')

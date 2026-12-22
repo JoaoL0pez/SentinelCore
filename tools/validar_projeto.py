@@ -117,7 +117,7 @@ def fnd04a_tests_ok(out, err):
 
 def native_read_tests_ok(out, err, allow_previous=False):
     lines = [line.strip() for line in out.splitlines() if line.strip()]
-    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758) if allow_previous else (758,)):
+    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 767) if allow_previous else (767,)):
         return False
     for start, summary in ((0, "DESK-03A native: 10 tests passed."),
                            (11, "DESK-03B rules: 10 tests passed."),
@@ -719,7 +719,13 @@ def native_read_tests_ok(out, err, allow_previous=False):
     if offset == len(lines):
         return allow_previous
     labels = ('preview does not write policy', 'unknown is not confirmed absence', 'changed predecessor blocks publication', 'initial publication requires exact readback', 'revocation confirmed and rollback refused', 'unconfirmed publication never retries', 'cancelled publication does not write', 'flat row binds observed physical identity', 'mixed scope missing and duplicate evidence refused', 'changed metadata refuses confirmation without removal')
-    return lines[offset:] == [f"PASS: {i:02d}/10 {label}" for i, label in enumerate(labels, 1)] + ['DESK-13Y/Z publication and visual selection: 10 tests passed.']
+    if lines[offset:offset+11] != [f"PASS: {i:02d}/10 {label}" for i, label in enumerate(labels, 1)] + ['DESK-13Y/Z publication and visual selection: 10 tests passed.']:
+        return False
+    offset += 11
+    if offset == len(lines):
+        return allow_previous
+    labels = ('production entry denied without provisioned authority', 'closed selection rejects empty aliases duplicates and missing targets', 'refusal consumes the session without observation', 'bound observation completes with progress and preserves fixtures', 'completed session cannot be replayed', 'revoked fresh policy refuses before admission', 'pre cancellation stops without mutation', 'fixture disposition removes only the selected disposable slots')
+    return lines[offset:] == [f"PASS: {i:02d}/08 {label}" for i, label in enumerate(labels, 1)] + ['DESK-14A cleanup session composition: 8 tests passed.']
 
 
 def git_value(root, *args):

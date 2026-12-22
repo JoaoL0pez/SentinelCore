@@ -882,7 +882,9 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('explicit initial provisioning plan without enrollment', 'successor bound to exact predecessor', 'generation and floor regressions refused', 'wrong authority user and corrupt predecessor refused', 'detached revocation plan retains signed denial', 'refusal seals executor without mutation', 'revocation at exclusive handle blocks entire batch', 'changed snapshot stops remaining targets', 'exclusive handle contention preserves fixtures', 'pre cancellation burns review without removal', 'cancellation preserves confirmed bytes and prevents replay', 'same handle disposition confirms two selected slots only'), 1)] +
                          ['DESK-13W/X provisioning plan and executor fixture: 12 tests passed.'] +
                          [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('preview does not write policy', 'unknown is not confirmed absence', 'changed predecessor blocks publication', 'initial publication requires exact readback', 'revocation confirmed and rollback refused', 'unconfirmed publication never retries', 'cancelled publication does not write', 'flat row binds observed physical identity', 'mixed scope missing and duplicate evidence refused', 'changed metadata refuses confirmation without removal'), 1)] +
-                         ['DESK-13Y/Z publication and visual selection: 10 tests passed.']) + "\n"
+                         ['DESK-13Y/Z publication and visual selection: 10 tests passed.'] +
+                         [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('production entry denied without provisioned authority', 'closed selection rejects empty aliases duplicates and missing targets', 'refusal consumes the session without observation', 'bound observation completes with progress and preserves fixtures', 'completed session cannot be replayed', 'revoked fresh policy refuses before admission', 'pre cancellation stops without mutation', 'fixture disposition removes only the selected disposable slots'), 1)] +
+                         ['DESK-14A cleanup session composition: 8 tests passed.']) + "\n"
 
     def test_publication_selection_ledger(self):
         output = self.native_output()
@@ -1106,7 +1108,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 683)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 691)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -1414,7 +1416,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 683)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 691)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

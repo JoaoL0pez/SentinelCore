@@ -25,6 +25,7 @@ internal static class ReadDiagnosis
             Rule(assessment.Ram, "Uso de memória RAM", "% em uso",
                 s => s == "desconhecido" ? "Verifique a disponibilidade da coleta WMI." :
                      s == "atencao" ? "Observe o uso de memória ao longo do tempo e investigue os processos consumidores." :
+                     s == "elevado" ? "Uso de memória elevado nesta amostra, ainda sem alerta; observe se persiste antes de agir." :
                      "Sem alerta de uso de memória nesta amostra."),
             Rule(assessment.Disk, "Espaço livre do disco do sistema", "% livre",
                 s => s == "desconhecido" ? "Verifique a disponibilidade da coleta do volume do sistema." :

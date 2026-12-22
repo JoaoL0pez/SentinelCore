@@ -25,10 +25,19 @@ Privilégio mínimo; modo auditoria sem alterações; nenhuma remediação destr
 ## Direção futura de proteção (03/12/2026)
 Consultar `docs/PROTECAO_AMEACAS.md`, ADR-0009 (proposta, aceite pendente) e ROADMAP PROT. Operação offline continua disponível; futuras consultas de inteligência online são opcionais, com dados assinados, fontes autorizadas e sem envio de arquivos pessoais por padrão. Não confundir inspeção diária, heurística, reputação ou atualização de regras com eficácia antivírus demonstrada. Não executar amostras maliciosas em estações reais, aceitar código remoto arbitrário, alterar regras automaticamente por texto/IA, desativar proteções ou habilitar quarentena/bloqueio real sem gates e autorização. Perfis ajustam sensibilidade e recursos dentro da política vigente, não contornam controles. SVC-01A permanece somente leitura e sem rede; evolução de rede exige ADR próprio.
 
+## Metodologia aprovada pelo mantenedor (22/12/2026)
+- Desenvolver blocos funcionais maiores e coerentes, priorizando entregas utilizáveis pelo usuário final; não reiniciar o desenvolvimento nem refazer funcionalidades já homologadas.
+- Reaproveitar os mecanismos de segurança já desenvolvidos e evitar novos laboratórios redundantes: compor política, admissão, reserva, revisão e executor existentes antes de criar infraestrutura nova.
+- Executar testes específicos durante o desenvolvimento e a validação consolidada no fechamento de cada bloco; consolidar documentação e patches quando possível, preservando evidências e checkpoints obrigatórios.
+- Manter qualidade, segurança e rastreabilidade: base declarada, critérios de aceitação, testes executados e não executados, limitações e gates explícitos em cada entrega.
+- Prioridades até a primeira beta pública: 1) limpeza inteligente funcional; 2) otimização funcional; 3) soluções rápidas e reparos; 4) atualizador integrado ao GitHub; 5) instalador e versão portátil; 6) auditoria e preparação da release.
+- Autonomia delegada para decisões técnicas reversíveis; operações privilegiadas, destrutivas, publicação e alterações irreversíveis exigem autorização específica do mantenedor. Sem `git push`, sem arquivos pessoais preexistentes como alvos de teste e respeitando as pendências de licenciamento/distribuição do código herdado.
+- Estado de referência: Alpha de uso pessoal sobre `main` em `1b4681c67260d18cd4b7c2b76372e7cb957dd9c9` (checkpoint DESK-13Y/Z); a validação de 1.668 testes/31/31/12/12 foi registrada na base pré-merge `da9e042` e não se transfere automaticamente ao merge. Limpeza efetiva continua bloqueada até homologação dos gates.
+
 ## Fluxo de trabalho
 1. Identificar tarefa e baseline; ler módulos e riscos.
 2. Definir escopo, critérios de aceitação e impacto em contratos.
-3. Implementar mudança pequena e revisável em branch dedicada.
+3. Implementar o bloco funcional coerente em branch dedicada, em incrementos revisáveis.
 4. Gerar artefatos e executar testes aplicáveis.
 5. Atualizar CHANGELOG (seção Não lançado), ESTADO_ATUAL, ROADMAP, DIARIO_DESENVOLVIMENTO, documentação de uso e ADR quando pertinente. Preservar entradas históricas.
 6. Entregar resumo, arquivos alterados, testes executados e não executados, resultados, riscos e próximo passo. Não marcar como homologado sem evidência.

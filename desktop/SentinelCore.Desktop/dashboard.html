@@ -107,7 +107,7 @@ main {padding:20px 24px 14px; max-width:1800px; margin:0 auto;}
 .inner-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:start;}
 .summary-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);}
 .summary-tile {padding:13px 16px;} .summary-tile strong {display:block;font-size:26px;margin-top:5px;}
-.good {color:#43efbb;} .attention {color:#f1c16b;} .critical {color:#ff8c99;} .unknown {color:#b3c1ce;}
+.good {color:#43efbb;} .elevated {color:#ffd98a;} .attention {color:#f1c16b;} .critical {color:#ff8c99;} .unknown {color:#b3c1ce;}
 .tag {display:inline-flex;align-items:center;gap:5px;border:1px solid currentColor;border-radius:20px;padding:3px 9px;font-size:11px;white-space:nowrap;line-height:1.4;}
 .tag::before {content:'';width:6px;height:6px;background:currentColor;border-radius:50%;}
 .toolbar {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:13px;}
@@ -210,7 +210,7 @@ html[data-theme="light"] .page-banner {background:linear-gradient(110deg,#d5f1eb
 html[data-theme="light"] .page-banner::after {background:linear-gradient(145deg,transparent 40%,#159b932e 40% 41%,transparent 41%),conic-gradient(from 35deg at 65% 40%,#cde8ef,#98d4d1,#e4f3f5,#c1e3eb,#cde8ef);}
 html[data-theme="light"] .page-banner p {color:#365d68;}
 html[data-theme="light"] .good {color:#08734f;}
-html[data-theme="light"] .attention {color:#885800;}
+html[data-theme="light"] .elevated {color:#7a5b00;} html[data-theme="light"] .attention {color:#885800;}
 html[data-theme="light"] .critical {color:#a82a45;}
 html[data-theme="light"] .unknown {color:#526575;}
 html[data-theme="light"] .rule,html[data-theme="light"] .effects-options label {background:#f2f8fa;border-color:#bdd4dd;}
@@ -257,9 +257,11 @@ html[data-theme="light"] .beam {filter:drop-shadow(0 0 4px #16a99b);}
 .metric .value {overflow-wrap:anywhere;font-size:clamp(15px,1.7vw,26px);}
 .metric .track {display:block;} .metric .track[hidden] {display:none;}
 /* DESK-06C: use severity colors in both themes; text remains independent of color. */
+.track[data-state="elevated"] span {background:#ffd98a;}
 .track[data-state="attention"] span {background:#f1c16b;}
 .track[data-state="critical"] span {background:#ff8c99;}
 .track[data-state="unknown"] span {background:#b3c1ce;}
+html[data-theme="light"] .track[data-state="elevated"] span {background:#b98a12;}
 html[data-theme="light"] .track[data-state="attention"] span {background:#a86b0d;}
 html[data-theme="light"] .track[data-state="critical"] span {background:#a82a45;}
 html[data-theme="light"] .track[data-state="unknown"] span {background:#526575;}
@@ -381,7 +383,7 @@ html[data-theme="light"] .track[data-state="unknown"] span {background:#526575;}
 <section class="panel"><div class="heading"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><div><h2>Atividades recentes</h2><p class="muted small">Resumos locais desta sessão</p></div></div><div class="empty-history muted" id="recent-session-summary">Nenhuma coleta concluída nesta sessão.</div></section></div></section>
 <section class="inner-page" id="diagnostico" hidden aria-labelledby="page-title"><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action" data-native-action="refresh" disabled>Atualizar diagnóstico</button><button type="button" class="page-action" data-native-action="export" disabled>Exportar relatório…</button></div>
 <div class="panel page-banner"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg><div><h2>Diagnóstico da estação</h2><p>Resultados da leitura local, agrupados por categoria. Nenhum índice global.</p></div></div>
-<div class="summary-grid"><div class="panel summary-tile"><span class="muted small">Sem alerta</span><strong class="good" id="count-good">0</strong></div><div class="panel summary-tile"><span class="muted small">Atenção</span><strong class="attention" id="count-attention">0</strong></div><div class="panel summary-tile"><span class="muted small">Crítico</span><strong class="critical" id="count-critical">0</strong></div><div class="panel summary-tile"><span class="muted small">Aguardando / desconhecido</span><strong class="unknown" id="count-unknown">14</strong></div></div>
+<div class="summary-grid"><div class="panel summary-tile"><span class="muted small">Sem alerta</span><strong class="good" id="count-good">0</strong></div><div class="panel summary-tile"><span class="muted small">Elevado (sem alerta)</span><strong class="elevated" id="count-elevated">0</strong></div><div class="panel summary-tile"><span class="muted small">Atenção</span><strong class="attention" id="count-attention">0</strong></div><div class="panel summary-tile"><span class="muted small">Crítico</span><strong class="critical" id="count-critical">0</strong></div><div class="panel summary-tile"><span class="muted small">Aguardando / desconhecido</span><strong class="unknown" id="count-unknown">14</strong></div></div>
 <div class="panel"><div class="toolbar"><div class="filters" aria-label="Filtrar regras" id="rule-filters"><button type="button" class="filter" data-rule-filter="Todos" aria-pressed="true">Todos</button><button type="button" class="filter" data-rule-filter="Hardware" aria-pressed="false">Hardware</button><button type="button" class="filter" data-rule-filter="Ambiente" aria-pressed="false">Ambiente</button><button type="button" class="filter" data-rule-filter="Segurança" aria-pressed="false">Segurança</button><button type="button" class="filter" data-rule-filter="Rede" aria-pressed="false">Rede</button></div><span id="rules-count" class="small muted" aria-live="polite"></span></div><div id="rules-list" class="rule-list"></div></div>
 <section class="panel"><h2>Eventos do Windows</h2><p id="events-status" class="small muted" role="status">Aguardando consulta local…</p><p class="small muted">Amostra dos últimos 7 dias: até 100 eventos por canal (Sistema e Aplicativo), somente níveis crítico, erro e aviso. Não comprova ausência de falhas. Horários locais; interpretações são orientações, não causas confirmadas. Sem mensagens brutas ou dados internos do evento.</p>
 <div class="software-controls"><label>Canal<select id="events-channel"><option value="all">Todos</option><option value="System">Sistema</option><option value="Application">Aplicativo</option></select></label><label>Nível<select id="events-level"><option value="all">Todos</option><option value="1">Crítico</option><option value="2">Erro</option><option value="3">Aviso</option></select></label><label>Período da amostra<select id="events-period"><option value="7">7 dias</option><option value="3">3 dias</option><option value="1">24 horas</option></select></label><label>Página<select id="events-page"><option value="0">1</option></select></label></div>

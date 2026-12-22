@@ -36,6 +36,7 @@
     <Compile Include="../SentinelCore.Desktop/MaintenanceNativeAdmission.cs" Link="MaintenanceNativeAdmission.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenancePolicySource.cs" Link="MaintenancePolicySource.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenanceBoundReview.cs" Link="MaintenanceBoundReview.cs" />
+    <Compile Include="../SentinelCore.Desktop/MaintenanceCleanupSession.cs" Link="MaintenanceCleanupSession.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenanceProvisioningPlan.cs" Link="MaintenanceProvisioningPlan.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenanceRemovalResult.cs" Link="MaintenanceRemovalResult.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenanceExecutionLab.cs" Link="MaintenanceExecutionLab.cs" />

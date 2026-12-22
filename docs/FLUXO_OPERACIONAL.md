@@ -26,6 +26,10 @@ git diff --stat
 
 Confira o diff, inclusive novos arquivos. Falha ou divergência: pare, não force nem faça rollback destrutivo.
 
+## Metodologia (22/12/2026)
+
+Blocos funcionais maiores e coerentes, entregas utilizáveis, reaproveitando a segurança existente sem laboratórios redundantes; testes específicos no desenvolvimento e validação consolidada no fechamento, consolidando documentação/patch e preservando evidências. Patch com SHA-256, instruções, testes, limitações e critérios; gates de autorização, push/publicação e licenciamento inalterados.
+
 ## Validação e fechamento
 
 - `Get-ExecutionPolicy -List`: se a política efetiva permitir scripts, use `python tools/validar_projeto.py`. Se Restricted impedir e MachinePolicy/UserPolicy forem Undefined, use `python tools/validar_projeto.py --permitir-bypass` somente quando autorizado pelo mantenedor, restrito aos testes revisados e ao processo. Nunca contorne GPO/Intune nem altere política permanente.
