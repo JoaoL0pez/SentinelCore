@@ -186,6 +186,29 @@ internal static class SecurityInspectionPresentation
         _ => "desconhecido"
     };
 
+    // Cobertura efetiva da vistoria inteira: a cobertura da postura
+    // (17A) nao completa a vistoria se o historico, fonte dependente
+    // do modo do Defender, ficou parcial/indisponivel/truncado.
+    internal static string EffectiveCoverage(SecurityInspectionResult result) =>
+        result.Inspecao.Cobertura == "completa"
+            && result.Historico.FonteEstado == "consultada" && !result.Historico.Truncado
+            ? "completa"
+            : result.Inspecao.Cobertura == "indisponivel"
+                && result.Historico.FonteEstado == "indisponivel"
+                ? "indisponivel" : "parcial";
+
+    // Confirmacao de escopo antes do gesto: fontes, limites e o que
+    // nao sera feito, para o clique ser informado e nao implicito.
+    internal static string[] ConfirmationLines() =>
+    [
+        "Fontes somente leitura: postura do Defender, Central de Seguranca e BitLocker, " +
+            "configuracao do UAC e historico de deteccoes do Defender dos ultimos 30 dias.",
+        "O historico e apenas do Defender; o antivirus principal nao e identificado " +
+            "nem consultado por esta vistoria.",
+        "Nada sera alterado, nenhuma verificacao sera iniciada e nenhuma acao sobre " +
+            "ameacas sera oferecida. O resultado e temporario e nada sera salvo."
+    ];
+
     internal static string[] SummaryLines(SecurityInspectionResult result)
     {
         var inspection = result.Inspecao;
@@ -193,10 +216,11 @@ internal static class SecurityInspectionPresentation
         return
         [
             inspection.Declaracao,
-            $"Cobertura da vistoria: {inspection.Cobertura} · avaliado em {When(inspection.AvaliadoEm)}.",
+            $"Cobertura da vistoria: {EffectiveCoverage(result)} · postura {inspection.Cobertura} · " +
+                $"historico {result.Historico.FonteEstado} · avaliado em {When(inspection.AvaliadoEm)}.",
             $"Achados: {counts.Ok} ok nesta amostra · {counts.Atencao} atencao · " +
                 $"{counts.Desconhecido} desconhecido · {counts.Indisponivel} indisponivel.",
-            "Resultado temporario desta sessao; nada foi salvo. Para verificar ou tratar itens, " +
+            "Resultado temporario desta sessao; nada foi salvo. Para revisar itens, " +
                 "use a Seguranca do Windows ou fale com o administrador."
         ];
     }

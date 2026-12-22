@@ -107,8 +107,19 @@ internal static class ReadDefenderHistory
             {
                 token.ThrowIfCancellationRequested();
                 if (row is not null && row.TryGetValue("ThreatID", out var id) && id is long key && key > 0)
-                    catalog[key] = (ThreatName(row.GetValueOrDefault("ThreatName")),
+                {
+                    var entry = (ThreatName(row.GetValueOrDefault("ThreatName")),
                         Severity(row.GetValueOrDefault("SeverityID")));
+                    // Identidade ambigua no catalogo: mesmo ThreatID com
+                    // nome/severidade divergentes nao e resolvido por
+                    // ultimo-vence silencioso; mantem o primeiro e marca
+                    // a fonte parcial.
+                    if (catalog.TryGetValue(key, out var existing))
+                    {
+                        if (existing != entry) partial = true;
+                    }
+                    else catalog[key] = entry;
+                }
                 else partial = true;
             }
             if (threatRows is { Length: > RawCap }) partial = true;
@@ -126,8 +137,12 @@ internal static class ReadDefenderHistory
             if (when < from) continue;
             long? threatId = row.GetValueOrDefault("ThreatID") is long id && id > 0 ? id : null;
             if (threatId is null) partial = true;
-            (string? Name, string Severity) known = threatId is long key &&
-                catalog.TryGetValue(key, out var found) ? found : (null, "desconhecida");
+            // Deteccao na janela sem identidade no catalogo (ThreatID
+            // ausente do MSFT_MpThreat) e fonte parcial declarada,
+            // nunca item normal com nome nao informado silencioso.
+            bool identified = threatId is long key && catalog.TryGetValue(key, out var found);
+            if (!identified) partial = true;
+            (string? Name, string Severity) known = identified ? found : (null, "desconhecida");
             entries.Add(new(when, known.Name, known.Severity,
                 State(row.GetValueOrDefault("ThreatStatusID")),
                 Action(row.GetValueOrDefault("CleaningActionID")),

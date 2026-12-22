@@ -10,7 +10,7 @@ internal static class SecurityInspectionFlowTests
         void Check(bool ok, string label)
         {
             if (!ok) throw new Exception("FAIL: " + label);
-            Console.WriteLine($"PASS: {++n:00}/14 {label}");
+            Console.WriteLine($"PASS: {++n:00}/16 {label}");
         }
         var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
         DefenderSnapshot Def(string? modo = "Normal", bool? tempoReal = true) =>
@@ -144,5 +144,24 @@ internal static class SecurityInspectionFlowTests
         var truncatedLines = string.Join("\n", SecurityInspectionPresentation.HistoryLines(truncated.Result!));
         Check(truncatedLines.Contains("parcial") && truncatedLines.Contains("truncada no limite de 50"),
             "truncated history partial explicit limit");
+
+        // Cobertura efetiva inclui o historico dependente: postura
+        // completa com historico indisponivel nunca e vistoria completa.
+        var unavailableSummary = string.Join("\n",
+            SecurityInspectionPresentation.SummaryLines(unavailable.Result!));
+        Check(SecurityInspectionPresentation.EffectiveCoverage(unavailable.Result!) == "parcial"
+            && unavailableSummary.Contains("Cobertura da vistoria: parcial")
+            && unavailableSummary.Contains("postura completa")
+            && unavailableSummary.Contains("historico indisponivel"),
+            "effective coverage includes dependent history never complete when unavailable");
+
+        var confirmation = string.Join("\n",
+            SecurityInspectionPresentation.ConfirmationLines());
+        Check(confirmation.Contains("historico de deteccoes do Defender")
+            && confirmation.Contains("antivirus principal nao e identificado")
+            && confirmation.Contains("Nada sera alterado")
+            && confirmation.Contains("nada sera salvo")
+            && !confirmation.Contains("limpo") && !confirmation.Contains("protegido"),
+            "confirmation scope sources limits defender only history informed gesture");
     }
 }

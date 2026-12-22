@@ -21,7 +21,8 @@ internal sealed class SecurityInspectionWindow : Window
         void Label(string text, bool heading = false) => panel.Children.Add(new TextBlock
         { Text = text, TextWrapping = TextWrapping.Wrap, FontWeight = heading ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 4, 0, 8) });
         Label("Vistoria de segurança · somente leitura", true);
-        Label("Lê a postura e o histórico do Defender ou do antivírus principal e mostra alertas com motivo e orientação. Não detecta malware por conta própria, não substitui a verificação do antivírus e não altera nenhuma proteção. Nada é salvo: o resultado vale só nesta janela.");
+        Label("Lê a postura de segurança e o histórico de detecções apenas do Defender e mostra alertas com motivo e orientação. O antivírus principal não é identificado nem consultado aqui. Não substitui a verificação do antivírus e não altera nenhuma proteção. Nada é salvo: o resultado vale só nesta janela.");
+        foreach (var line in SecurityInspectionPresentation.ConfirmationLines()) Label("· " + line);
         var run = new Button { Content = "Fazer vistoria (somente leitura)", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var cancel = new Button { Content = "Cancelar vistoria", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var close = new Button { Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };

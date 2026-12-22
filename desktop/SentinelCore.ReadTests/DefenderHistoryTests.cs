@@ -10,7 +10,7 @@ internal static class DefenderHistoryTests
         void Check(bool ok, string label)
         {
             if (!ok) throw new Exception("FAIL: " + label);
-            Console.WriteLine($"PASS: {++n:00}/14 {label}");
+            Console.WriteLine($"PASS: {++n:00}/15 {label}");
         }
         var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
         string Cim(DateTimeOffset at) => at.UtcDateTime.ToString("yyyyMMddHHmmss.ffffff") + "+000";
@@ -80,8 +80,14 @@ internal static class DefenderHistoryTests
         Check(partial.FonteEstado == "parcial" && partial.Itens.Length == 1,
             "invalid row partial explicit valid row kept");
         var noCatalog = Run([Detection()], threats: []);
-        Check(noCatalog.Itens[0] is { NomeAmeaca: null, Severidade: "desconhecida" },
-            "missing catalog name severity unknown not invented");
+        Check(noCatalog.FonteEstado == "parcial"
+            && noCatalog.Itens[0] is { NomeAmeaca: null, Severidade: "desconhecida" },
+            "missing catalog identity partial name severity unknown not invented");
+        var duplicateCatalog = Run([Detection()],
+            threats: [Threat(), Threat(name: "Trojan:Win32/Outro", severity: 4)]);
+        Check(duplicateCatalog.FonteEstado == "parcial"
+            && duplicateCatalog.Itens[0] is { NomeAmeaca: "Trojan:Win32/Exemplo", Severidade: "alta" },
+            "duplicate catalog identity divergent partial first kept not last wins");
         var pathName = Run([Detection()], threats: [Threat(name: @"C:\Users\pessoa\ameaca")]);
         Check(pathName.Itens[0].NomeAmeaca is null,
             "path like threat name dropped minimized");
@@ -100,6 +106,6 @@ internal static class DefenderHistoryTests
         }
         catch (OperationCanceledException) { stopped = true; }
         Check(stopped && !invoked, "cancellation before query cooperative");
-        Console.WriteLine("DESK-17B defender detection history: 14 tests passed.");
+        Console.WriteLine("DESK-17B defender detection history: 15 tests passed.");
     }
 }
