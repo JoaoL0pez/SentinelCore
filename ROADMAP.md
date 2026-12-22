@@ -25,6 +25,7 @@ Metodologia aprovada pelo mantenedor: blocos funcionais maiores e coerentes, ent
 | DESK-16C | P0 | UI seletiva honesta de reparos | Central de Soluções Rápidas, seleção vazia, inelegíveis com motivo, confirmação vinculada com resumo completo, resultado antes/depois honesto, Desfazer com painel confirmado, demais cartões indisponíveis com motivo, produção Unavailable | Candidato; validação Windows, revisão cruzada e homologação visual pendentes |
 | DESK-16D | P0 | Homologação integrada limitada e regressão | Checklist A–D, declaração limitada fluxo com fixtures/produção recusada/sem coletor, coletor somente leitura pré-requisito futuro, visual não executada | Candidato; validação Windows e revisão cruzada pendentes |
 | DESK-17A | P0 | Modelo fechado de vistoria de segurança somente leitura | SEC-001–SEC-012 estáveis, cobertura completa/parcial/indisponível, limiares declarados, passivo desconhecido não confirmado, cobertura completa só sem desconhecidos, desconhecido nunca saudável, sem score/limpo/protegido, prova de não-escrita | Candidato; validação Windows e revisão cruzada pendentes |
+| DESK-17B | P0 | Histórico de detecções do Defender somente leitura | Fonte WMI documentada, projeção minimizada sem caminho pessoal, janela/limite/truncamento explícitos, indisponível honesto terceiros/elevação, sem remoção/quarentena/rede | Candidato; validação Windows e revisão cruzada pendentes |
 
 | ID | Prioridade | Entrega | Aceitação | Estado |
 |---|---|---|---|---|

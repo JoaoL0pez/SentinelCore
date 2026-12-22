@@ -904,7 +904,9 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/17 {label}' for i, label in enumerate(('repair flow initial selection empty nothing pre-marked', 'central cards closed catalog opens flow others unavailable with reason', 'repair production unavailable without confirmation panel or fallback', 'ineligible alias duplicate and outside catalog selection rejected with reason', 'repair prepare and confirmation panel bound to two minutes', 'confirmation summary action state warnings dependencies per item', 'repair confirm gesture issues bound confirmation once', 'confirmed subset only completes with monotonic progress', 'result before after honest state only no resolved claim', 'repair undo requires confirmed panel and refusal keeps undo', 'confirmed undo panel restores service state exactly once', 'explorer only applied offers no exact undo honestly', 'repair refusal means do not execute and preserves fixture', 'repair confirmation timeout expires without execution', 'repair cancellation partial reconciles and keeps undo', 'repair selection change warns undo lost explicitly', 'repair dispose during execution deterministic reconciles no undo'), 1)] +
                          ['DESK-16C repair selective flow: 17 tests passed.'] +
                          [f'PASS: {i:02d}/19 {label}' for i, label in enumerate(('inspection complete coverage twelve stable findings ok', 'stable ids source collection time and reason on every finding', 'declaration read only complementary no clean verdict', 'declared age thresholds attention above limit', 'age exactly at declared threshold still ok', 'unknown age never ok', 'defender flags off attention in normal mode', 'passive mode unknown context flags not evaluated', 'edr block mode unknown context not ok not failure', 'unknown mode unknown never healthy', 'wsc bad suspended and bitlocker off attention', 'wsc unknown unexpected bitlocker denied explicit', 'uac configured inactive attention', 'no sources consulted unavailable coverage never ok', 'partial coverage unconsulted sources unavailable', 'stale snapshot unknown counts reconciled', 'passive sec005 unknown never ok coverage partial', 'any unknown finding coverage never complete', 'known attention only still complete coverage'), 1)] +
-                         ['DESK-17A security inspection model: 19 tests passed.']) + "\n"
+                         ['DESK-17A security inspection model: 19 tests passed.'] +
+                         [f'PASS: {i:02d}/14 {label}' for i, label in enumerate(('history minimized projection name severity state action', 'fixed documented source no personal path user process fields', 'empty consulted history is window fact not clean verdict', 'closed thirty day window boundary kept older excluded', 'limit fifty explicit truncation newest first', 'third party passive defender unavailable never no threats', 'unknown defender mode unavailable honest', 'denied source unavailable elevation never requested', 'missing source unavailable not empty history', 'invalid row partial explicit valid row kept', 'missing catalog name severity unknown not invented', 'path like threat name dropped minimized', 'closed state enum ambiguous action never guessed', 'cancellation before query cooperative'), 1)] +
+                         ['DESK-17B defender detection history: 14 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -1142,7 +1144,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17a_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 20]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 35]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1176,6 +1178,29 @@ class ValidationTests(unittest.TestCase):
         self.assertIn("counts.Desconhecido == 0 && counts.Indisponivel == 0", model)
         evidence = (root / "docs" / "evidencias" / "DESK-17A-01.md").read_text(encoding="utf-8-sig")
         for token in ("Cobertura completa", "desconhecido", "SEC-005", "passivo"):
+            self.assertIn(token, evidence)
+
+    def test_desk17b_history_read_only_minimized_boundary(self):
+        root = Path(__file__).resolve().parents[1]
+        collector = (root / "desktop" / "SentinelCore.Desktop" / "ReadDefenderHistory.cs").read_text(encoding="utf-8-sig")
+        for forbidden in ("Resources", "DomainUser", "ProcessName", "RegistryKey",
+                          "SetValue", "DeleteValue", "Process.Start", "HttpClient",
+                          "WebRequest", "File.Write", "File.Delete", "MpCmdRun",
+                          "Start-MpScan", "Remove-MpThreat", "InvokeMethod"):
+            # campos pessoais so podem aparecer no comentario de minimizacao
+            if forbidden in ("Resources", "DomainUser", "ProcessName"):
+                self.assertNotIn(forbidden, collector.split("internal static class")[1])
+            else:
+                self.assertNotIn(forbidden, collector)
+        for token in ("MSFT_MpThreatDetection", "MSFT_MpThreat", "WindowDays = 30",
+                      "Limit = 50", "defender-passivo-antivirus-terceiros",
+                      "acesso-negado-elevacao-nao-solicitada", "limite-de-itens",
+                      "consultada", "parcial", "indisponivel", "somente leitura"):
+            self.assertIn(token, collector)
+        evidence = (root / "docs" / "evidencias" / "DESK-17B.md").read_text(encoding="utf-8-sig")
+        for token in ("Fonte documentada", "MSFT_MpThreatDetection", "minimizada",
+                      "terceiros", "elevação", "somente leitura",
+                      "Base candidata não formalizada"):
             self.assertIn(token, evidence)
 
     def test_desk15b01_concurrent_dispose_deterministic(self):
@@ -1408,7 +1433,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 840)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 854)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -1716,7 +1741,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 840)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 854)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

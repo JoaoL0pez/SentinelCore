@@ -18,6 +18,7 @@
     <Compile Include="../SentinelCore.Desktop/ReadEnvironment.cs" Link="ReadEnvironment.cs" />
     <Compile Include="../SentinelCore.Desktop/ReadSecurity.cs" Link="ReadSecurity.cs" />
     <Compile Include="../SentinelCore.Desktop/ReadDefender.cs" Link="ReadDefender.cs" />
+    <Compile Include="../SentinelCore.Desktop/ReadDefenderHistory.cs" Link="ReadDefenderHistory.cs" />
     <Compile Include="../SentinelCore.Desktop/ReadNetwork.cs" Link="ReadNetwork.cs" />
     <Compile Include="../SentinelCore.Desktop/ReadHardware.cs" Link="ReadHardware.cs" />
     <Compile Include="../SentinelCore.Desktop/ReadSoftware.cs" Link="ReadSoftware.cs" />

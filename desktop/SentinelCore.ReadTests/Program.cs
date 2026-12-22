@@ -261,6 +261,7 @@ try
     SentinelCore.ReadTests.RepairSessionTests.Run();
     SentinelCore.ReadTests.RepairFlowTests.Run();
     SentinelCore.ReadTests.SecurityInspectionTests.Run();
+    SentinelCore.ReadTests.DefenderHistoryTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }

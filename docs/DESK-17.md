@@ -32,9 +32,22 @@ Base candidata não formalizada (pós-16D, não validada no Windows);
 merge só após validação Windows integral na base exata e revisão
 cruzada sem bloqueador. Ver `docs/evidencias/DESK-17A.md` e `docs/evidencias/DESK-17A-01.md`.
 
+## 17B — Histórico de detecções do Defender (candidato)
+
+`ReadDefenderHistory.cs` somente leitura, fixture primeiro: fonte WMI
+documentada antes de codificar (`MSFT_MpThreatDetection` +
+`MSFT_MpThreat` no namespace local do Defender), projeção fechada e
+minimizada nas consultas (nunca `Resources`, `DomainUser` ou
+`ProcessName` — sem caminho pessoal por padrão), janela fechada de
+30 dias, limite de 50 itens com truncamento explícito, ordenação
+determinística, timeout/cancelamento cooperativos e fonte com estado
+próprio (`consultada`/`parcial`/`indisponivel`). Antivírus de terceiros
+(Defender passivo) e acesso negado são `indisponivel` declarado —
+elevação nunca é pedida para coletar e histórico vazio nunca é
+veredito de computador limpo. Sem escrita, verificação iniciada,
+remoção, quarentena ou rede. Ver `docs/evidencias/DESK-17B.md`.
+
 ## Próximas subetapas
 
-- 17B: histórico de detecções do Defender, coletor somente leitura
-  com fixture primeiro e minimização.
 - 17C: UI de vistoria honesta.
 - 17D: homologação integrada limitada e regressão.
