@@ -117,7 +117,7 @@ def fnd04a_tests_ok(out, err):
 
 def native_read_tests_ok(out, err, allow_previous=False):
     lines = [line.strip() for line in out.splitlines() if line.strip()]
-    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794) if allow_previous else (794,)):
+    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807) if allow_previous else (807,)):
         return False
     for start, summary in ((0, "DESK-03A native: 10 tests passed."),
                            (11, "DESK-03B rules: 10 tests passed."),
@@ -737,7 +737,13 @@ def native_read_tests_ok(out, err, allow_previous=False):
     if offset == len(lines):
         return allow_previous
     labels = ('foreign confirmation with distinct selection size refused', 'selection digest divergence refused', 'principal divergence refused', 'windows scope never widens current user confirmation', 'expired presentation consumes session without observation', 'reused confirmation refused after single use', 'validity above ceiling clamped to two minutes', 'bound confirmation observes exact distinct byte total')
-    return lines[offset:] == [f"PASS: {i:02d}/08 {label}" for i, label in enumerate(labels, 1)] + ['DESK-14B confirmation binding: 8 tests passed.']
+    if lines[offset:offset+9] != [f"PASS: {i:02d}/08 {label}" for i, label in enumerate(labels, 1)] + ['DESK-14B confirmation binding: 8 tests passed.']:
+        return False
+    offset += 9
+    if offset == len(lines):
+        return allow_previous
+    labels = ('progress monotonic per target with observed bytes only', 'completed result reconciles count and bytes exactly', 'cancel during preserves observed and reconciles partial', 'indeterminate blocked stops without retry and preserves bytes', 'cancel before start deterministic with nothing observed', 'cancel after completion does not rewrite completed result', 'partial headline never completion and never freed bytes', 'production unavailable summary promises no freed bytes', 'defect distinguished from ordinary block without retry', 'dispose during run deterministic end state reconciles', 'per-target outcomes exact with distinct bytes and labels', 'reconciliation invariant holds for blocked pending mix')
+    return lines[offset:] == [f"PASS: {i:02d}/12 {label}" for i, label in enumerate(labels, 1)] + ['DESK-14C progress cancellation results: 12 tests passed.']
 
 
 def git_value(root, *args):

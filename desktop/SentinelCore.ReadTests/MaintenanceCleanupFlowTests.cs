@@ -81,7 +81,7 @@ internal static class MaintenanceCleanupFlowTests
             using (var flow = Flow())
             {
                 flow.SetSelection([Item(0), Item(1)]);
-                var progress = new List<CleanupSessionProgress>();
+                var progress = new List<CleanupProgressSnapshot>();
                 Check(flow.Prepare(token) == CleanupFlowState.Prepared && flow.RequestConfirmation() &&
                     flow.Confirm() && flow.RunConfirmed(progress.Add, token) is
                         { State: CleanupFlowState.Completed, ObservedBytes: 8, TotalBytes: 8 } &&

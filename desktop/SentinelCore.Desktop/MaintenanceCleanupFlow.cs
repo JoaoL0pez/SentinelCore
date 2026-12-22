@@ -28,7 +28,7 @@ internal enum CleanupFlowState
 internal sealed record CleanupSelectionItem(string Name, long Bytes, TemporaryScope Scope);
 
 internal sealed record CleanupFlowResult(CleanupFlowState State, long ObservedBytes, long TotalBytes,
-    CleanupTargetOutcome[] Outcomes);
+    CleanupTargetOutcome[] Outcomes, CleanupRunSummary Summary);
 
 internal sealed class MaintenanceCleanupFlow : IDisposable
 {
@@ -48,6 +48,7 @@ internal sealed class MaintenanceCleanupFlow : IDisposable
     private bool disposeRequested;
     private bool disposed;
     private int generation;
+    private readonly ManualResetEventSlim runEnded = new(true);
 
     internal MaintenanceCleanupFlow(
         Func<IReadOnlyList<CleanupSelectionItem>, CancellationToken, MaintenanceCleanupSession?> opener,
@@ -66,6 +67,16 @@ internal sealed class MaintenanceCleanupFlow : IDisposable
         new((_, token) => MaintenanceCleanupSession.TryOpenProduction(token), () => null);
 
     internal CleanupFlowState State { get; private set; } = CleanupFlowState.Idle;
+    internal bool IsDisposed { get { lock (gate) return disposed; } }
+    internal bool IsRunning { get { lock (gate) return running; } }
+    // Deterministic dispose outcome (14B follow-up): after Dispose during a
+    // run, this waits for the single owner to finish and seal the flow.
+    internal bool WaitForRunEnd(TimeSpan timeout) => runEnded.Wait(timeout);
+    private CleanupFlowResult ResultLocked(CleanupFlowState state, CleanupTargetOutcome[] outcomes, bool defect = false)
+    {
+        var summary = CleanupRunSummary.Build(state, selection, outcomes, defect);
+        return new(state, summary.ObservedBytes, summary.TotalBytes, outcomes, summary);
+    }
     internal IReadOnlyList<CleanupSelectionItem> Selection => selection;
     internal int SelectionCount => selection.Length;
     internal long SelectionBytes => selection.Sum(i => i.Bytes);
@@ -219,7 +230,7 @@ internal sealed class MaintenanceCleanupFlow : IDisposable
     // already-observed bytes preserved; exception details never surface.
     // The session is disposed here, once, after the run finishes — never
     // from a close click racing the task (DESK-14B dispose race).
-    internal CleanupFlowResult RunConfirmed(Action<CleanupSessionProgress>? progress, CancellationToken token)
+    internal CleanupFlowResult RunConfirmed(Action<CleanupProgressSnapshot>? progress, CancellationToken token)
     {
         MaintenanceCleanupSession current;
         CleanupConfirmation presented;
@@ -228,14 +239,25 @@ internal sealed class MaintenanceCleanupFlow : IDisposable
         {
             if (disposed || running || !confirmed || session is null || confirmation is null ||
                 State != CleanupFlowState.AwaitingConfirmation)
-                return new(State, 0, SelectionBytes,
+                return ResultLocked(State,
                     Enumerable.Repeat(CleanupTargetOutcome.NotStarted, selection.Length).ToArray());
             if (clock() > confirmationDeadline)
             {
                 DiscardSessionLocked();
                 State = CleanupFlowState.Expired;
-                return new(State, 0, SelectionBytes,
+                return ResultLocked(State,
                     Enumerable.Repeat(CleanupTargetOutcome.NotStarted, selection.Length).ToArray());
+            }
+            if (token.IsCancellationRequested)
+            {
+                // Cancel before start: deterministic Cancelled, session
+                // discarded unconsumed-by-execution, nothing observed.
+                DiscardSessionLocked();
+                generation++;
+                State = CleanupFlowState.Cancelled;
+                var before = Enumerable.Repeat(CleanupTargetOutcome.NotStarted, selection.Length).ToArray();
+                if (before.Length > 0) before[0] = CleanupTargetOutcome.Cancelled;
+                return ResultLocked(State, before);
             }
             current = session;
             presented = confirmation;
@@ -244,17 +266,28 @@ internal sealed class MaintenanceCleanupFlow : IDisposable
             running = true;
             runGeneration = generation;
             State = CleanupFlowState.Running;
+            runEnded.Reset();
         }
         long observedBytes = 0;
         CleanupSessionResult? result = null;
         CleanupFlowState final;
+        bool defect = false;
+        int lastCompleted = 0; long lastObserved = 0;
+        var liveOutcomes = Enumerable.Repeat(CleanupTargetOutcome.NotStarted, selection.Length).ToArray();
         try
         {
             result = current.ObserveAll(presented, refresh, p =>
             {
                 lock (gate) { if (runGeneration != generation) return; }
-                observedBytes = p.ObservedBytes;
-                progress?.Invoke(p);
+                // Monotonic progress (14C): never report backwards, clamp
+                // to the confirmed totals, mark observed targets in order.
+                int completed = Math.Clamp(p.Completed, lastCompleted, p.Total);
+                long observed = Math.Clamp(p.ObservedBytes, lastObserved, p.TotalBytes);
+                lastCompleted = completed; lastObserved = observed; observedBytes = observed;
+                for (int i = 0; i < completed && i < liveOutcomes.Length; i++)
+                    liveOutcomes[i] = CleanupTargetOutcome.Observed;
+                progress?.Invoke(new(completed, p.Total, observed, p.TotalBytes,
+                    (CleanupTargetOutcome[])liveOutcomes.Clone()));
             }, token);
             final = result.State switch
             {
@@ -266,17 +299,23 @@ internal sealed class MaintenanceCleanupFlow : IDisposable
             observedBytes = result.ObservedBytes;
         }
         catch (OperationCanceledException) { final = CleanupFlowState.Cancelled; }
-        catch (Exception) { final = CleanupFlowState.Blocked; }
+        // Catch-all no longer masks a defect as an ordinary block (14B
+        // follow-up): state stays closed Blocked, but Defect is recorded
+        // in the summary and the run never retries automatically.
+        catch (Exception) { final = CleanupFlowState.Blocked; defect = true; }
+        CleanupFlowResult flowResult;
         lock (gate)
         {
             running = false;
             if (ReferenceEquals(session, current)) session = null;
             State = final;
             if (disposeRequested) disposed = true;
+            flowResult = ResultLocked(final,
+                result?.Outcomes ?? liveOutcomes, defect);
         }
         current.Dispose();
-        return new(final, observedBytes, SelectionBytes,
-            result?.Outcomes ?? Enumerable.Repeat(CleanupTargetOutcome.NotStarted, selection.Length).ToArray());
+        runEnded.Set();
+        return flowResult;
     }
 
     private CleanupFlowState Settle(CleanupFlowState state)

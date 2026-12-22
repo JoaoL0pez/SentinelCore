@@ -67,12 +67,18 @@ internal sealed class MaintenanceWindow : Window
         var confirmButton = new Button { Content = "Confirmar limpeza destes itens", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,3,0,3) };
         var refuseButton = new Button { Content = "Cancelar (não executar)", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,3,0,3) };
         reviewPanel.Children.Add(prepareButton); reviewPanel.Children.Add(flowSummary);
+        // DESK-14C: monotonic progress + reconciled per-target results.
+        // Bytes are observed/confirmed logical bytes, never "freed".
+        var progressBar = new ProgressBar { Minimum = 0, Maximum = 1, Value = 0, Height = 14,
+            Visibility = Visibility.Collapsed, Margin = new Thickness(0,4,0,4) };
+        var resultSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,4,0,8) };
+        reviewPanel.Children.Add(progressBar); reviewPanel.Children.Add(resultSummary);
         reviewPanel.Children.Add(confirmPanel);
         confirmPanel.Children.Add(confirmSummary); confirmPanel.Children.Add(confirmButton); confirmPanel.Children.Add(refuseButton);
         var flow = MaintenanceCleanupFlow.CreateProduction();
         var countdown = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         CancellationTokenSource? active = null;
-        bool userCancelled = false, checkingPhysical = false;
+        bool userCancelled = false, checkingPhysical = false, pendingClose = false, runningFlow = false;
         TemporaryReviewRow[] reviewRows = [];
         TemporaryReviewRow[] SelectedRows() => reviewList.SelectedItems.Cast<ListBoxItem>().Select(i => (int)i.Tag)
             .Where(i => i >= 0 && i < reviewRows.Length).Select(i => reviewRows[i]).ToArray();
@@ -133,16 +139,18 @@ internal sealed class MaintenanceWindow : Window
             if (flow.State == CleanupFlowState.AwaitingConfirmation)
                 flowSummary.Text = $"Aguardando confirmação · restam {Math.Ceiling(flow.ConfirmationRemaining.TotalSeconds):0} segundo(s).";
         };
-        prepareButton.Click += (_, _) =>
+        prepareButton.Click += async (_, _) =>
         {
             if (active is not null || lifetime.IsCancellationRequested) return;
             if (!MaintenancePhysicalSelection.Eligible(SelectedRows())) return;
             flow.SetSelection(SelectedRows().Select(r => new CleanupSelectionItem(r.Name, r.LogicalBytes, r.Scope)).ToArray());
-            var state = flow.Prepare(lifetime);
+            prepareButton.IsEnabled = false; flowSummary.Text = "Preparando…"; resultSummary.Text = "";
+            var state = await Task.Run(() => flow.Prepare(lifetime), lifetime);
             if (state == CleanupFlowState.Prepared && flow.RequestConfirmation()) { flowSummary.Text = ""; ShowConfirmation(); }
             else if (state == CleanupFlowState.Unavailable)
                 flowSummary.Text = "Execução de limpeza indisponível nesta versão: autoridade de produção não provisionada. Nenhum arquivo foi excluído.";
             else flowSummary.Text = "Preparação recusada. Nenhum arquivo foi excluído.";
+            prepareButton.IsEnabled = active is null && MaintenancePhysicalSelection.Eligible(SelectedRows());
         };
         refuseButton.Click += (_, _) =>
         {
@@ -157,23 +165,27 @@ internal sealed class MaintenanceWindow : Window
             using var source = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
             active = source; userCancelled = false;
             user.IsEnabled = windows.IsEnabled = expanded.IsEnabled = analyze.IsEnabled = close.IsEnabled = reviewList.IsEnabled = physicalButton.IsEnabled = prepareButton.IsEnabled = false;
-            cancel.IsEnabled = true; flowSummary.Text = "Reobservando itens confirmados…";
+            cancel.IsEnabled = true; runningFlow = true; progressBar.Value = 0; progressBar.Visibility = Visibility.Visible;
+            resultSummary.Text = ""; flowSummary.Text = "Reobservando itens confirmados…";
             try
             {
                 var result = await Task.Run(() => flow.RunConfirmed(p =>
-                    Dispatcher.InvokeAsync(() => flowSummary.Text = $"Reobservando itens confirmados: {p.Completed} de {p.Total} · " + Bytes(p.ObservedBytes) + " observados."), source.Token), source.Token);
-                flowSummary.Text = result.State switch
-                {
-                    CleanupFlowState.Completed => "Itens confirmados reobservados: " + Bytes(result.ObservedBytes) + ". Nenhum arquivo foi excluído nesta versão.",
-                    CleanupFlowState.Cancelled => "Cancelado. Bytes já observados preservados no resultado; nenhum arquivo foi excluído.",
-                    CleanupFlowState.Expired => "Confirmação expirada. Nada foi executado.",
-                    CleanupFlowState.Refused => "Execução recusada. Nada foi executado.",
-                    _ => "Bloqueado com segurança. Nenhum arquivo foi excluído; prepare e confirme novamente para tentar outra vez."
-                };
+                    Dispatcher.InvokeAsync(() =>
+                    {
+                        progressBar.Value = p.Fraction;
+                        flowSummary.Text = $"Reobservando itens confirmados: {p.Completed} de {p.Total} · " + Bytes(p.ObservedBytes) + " observados/confirmados.";
+                    }), source.Token), source.Token);
+                progressBar.Value = result.Summary.Total == 0 ? 0 :
+                    (double)result.Summary.ObservedCount / result.Summary.Total;
+                flowSummary.Text = result.Summary.Headline;
+                resultSummary.Text = string.Join("\n", result.Summary.Lines(flow.Selection, b => Bytes(b)));
             }
             catch (OperationCanceledException) { flowSummary.Text = "Cancelado. Nenhum arquivo foi excluído."; }
             catch (Exception) { flowSummary.Text = "Indisponível. Nenhum arquivo foi excluído."; }
-            finally { active = null; user.IsEnabled = windows.IsEnabled = expanded.IsEnabled = close.IsEnabled = reviewList.IsEnabled = true; analyze.IsEnabled = user.IsChecked == true || windows.IsChecked == true; cancel.IsEnabled = false; physicalButton.IsEnabled = MaintenancePhysicalSelection.Eligible(SelectedRows()); prepareButton.IsEnabled = MaintenancePhysicalSelection.Eligible(SelectedRows()); }
+            finally { active = null; runningFlow = false; user.IsEnabled = windows.IsEnabled = expanded.IsEnabled = close.IsEnabled = reviewList.IsEnabled = true; analyze.IsEnabled = user.IsChecked == true || windows.IsChecked == true; cancel.IsEnabled = false; physicalButton.IsEnabled = MaintenancePhysicalSelection.Eligible(SelectedRows()); prepareButton.IsEnabled = MaintenancePhysicalSelection.Eligible(SelectedRows());
+                // Closing during the run only cancelled and waited; now
+                // that the task ended deterministically, close for real.
+                if (pendingClose) { pendingClose = false; Close(); } }
         };
         physicalButton.Click += async (_, _) =>
         {
@@ -230,9 +242,20 @@ internal sealed class MaintenanceWindow : Window
             catch (Exception) { output.Text = "Análise indisponível. Nenhum resultado publicado."; }
             finally { active = null; user.IsEnabled = windows.IsEnabled = expanded.IsEnabled = close.IsEnabled = true; analyze.IsEnabled = user.IsChecked == true || windows.IsChecked == true; cancel.IsEnabled = false; }
         };
+        Deactivated += (_, _) =>
+        {
+            // Focus loss while awaiting confirmation refuses it outright,
+            // instead of relying only on the countdown timeout.
+            if (flow.State == CleanupFlowState.AwaitingConfirmation && !runningFlow)
+            {
+                countdown.Stop(); flow.Refuse(); confirmPanel.Visibility = Visibility.Collapsed;
+                flowSummary.Text = "Confirmação cancelada por perda de foco. Nada foi executado; prepare e confirme novamente.";
+                prepareButton.IsEnabled = active is null && MaintenancePhysicalSelection.Eligible(SelectedRows());
+            }
+        };
         Closing += (_, e) =>
         {
-            if (active is not null) { e.Cancel = true; userCancelled = true; cancel.IsEnabled = false; active.Cancel(); if (checkingPhysical) physicalSummary.Text = "Cancelamento solicitado; feche após a consulta terminar."; else output.Text = "Cancelamento solicitado; feche após a consulta terminar."; }
+            if (active is not null) { e.Cancel = true; pendingClose = runningFlow; userCancelled = true; cancel.IsEnabled = false; active.Cancel(); if (checkingPhysical) physicalSummary.Text = "Cancelamento solicitado; feche após a consulta terminar."; else if (runningFlow) flowSummary.Text = "Cancelamento solicitado; a janela fecha quando a tarefa terminar."; else output.Text = "Cancelamento solicitado; feche após a consulta terminar."; }
             else { countdown.Stop(); flow.Refuse(); flow.Dispose(); }
         };
         close.Click += (_, _) => Close();

@@ -100,7 +100,7 @@ unificação.
 5. Regressão desktop e critérios funcionais declarados pelo mantenedor,
    com relatório integral e manifesto do checkpoint.
 
-## DESK-14B — interface de confirmação e execução seletiva (candidato)
+## DESK-14B — interface de confirmação e execução seletiva (mergeado)
 
 Sobre a `main` pós-merge do 14A (`164103e`, validação Windows 31/31,
 1.681 testes reais, revisão cruzada sem bloqueador; homologação funcional
@@ -142,3 +142,25 @@ não executada e limpeza real bloqueada):
   (325 PowerShell + 664 Python + 716 C#), 31 etapas — previsão, não
   resultado; só o relatório integral da base exata confirma. Sem
   homologação declarada no 14B (é do 14D).
+
+## DESK-14C — progresso, cancelamento e resultados (candidato)
+
+Sobre a `main` pós-merge do 14B (`9de29d2`, validação Windows 31/31,
+1.705 testes reais, revisão cruzada sem bloqueador; homologação funcional
+não executada e limpeza real bloqueada):
+
+- Progresso monotônico por alvo (barra + x de N + bytes
+  observados/confirmados), nunca bytes "liberados": produção recusada não
+  promete espaço recuperado.
+- Resultado reconciliado em contagem e bytes (total = observados +
+  bloqueados + cancelados + pendentes), por alvo, com parcial nunca
+  apresentado como conclusão e indeterminado interrompendo sem retry.
+- Cancelamento determinístico antes/durante/depois; fechar a janela só
+  cancela e aguarda a tarefa terminar.
+- Follow-ups do 14B: defeito distinguido de bloqueio, Dispose com
+  desfecho determinístico, Prepare assíncrono, perda de foco recusa
+  confirmação, docs atualizadas. Opacidade só fluxo/UI e RAM/ReadReport
+  textual seguem registrados para antes de produção.
+- Ledger novo de 12 casos; previsão Windows 1.719 testes
+  (325 + 666 + 728), 31 etapas — previsão, não resultado. Homologação
+  visual separada, no 14D. Ver `docs/evidencias/DESK-14C.md`.
