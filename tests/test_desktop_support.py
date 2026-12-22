@@ -39,15 +39,15 @@ class SupportTests(unittest.TestCase):
         self.cards = parser.cards
         self.controls = [button for _, buttons in self.cards for button in buttons]
 
-    def test_nine_cards_and_only_two_existing_native_intents(self):
-        self.assertEqual(len(self.cards), 9)
+    def test_eleven_cards_and_closed_native_intents(self):
+        self.assertEqual(len(self.cards), 11)
         self.assertTrue(all(len(buttons) == 1 for _, buttons in self.cards))
-        self.assertEqual([b['data-native-action'] for b in self.controls if 'data-native-action' in b], ['refresh', 'network'])
+        self.assertEqual([b['data-native-action'] for b in self.controls if 'data-native-action' in b], ['refresh', 'repairs', 'repairs', 'repairs', 'network'])
         self.assertTrue(all('disabled' in b for b in self.controls if 'data-native-action' in b))
         self.assertIn('O alvo e o início do teste dependem de confirmação no diálogo nativo.', self.html)
 
-    def test_remaining_five_unavailable_cards(self):
-        self.assertEqual(sum('disabled' in b and 'data-native-action' not in b for b in self.controls), 5)
+    def test_remaining_four_unavailable_cards(self):
+        self.assertEqual(sum('disabled' in b and 'data-native-action' not in b for b in self.controls), 4)
         self.assertIn('nenhuma remediação real foi habilitada', self.html)
 
     def test_local_shortcuts_are_navigation_only(self):

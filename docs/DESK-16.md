@@ -61,6 +61,21 @@ verificação de estado atual; Explorer declarado sem Desfazer exato.
 Produção `Unavailable`; execução real segue gate pós-16D. Base candidata
 não formalizada (cópia pós-16A+01, sem validação Windows).
 
+## 16C — UI seletiva honesta (candidato)
+
+`RepairFlow.cs` sem WPF + `RepairWindow.cs`, entrada pela Central de
+Soluções Rápidas (cartões spooler/áudio/Explorer abrem o fluxo; Defender,
+DNS, Windows Update e horário seguem indisponíveis com motivo e gate
+próprio): seleção vazia, inelegíveis desabilitados com motivo,
+confirmação vinculada com resumo ação/estado/avisos/dependências por
+item, progresso monotônico, resultado antes/depois por item sem alegação
+de correção, Desfazer com painel confirmado (só serviço aplicado;
+Explorer sem Desfazer exato) e aviso ao perder Desfazer. Sem coletor de
+estado nesta versão: plano sem observações, catálogo inelegível
+`nao-observado`, nunca elegível por ausência de dados. Produção
+`Unavailable`; execução real segue gate pós-16D. Base candidata não
+formalizada (cópia pós-16B, sem validação Windows).
+
 ## Próximos
 
-16C UI seletiva honesta, 16D homologação integrada limitada.
+16D homologação integrada limitada.
