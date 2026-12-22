@@ -11,7 +11,7 @@ class BoundReviewBoundaries(unittest.TestCase):
             self.assertIn(marker, source)
         self.assertIn('LoadProduction() => null', (D / 'MaintenanceAuthority.cs').read_text())
         session = (D / 'MaintenanceCleanupSession.cs').read_text()
-        for marker in ('TryOpenProduction(bool consent', 'MaintenanceAuthority.LoadProduction() is null', 'review.ObserveNext(refresh, token)', 'CleanupSessionState.Cancelled'):
+        for marker in ('TryOpenProduction(CancellationToken token)', 'MaintenanceAuthority.LoadProduction() is null', 'review.ObserveNext(refresh, token)', 'CleanupSessionState.Cancelled', 'CleanupConfirmation', 'confirmation.SelectionDigest == selectionDigest', 'TemporaryScope.CurrentUser', 'TargetBytes'):
             self.assertIn(marker, session)
         gated = session.split('#if SENTINELCORE_EXECUTOR_FIXTURE', 1)[1].split('#endif', 1)[0]
         self.assertIn('ExecuteFixture(', gated)

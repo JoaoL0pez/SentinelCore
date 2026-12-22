@@ -82,7 +82,7 @@ const catalogue = Object.freeze([
   ['NET-003','Gateway IPv4 configurado','Rede','network'],
   ['NET-004','Servidor DNS configurado','Rede','network']
 ]);
-const stateLabels = Object.freeze({saudavel:['Sem alerta','good'],elevado:['Elevado','elevated'],atencao:['Atenção','attention'],critico:['Crítico','critical'],desconhecido:['Desconhecido','unknown'],pending:['Aguardando','unknown']});
+const stateLabels = Object.freeze({saudavel:['Sem alerta','good'],elevado:['Elevado (sem alerta)','elevated'],atencao:['Atenção','attention'],critico:['Crítico','critical'],desconhecido:['Desconhecido','unknown'],pending:['Aguardando','unknown']});
 const groups = {basic:undefined,environment:undefined,security:undefined,network:undefined};
 let snapshot, snapshotFailure, selectedFilter='Todos';
 const byId = id => document.getElementById(id);
@@ -811,7 +811,8 @@ function projectTrendWindow(rows) {
     const [a,b,c]=samples.map(s=>s.state);
     let state=null;
     if (adverse(a)&&adverse(b)&&adverse(c)) state='persistent';
-    else if (adverse(a)&&adverse(b)&&calm(c)) state='cleared';
+    else if (adverse(a)&&adverse(b)&&c==='saudavel') state='cleared';
+    else if (adverse(a)&&adverse(b)&&c==='elevado') state='clearedElevated'; // elevado is not an alert: qualify, never call it resolved
     else if (calm(a)&&adverse(b)&&calm(c)) state='point';
     else if (calm(a)&&calm(b)&&adverse(c)) state='new';
     if (state) conditions.push({id:rule.id,title:rule.title,state,states:[a,b,c],from:samples[0].at,to:samples[2].at});
@@ -847,7 +848,7 @@ function renderTrendWindow(item,rules) {
       node('p',`${m.values.join('% → ')}% · ${m.delta>0?'+':''}${m.delta} p.p. · ${fmt(m.from)} a ${fmt(m.to)}`,'small muted'));
     row.append(node('strong',m.label),details); return row;
   }));
-  const labels={persistent:'Alerta nas três amostras',cleared:'Sem alerta após duas amostras adversas',point:'Alerta apenas na amostra intermediária',new:'Alerta apenas na amostra mais recente'};
+  const labels={persistent:'Alerta nas três amostras',cleared:'Sem alerta após duas amostras adversas',clearedElevated:'Sem alerta após duas amostras adversas; uso ainda elevado (sem alerta)',point:'Alerta apenas na amostra intermediária',new:'Alerta apenas na amostra mais recente'};
   byId('trend-condition-list').replaceChildren(...(conditions.length?conditions.map(c=>{
     const row=node('div',undefined,'data-row');
     const details=node('div');details.append(node('strong',labels[c.state]),node('p',c.states.map(s=>stateLabels[s][0]).join(' → ')+' · '+fmt(c.from)+' a '+fmt(c.to),'small muted'));

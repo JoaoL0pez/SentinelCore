@@ -23,18 +23,35 @@ nem de autorizado para execução real. A limpeza efetiva continua bloqueada.
   vinculada existente: seleção física fechada (até 32 alvos/64 MiB, primeiro
   nível, aliases/duplicatas/ausentes recusados), política assinada fresca e
   identidade do token próprio.
-- `ObserveAll(consent, refresh, progress, token)` consome a sessão uma única
-  vez, exige consentimento e observação fresca de política a cada passo,
-  adquire a reserva nativa, reobserva cada alvo sequencialmente, reporta
-  progresso por alvo e para em bloqueio/cancelamento sem retry. Nenhum
-  resultado de observação autoriza ou executa exclusão.
+- `ObserveAll(confirmation, refresh, progress, token)` consome a sessão uma
+  única vez, exige confirmação vinculada (sessão, digest da seleção com
+  identidade da raiz/nomes/bytes, principal, escopo CurrentUser, validade
+  curta de até 2 min, uso único) e observação fresca de política a cada
+  passo, adquire a reserva nativa, reobserva cada alvo sequencialmente,
+  reporta progresso por alvo e para em bloqueio/cancelamento sem retry.
+  Cancelamento é sempre resultado estruturado (nunca exceção) e
+  `ObservedBytes` conta somente alvos `Observed`, com `TargetBytes` por alvo
+  para reconciliação parcial no 14C. Progresso é chamado fora do lock da
+  sessão; o callback pode cancelar/dispor, não pode reentrar na sessão e, se
+  lançar, o resultado é `Blocked` preservando os bytes já observados.
+  `Dispose` é sincronizado e idempotente. Nenhum resultado de observação
+  autoriza ou executa exclusão.
 - `ExecuteFixture(...)` existe somente no executável de testes
   (`SENTINELCORE_EXECUTOR_FIXTURE`) e delega à disposição no mesmo handle já
   homologada em fixtures descartáveis.
-- `TryOpenProduction(consent, token)` é a única entrada prevista para o
-  chamador de produção (DESK-14B) e recusa sempre enquanto
+- `TryOpenProduction(token)` é a única entrada prevista para o chamador de
+  produção (DESK-14B) e recusa sempre enquanto
   `MaintenanceAuthority.LoadProduction()` for nulo. Não há fallback para
   política de fixture, consentimento em cache ou lista de alvos do renderer.
+  Escopos distintos: a autoridade assinada é provisionada na máquina
+  (LocalMachine/HKLM), mas o escopo de limpeza que ela pode autorizar é
+  somente `TemporaryScope.CurrentUser`; autoridade de máquina nunca amplia
+  o escopo dos alvos por si só.
+- Sessão é one-shot por segurança: qualquer apresentação de confirmação
+  (válida, estrangeira ou expirada), recusa, bloqueio, cancelamento ou
+  conclusão consome a sessão. O fluxo do 14B, diante de qualquer resultado
+  que não seja a execução confirmada, reprepara a seleção e pede nova
+  confirmação — nunca reusa sessão nem confirmação.
 
 ## O que falta para a limpeza efetiva (não fingir conclusão)
 
@@ -56,14 +73,25 @@ Novo estado informativo `elevado` para RAM entre 75% e 84%: não é alerta,
 não entra na central de alertas, não penaliza score e não mascara
 `atencao`/`critico`. ≥85% continua `atencao`; CPU e disco inalterados.
 Consumidores atualizados: `MachineMetricRules`, `ReadDiagnosis`,
-`ReadReport`, `MaintenanceWindow`, dashboard (rótulo, contagem, barra),
-tendências (estado conhecido não adverso) e overview. O legado PowerShell
-mantém `ok`/`aviso` para não alterar o score histórico; a barra legada já
-ficava âmbar a partir de 70%.
+`ReadReport` (Schema 1 carrega `elevado` sem quebra de schema),
+`MaintenanceWindow`, dashboard (rótulo "Elevado (sem alerta)", classe CSS
+`elevated` consistente em tiles, tags, barras e temas; grade de resumo com
+5 colunas), tendências (estado conhecido não adverso; transição para
+`elevado` é qualificada, nunca "resolvido") e overview (classe própria
+`t-elevado`, sem aparência de aviso). Cobertura parcial continua exibida à
+parte e não é mascarada pelo estado elevado, nem o mascara. Divergência
+registrada: o legado PowerShell mantém `ok`/`aviso` e só alerta a partir de
+85% para não alterar o score histórico; a barra legada já ficava âmbar a
+partir de 70%. Desktop e legado divergem de propósito até decisão de
+unificação.
 
 ## Critérios de homologação (Windows, DESK-14D)
 
-1. Validação consolidada aprovada com o novo ledger DESK-14A (8 testes C#).
+1. Validação consolidada aprovada com o novo ledger DESK-14A (13 testes C#
+   após o corretivo 01). A previsão de 1.676 testes do candidato original
+   (1.681 com o corretivo 01: 325 PowerShell, 660 Python, 696 C#) só vira
+   resultado com o relatório integral da base exata aplicada; previsão não
+   é evidência nem homologação.
 2. RAM em 74/75/84/85% exibe Sem alerta/Elevado/Elevado/Atenção no dashboard
    e no diagnóstico, sem alerta novo na central.
 3. Sessão de fixture observa e dispõe somente slots descartáveis criados

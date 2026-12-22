@@ -32,7 +32,7 @@ Consultar `docs/PROTECAO_AMEACAS.md`, ADR-0009 (proposta, aceite pendente) e ROA
 - Manter qualidade, segurança e rastreabilidade: base declarada, critérios de aceitação, testes executados e não executados, limitações e gates explícitos em cada entrega.
 - Prioridades até a primeira beta pública: 1) limpeza inteligente funcional; 2) otimização funcional; 3) soluções rápidas e reparos; 4) atualizador integrado ao GitHub; 5) instalador e versão portátil; 6) auditoria e preparação da release.
 - Autonomia delegada para decisões técnicas reversíveis; operações privilegiadas, destrutivas, publicação e alterações irreversíveis exigem autorização específica do mantenedor. Sem `git push`, sem arquivos pessoais preexistentes como alvos de teste e respeitando as pendências de licenciamento/distribuição do código herdado.
-- Estado de referência: Alpha de uso pessoal sobre `main` em `1b4681c67260d18cd4b7c2b76372e7cb957dd9c9` (checkpoint DESK-13Y/Z); a validação de 1.668 testes/31/31/12/12 foi registrada na base pré-merge `da9e042` e não se transfere automaticamente ao merge. Limpeza efetiva continua bloqueada até homologação dos gates.
+- Estado/checkpoints vigentes ficam em `docs/ESTADO_ATUAL.md` e nas evidências, não neste arquivo (metodologia permanente apenas).
 
 ## Fluxo de trabalho
 1. Identificar tarefa e baseline; ler módulos e riscos.

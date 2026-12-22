@@ -105,7 +105,7 @@ main {padding:20px 24px 14px; max-width:1800px; margin:0 auto;}
 .page-banner>.icon {width:46px;height:46px;color:var(--accent);filter:drop-shadow(0 0 8px #2af0cf55);}
 .page-banner h2 {font-size:23px;} .page-banner p {max-width:640px;color:#bad4dc;margin-top:5px;}
 .inner-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:start;}
-.summary-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);}
+.summary-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--gap);}
 .summary-tile {padding:13px 16px;} .summary-tile strong {display:block;font-size:26px;margin-top:5px;}
 .good {color:#43efbb;} .elevated {color:#ffd98a;} .attention {color:#f1c16b;} .critical {color:#ff8c99;} .unknown {color:#b3c1ce;}
 .tag {display:inline-flex;align-items:center;gap:5px;border:1px solid currentColor;border-radius:20px;padding:3px 9px;font-size:11px;white-space:nowrap;line-height:1.4;}
@@ -132,8 +132,8 @@ main {padding:20px 24px 14px; max-width:1800px; margin:0 auto;}
 .history-row:last-child {border:0;} .history-row time {color:var(--muted);font-size:12px;} .history-row p {font-size:12px;color:var(--muted);}
 .setting-value {font-size:12px;color:var(--muted);text-align:right;max-width:45%;}
 .empty {padding:16px;color:var(--muted);text-align:center;}
-@media(max-width:1100px){.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.inner-grid{grid-template-columns:1fr}}
-@media(max-width:760px){.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rule{grid-template-columns:minmax(0,1fr) auto}.rule p{grid-column:1/-1;grid-row:2}.history-row{grid-template-columns:minmax(0,1fr) auto}.history-row time{grid-column:1/-1}.page-banner{padding:15px;gap:12px}.page-banner h2{font-size:19px}.page-banner>.icon{width:34px;height:34px}.tool-grid{grid-template-columns:1fr}.tag{white-space:normal}.data-row{flex-wrap:wrap}}
+@media(max-width:1100px){.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.inner-grid{grid-template-columns:1fr}.summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-tile:last-child{grid-column:span 2}.rule{grid-template-columns:minmax(0,1fr) auto}.rule p{grid-column:1/-1;grid-row:2}.history-row{grid-template-columns:minmax(0,1fr) auto}.history-row time{grid-column:1/-1}.page-banner{padding:15px;gap:12px}.page-banner h2{font-size:19px}.page-banner>.icon{width:34px;height:34px}.tool-grid{grid-template-columns:1fr}.tag{white-space:normal}.data-row{flex-wrap:wrap}}
 
 
 /* DESK-06D1: keep sidebar artwork within the viewport on desktop. */

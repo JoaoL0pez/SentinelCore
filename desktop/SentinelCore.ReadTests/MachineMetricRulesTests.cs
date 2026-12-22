@@ -22,7 +22,11 @@ internal static class MachineMetricRulesTests
         var missing = MachineMetricRules.Evaluate(null, -1, 101);
         Check(missing.Coverage == "indisponivel" && missing.KnownState == "desconhecido" && missing.Cpu.Value is null && missing.Ram.Value is null && missing.Disk.Value is null, "invalid and missing metrics unknown");
         var partial = MachineMetricRules.Evaluate(null, 85, 0);
-        Check(partial.Coverage == "parcial" && partial.KnownState == "critico" && partial.Disk.Value == 0, "partial preserves adverse severity");
+        var partialElevated = MachineMetricRules.Evaluate(null, 77, 20);
+        Check(partial.Coverage == "parcial" && partial.KnownState == "critico" && partial.Disk.Value == 0 &&
+            partialElevated.Coverage == "parcial" && partialElevated.KnownState == "elevado" &&
+            partialElevated.Ram.State == "elevado" && partialElevated.Cpu.State == "desconhecido",
+            "partial preserves adverse severity");
         int?[] values = [null, -1, 0, 9, 10, 19, 20, 74, 75, 77, 84, 85, 100, 101];
         bool same = true;
         var utc = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
@@ -37,7 +41,17 @@ internal static class MachineMetricRulesTests
         }
         Check(same, "desktop projection parity over metric combinations");
         var json = JsonSerializer.Serialize(good);
-        Check(!json.Contains("Usuario") && !json.Contains("Estacao") && !json.Contains("Dominio") && JsonSerializer.Deserialize<MachineMetricAssessment>(json) == good, "minimized typed assessment roundtrip");
+        // DESK-14A corretivo 01: elevado is informative only (never atencao/
+        // critico, so no alert and no score penalty anywhere it is consumed)
+        // and ReadReport Schema 1 carries it without a schema break. The
+        // legacy PowerShell score intentionally still alerts only at >=85%.
+        var elevatedDiagnosis = ReadDiagnosis.Evaluate(new StatusSnapshot(1, "fixture", "fixture", "fixture", "", "", "", null, utc, 0, 77, null, 20, null));
+        var report = ReadReport.Create(utc, elevatedDiagnosis, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        Check(!json.Contains("Usuario") && !json.Contains("Estacao") && !json.Contains("Dominio") && JsonSerializer.Deserialize<MachineMetricAssessment>(json) == good &&
+            elevatedDiagnosis.EstadoConhecido == "elevado" && report.Schema == 1 &&
+            report.Regras.Single(x => x.Id == "RAM-001") is { Estado: "elevado", Percentual: 77 } &&
+            ReadReport.Json(report).Contains("\"elevado\"") && report.RegrasConhecidas == 3,
+            "minimized typed assessment roundtrip");
         if (count != 8) throw new Exception("Incomplete machine metric ledger.");
         Console.WriteLine("SVC-02A machine metric rules: 8 tests passed.");
     }
