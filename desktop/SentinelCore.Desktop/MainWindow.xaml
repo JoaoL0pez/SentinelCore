@@ -1,0 +1,74 @@
+<Window x:Class="SentinelCore.Desktop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf" Icon="Assets/sentinelcore.ico" Title="SentinelCore — Diagnóstico local" Width="1280" Height="800" MinWidth="820" MinHeight="550" WindowStartupLocation="CenterScreen" Loaded="OnLoaded">
+  <Window.Resources>
+    <Style x:Key="ToolbarButtonStyle" TargetType="Button">
+      <Setter Property="Background" Value="#183B50" />
+      <Setter Property="Foreground" Value="#F0FAFF" />
+      <Setter Property="BorderBrush" Value="#356174" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="ButtonSurface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" SnapsToDevicePixels="True">
+              <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="ButtonSurface" Property="Background" Value="#24556B" />
+                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="#55B9FA" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="ButtonSurface" Property="Background" Value="#14545D" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="#42E8D2" />
+                <Setter TargetName="ButtonSurface" Property="BorderThickness" Value="2" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="ButtonSurface" Property="Background" Value="#142C3B" />
+                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="#284653" />
+                <Setter Property="Foreground" Value="#91A7B5" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <DockPanel>
+    <Border x:Name="Toolbar" DockPanel.Dock="Bottom" Background="#102C3F" BorderBrush="#284C61" BorderThickness="0,1,0,0" Padding="12,5">
+      <StackPanel>
+        <TextBlock x:Name="ToolbarStatus" Foreground="#F0FAFF" FontWeight="SemiBold" Text="Diagnóstico local · Somente leitura" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <WrapPanel Margin="0,4,0,0">
+          <Button x:Name="OperationLabButton" Visibility="Collapsed" Content="Laboratório de operações (desenvolvimento)…" IsEnabled="False" Click="OnOperationLabClick" Style="{StaticResource ToolbarButtonStyle}" Padding="10,4" Margin="0,0,8,4" />
+          <Button x:Name="ExportReportButton" Visibility="Collapsed" Content="Exportar relatório…" IsEnabled="False" Click="OnExportReportClick" Style="{StaticResource ToolbarButtonStyle}" Padding="10,4" Margin="0,0,8,4" />
+          <Button x:Name="NetworkToolsButton" Visibility="Collapsed" Content="Testes ativos de rede…" IsEnabled="False" Click="OnNetworkToolsClick" Style="{StaticResource ToolbarButtonStyle}" Padding="10,4" Margin="0,0,8,4" />
+          <Button x:Name="RefreshButton" Visibility="Collapsed" Content="Atualizar diagnóstico" IsEnabled="False" Click="OnRefreshClick" Style="{StaticResource ToolbarButtonStyle}" Padding="10,4" Margin="0,0,8,4" />
+          <Button x:Name="MonitorButton" Visibility="Collapsed" Content="Auto: desligado…" IsEnabled="False" Click="OnMonitorClick" Style="{StaticResource ToolbarButtonStyle}" Padding="10,4" Margin="0,0,8,4" ToolTip="Monitoramento periódico opcional, somente com a janela ativa" />
+          <Button x:Name="HistoryButton" Visibility="Collapsed" Content="Histórico…" IsEnabled="False" Click="OnHistoryClick" Style="{StaticResource ToolbarButtonStyle}" Padding="10,4" Margin="0,0,8,4" />
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+    <Grid>
+      <wv:WebView2 x:Name="Panel" Visibility="Hidden" />
+      <Grid x:Name="StartupSurface" Background="#091C2B" ClipToBounds="True" IsHitTestVisible="False">
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
+          <Viewbox x:Name="StartupArtwork" Width="116" Height="116" Margin="0,0,0,22">
+            <Grid Width="64" Height="64">
+              <Rectangle Margin="2" RadiusX="14" RadiusY="14" Fill="#091C2B" Stroke="#284C61" StrokeThickness="2" />
+              <Path x:Name="StartupUpper" Fill="#42E8D2" Data="M34 10 52 20 52 29 44 29 44 25 34 19 20 27 20 33 12 38 12 22Z" />
+              <Path x:Name="StartupLower" Fill="#55B9FA" Data="M30 54 12 44 12 35 20 35 20 39 30 45 44 37 44 31 52 26 52 42Z" />
+              <Path x:Name="StartupCore" Fill="#F0FAFF" Data="M32 25 39 32 32 39 25 32Z" />
+            </Grid>
+          </Viewbox>
+          <TextBlock x:Name="StartupName" Text="SentinelCore" Foreground="#F0FAFF" FontSize="38" FontWeight="SemiBold" TextAlignment="Center" />
+          <TextBlock x:Name="StartupStatus" Text="Inicializando interface local…" Foreground="#9DB9C9" FontSize="15" TextAlignment="Center" Margin="0,12,0,0" />
+          <Border x:Name="StartupAccent" Background="#42E8D2" Width="64" Height="2" CornerRadius="1" Margin="0,22,0,0" />
+        </StackPanel>
+      </Grid>
+      <TextBlock x:Name="Notice" Visibility="Collapsed" Margin="24" TextWrapping="Wrap" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+    </Grid>
+  </DockPanel>
+</Window>

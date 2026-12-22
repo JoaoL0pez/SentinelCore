@@ -1,0 +1,26 @@
+{
+  "modo": "historico",
+  "commit_implementacao": "8e4d02e",
+  "commit_integracao": "146e7de",
+  "id": "FND-02A",
+  "roadmap_id": "FND-02",
+  "titulo": "Classificação dos resultados",
+  "data": "2026-11-30",
+  "estado": "Homologação de leitura e testes simulados aprovados; integrada à main",
+  "estado_roadmap": "Em andamento (FND-02A integrada à main; FND-02B pendente)",
+  "baseline": "StationCare Enterprise 2.0.0 como baseline original, commit 7a1a5d4, tag baseline-2.0.0 (informados pelo mantenedor). Identidade futura: SentinelCore. FND-02A integrada à main no merge 146e7de, validada em leitura e testes simulados. Licença/autorização e disponibilidade do nome pendentes. Não há nova release oficial.",
+  "proxima_acao": "Homologar DOC-01; depois DOC-02 e DOC-03 antes de iniciar FND-02B.",
+  "resultados": [
+    "Patch aplicado e build com 2.520 linhas, conforme retorno local.",
+    "PSCheck: delimitadores balanceados.",
+    "Parser oficial PowerShell: 0 erros, conforme confirmação do mantenedor.",
+    "Testes unitários simulados: 8/8 aprovados; execução inicial bloqueada pela política, repetida com Bypass restrito ao processo.",
+    "Homologação funcional de leitura: 9/9 aprovados pelo mantenedor (painel, visão geral, diagnóstico, progresso, conclusão, HTML, inventário CSV, histórico e encerramento).",
+    "Commit da implementação 8e4d02e; merge 146e7de na main, árvore de trabalho limpa após integração, conforme terminal informado pelo mantenedor."
+  ],
+  "pendencias": [
+    "Não foram homologadas ações reais de manutenção e remediação.",
+    "Cenário de falha parcial na interface não foi confirmado em teste funcional; classificação validada por simulação unitária.",
+    "Licença, disponibilidade do nome, rollback e ambiente de domínio pendentes."
+  ]
+}

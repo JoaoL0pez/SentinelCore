@@ -1,0 +1,39 @@
+{
+  "modo": "ativo",
+  "branch": "feature/fnd-08c-resultados-etapas",
+  "base_commit": "516f2eb371bfa6d8b65a58620096832dda1de289",
+  "id": "FND-08C",
+  "roadmap_id": "FND-08",
+  "titulo": "Resultados estruturados por subetapa",
+  "data": "2026-12-03",
+  "estado": "Validação técnica Windows aprovada e regressão funcional desktop 8/8 confirmada pelo mantenedor; evidência pré-commit",
+  "estado_roadmap": "Parcial; ciclo A/B/C validado (FND-08C: 689 testes, 28 etapas, regressão desktop 8/8); integração C pendente; persistência nativa, cobertura de outras subetapas e anonimização garantida pendentes",
+  "baseline_acrescimo": "FND-08B integrada à main no merge 516f2eb, com impressão digital técnica pós-merge coincidente e regressão desktop 8/8 registrada. FND-08C validada no Windows em 03/12/2026 antes do commit: 689 testes (325 PowerShell, 171 Python, 193 C#), 28 etapas aprovadas, compilação sem erros ou avisos e oito critérios de regressão desktop confirmados pelo mantenedor. Extensão opcional versionada do histórico e exportação minimizada com IDs fixos DISM/SFC/CHKDSK e estados retornados, correlacionados ao UUID, sem texto livre nem inferência de etapas ausentes. Sem mudança de despacho, autorização ou desktop. Integração FND-08C pendente; FND-08 parcial.",
+  "proxima_acao": "Conferir prévia e aplicação do registrador vinculado ao relatório integral, revisar diff, integrar FND-08C à main e conferir contexto pós-merge. Iniciar FND-09A: revisar testes e build, critérios de reprodutibilidade e regressões com escopo incremental a confirmar nos fontes atuais; preservar bloqueios de ações reais e não presumir CI ou testes em VM concluídos.",
+  "resultados": [
+    "Relatório integral validacao.json de 2026-12-03T17:58:17.104880+00:00: 689 testes (325 PowerShell, 171 Python, 193 C#), 28 etapas aprovadas, compilação desktop sem erros ou avisos.",
+    "SHA-256 técnico: b73b102cc7a73cf475cabac45f5f2ffcdf59cfcc7fcf1ddece78f07b13e22eae; entradas antes/depois iguais: ad8497f918d70d03cc212f1b31e635f4dc22382150bf7678b40a1ed0ed181baa.",
+    "SHA-256 StationCare.ps1: c60fa0f50b82f27d820f8abe139bdf231f9a622591f02a815bfa9560ade7b193; executável desktop: ffe4d8eb9d3a486bfeb38ce3ed89fba1fa784a5aaa611a3f625578541e1e5690; pacote desktop: ecdb674c91f52c6befcd3725f2eb5ab778aeb8dac1bd1256d40461e97f647eec.",
+    "Doze testes PowerShell adicionais e um Python; 14 arquivos alterados ou novos; Git antes/depois idêntico. Bypass restrito ao processo conforme relatório.",
+    "Testes de IDs e estados fixos, evidência ausente, inconsistência terminal, duplicidade, limites, privacidade, correlação UUID, compatibilidade histórica e validação da extensão na exportação. Resultados de reparo obtidos por simulação, sem remediação real.",
+    "Homologação funcional de regressão desktop declarada pelo mantenedor em 03/12/2026, separada da validação técnica; não representa teste funcional de reparo no motor legado.",
+    "Homologação 01/08: Aplicativo inicia sem solicitar UAC.",
+    "Homologação 02/08: Dashboard e as 14 regras de diagnóstico funcionam.",
+    "Homologação 03/08: Detalhes do Microsoft Defender permanecem funcionais.",
+    "Homologação 04/08: Inventários e diagnósticos complementares permanecem funcionais.",
+    "Homologação 05/08: Exportação HTML e JSON funciona normalmente.",
+    "Homologação 06/08: Laboratório de operações permanece exclusivamente simulado.",
+    "Homologação 07/08: Operações administrativas reais permanecem indisponíveis.",
+    "Homologação 08/08: Fechamento e reabertura funcionam normalmente."
+  ],
+  "pendencias": [
+    "Integração FND-08C à main e conferência do vínculo ao relatório integral no Windows pendentes; conferir diff e integridade pós-merge.",
+    "Escopo limitado aos resultados retornados de DISM, SFC e CHKDSK; não comprova reparo, etapas omitidas, recuperação após interrupção ou execução completa. Outras tarefas e persistência nativa pendentes.",
+    "Exportação minimizada não garante anonimização: UUID e horários permitem correlação. Histórico anterior e relatórios HTML/CSV não saneados. Sem garantia transacional, retenção, ACL ou proteção contra adulteração.",
+    "ZIP do commit 516f2eb disponível e SHA-256 do motor após patch coincidente; impressão digital conjunta dos fontes extraídos ainda divergente do Windows. Homologação manual restrita ao desktop.",
+    "FND-07 permanece parcial; FND-03E, FND-05/06, isolamento IPC, auditoria e autorização de produção, SVC, SEC, paridade integral e retirada HTTP pendentes. Nenhuma release ou remediação real autorizada."
+  ],
+  "validacao_sha256": "705ef03fe8756dd2f48488858f3e7070452fc53986bfa81cb787d2b5310d12b2",
+  "changelog_pendente": "- FND-08C: subetapas do reparo legado com IDs fixos e estados retornados, correlacionadas ao UUID no histórico e exportação minimizada; extensão opcional versionada, sem textos livres ou inferência de etapas não observadas. Sem mudanças no despacho ou no desktop. Validação Windows e homologação pendentes.",
+  "changelog_final": "- FND-08C: subetapas do reparo legado com IDs fixos e estados retornados, correlacionadas ao UUID no histórico e exportação minimizada; extensão opcional versionada, sem textos livres ou inferência de etapas não observadas. Sem mudanças no despacho ou no desktop. Validação Windows com 689 testes (325 PowerShell, 171 Python e 193 C#), 28 etapas aprovadas, compilação sem erros ou avisos e regressão funcional desktop 8/8 confirmada pelo mantenedor em 03/12/2026. Integração à main pendente."
+}

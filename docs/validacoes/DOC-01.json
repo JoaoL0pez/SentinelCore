@@ -1,0 +1,28 @@
+{
+  "modo": "ativo",
+  "branch": "feature/doc-01-automacao",
+  "base_commit": "146e7de8783a50ee899ee38505f11a8052bd8018",
+  "id": "DOC-01",
+  "roadmap_id": "DOC-01",
+  "titulo": "Automação documental e proteção de contexto Git",
+  "data": "2026-11-30",
+  "estado": "Homologado no Windows, incluindo registro ativo e reaplicação sem duplicidade; evidência pré-commit",
+  "estado_roadmap": "Homologado no Windows (14/14 testes, registro ativo e idempotência confirmados)",
+  "baseline": "StationCare Enterprise 2.0.0 como baseline original, commit 7a1a5d4, tag baseline-2.0.0. Identidade futura: SentinelCore. FND-02A integrada à main no merge 146e7de (implementação 8e4d02e), com parser sem erros, 8/8 testes simulados e 9/9 testes de leitura aprovados. DOC-01 homologada no Windows, incluindo proteção histórica, registro ativo e reaplicação idempotente. Licença/autorização e disponibilidade do nome pendentes; não há nova release oficial.",
+  "proxima_acao": "Confirmar a integração da DOC-01 pelo histórico Git e iniciar DOC-02 (validação automatizada); depois DOC-03 (contexto para IA) e FND-02B (tratamento de erros internos).",
+  "resultados": [
+    "DOC-01A: 5/5 testes aprovados no Windows.",
+    "DOC-01B: patch aplicado e 14/14 testes aprovados no Windows (3,908 s).",
+    "Manifesto histórico FND-02A: integração confirmada pelo Git; nenhum documento alterado, conforme saída e git status.",
+    "Contexto Git identificado na branch feature/doc-01-automacao, base 146e7de8783a50ee899ee38505f11a8052bd8018.",
+    "Pastas Pendentes e Aplicados criadas fora do repositório em C:/Projetos/SentinelCore-Patches.",
+    "Registro ativo DOC-01: ferramenta informou quatro documentos atualizados; git status mostrou roadmap, diário, estado atual e arquivo de evidências DOC-01.",
+    "Reaplicação do mesmo manifesto: retorno Nenhuma alteracao necessaria, confirmando idempotência no ambiente local."
+  ],
+  "pendencias": [
+    "Integração da DOC-01 à main verificável pelo histórico Git; este registro documenta a homologação anterior ao commit.",
+    "Detecção de duplicidade por títulos e marcadores, não semântica; gravação por arquivo, sem transação conjunta.",
+    "DOC-02 e DOC-03 ainda não implementadas.",
+    "Manutenção e remediação reais, rollback, ambiente de domínio, licença e disponibilidade do nome pendentes."
+  ]
+}

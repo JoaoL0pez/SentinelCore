@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier><SelfContained>false</SelfContained>
+    <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SentinelCore.Core/SentinelCore.Core.csproj" />
+    <Compile Include="../SentinelCore.Desktop/MaintenancePlanLab.cs" Link="MaintenancePlanLab.cs" />
+    <Compile Include="../SentinelCore.Desktop/MaintenancePrincipal.cs" Link="MaintenancePrincipal.cs" />
+    <Compile Include="../SentinelCore.Desktop/MaintenanceAuthority.cs" Link="MaintenanceAuthority.cs" />
+    <Compile Include="../SentinelCore.Desktop/MaintenancePolicySource.cs" Link="MaintenancePolicySource.cs" />
+    <Compile Include="../SentinelCore.Desktop/MaintenanceProvisioningPlan.cs" Link="MaintenanceProvisioningPlan.cs" />
+  </ItemGroup>
+</Project>

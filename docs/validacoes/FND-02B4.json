@@ -1,0 +1,33 @@
+{
+  "modo": "ativo",
+  "branch": "feature/fnd-02b4-resultados",
+  "base_commit": "45ba42254b53387360310f53c69ecda55127fb93",
+  "id": "FND-02B4",
+  "roadmap_id": "FND-02",
+  "titulo": "Consolidação dos resultados de execução",
+  "data": "2026-11-30",
+  "estado": "Homologado no Windows no escopo de leitura e testes simulados; evidência pré-commit",
+  "estado_roadmap": "Escopo planejado FND-02A e B1 a B4 homologado em leitura e/ou simulação; integração B4 e remediação real pendentes",
+  "baseline": "StationCare Enterprise 2.0.0 como baseline original, commit 7a1a5d4, tag baseline-2.0.0. Identidade futura: SentinelCore; código ainda não renomeado. FND-02A integrada à main no merge 146e7de (implementação 8e4d02e), com 8/8 testes simulados e 9/9 testes funcionais de leitura aprovados. DOC-01 integrada à main no merge ca64bb6 (implementação 3dd3548), com proteção histórica, registro ativo e idempotência homologados no Windows. DOC-02 integrada à main no merge 87b3b51 (implementação 6e8d53f), com seis etapas técnicas e 32 testes unitários aprovados. DOC-03 integrada à main no merge 74ad92c (implementação 40eff28), com 54 testes unitários e cinco opções do menu confirmadas pelo mantenedor. FND-02B1 integrada à main no merge ca56201 (implementação b9b57dd), com 67 testes unitários e sete etapas aprovadas. FND-02B2 integrada à main no merge e93f231 (implementação 841972e), com 82 testes unitários e oito etapas aprovadas. FND-02B3 integrada à main no merge 45ba422 (implementação 3baf4c0), com 98 testes unitários, nove etapas técnicas e 12 verificações funcionais de leitura. FND-02B4 homologada em leitura antes do commit: 116 testes unitários, dez etapas técnicas e dez verificações funcionais confirmadas pelo mantenedor. Não houve remediação real nessas entregas. Os registros iniciais de inspeção e evidências abaixo descrevem o baseline histórico, não o estado de todas as validações atuais. Licença/autorização e disponibilidade do nome pendentes; não há nova release oficial.",
+  "proxima_acao": "Revisar o registro da FND-02B4, efetuar commit e merge e confirmar integração pelo Git. Em seguida iniciar FND-03 (backup e restauração), consultando AGENTS.md e os fontes atuais. FND-04 a FND-10 e DOC-04 permanecem pendentes.",
+  "resultados": [
+    "Fontes: validacao.json de 2026-11-30T16:50:38.614642+00:00 e CONTEXTO_IA.md de 2026-11-30T16:50:48.818227+00:00 fornecidos pelo mantenedor; checklist de homologação visual confirmado em 30/11/2026.",
+    "Dez etapas técnicas aprovadas, todas com código de saída 0: build (2.666 linhas), PSCheck, Windows PowerShell 5.1, parser oficial, cinco suítes PowerShell e testes Python.",
+    "FND-02A: 8/8; FND-02B1: 12/12; FND-02B2: 14/14; FND-02B3: 16/16; FND-02B4: 18/18; Python: 48/48 em 34,938 segundos. Total: 116 testes unitários.",
+    "FND-02B4: diagnóstico crítico distinto de falha técnica, coleta/análise incompleta, dados inválidos, etapas obrigatórias ausentes, otimização opcional, códigos automáticos 0 a 3, saúde atual no histórico, coerência com despachante e falha de gravação do histórico; 18 testes aprovados.",
+    "Homologação visual declarada pelo mantenedor: 10/10 (abertura, visão geral, diagnóstico de leitura, progresso, mensagem de conclusão, índice de saúde, relatório HTML, histórico atual, novo registro após segundo diagnóstico e encerramento).",
+    "Contrato do modo automático: 0 normal, 1 avisos, 2 críticos, 3 falha técnica ou execução incompleta; validado por simulação, não por manutenção real.",
+    "O manual foi renomeado para docs/GUIA_GERACAO_CONTEXTO_IA.md; a saída gerada permanece em relatorios/desenvolvimento/CONTEXTO_IA.md. O relatório Git registra a remoção do nome antigo e a inclusão do novo.",
+    "Branch feature/fnd-02b4-resultados; HEAD pré-commit 45ba42254b53387360310f53c69ecda55127fb93. Contexto reconhece FND-02B3 no merge 45ba422.",
+    "SHA-256 técnico correspondente: e484dd3ef9e23d72d80005b81f2288e3433f6ec0f11b7e10f358270fc5d1702c. SHA-256 do StationCare.ps1: 105040c88c373cab2c6520561addcb230cb2af20578c2ddb987594b33682a407.",
+    "Impressão digital das entradas antes/depois igual: 7281736cf91c05b774e3eaedbeb8a835a586220d8eaa6fef60bd03e1bb23781a. Build acrescentou StationCare.ps1 e StationCare_Automatico.bat à lista de alterações esperadas.",
+    "Bypass restrito ao processo indicado no relatório. Homologação funcional posterior ao relatório declarada pelo mantenedor, não executada pelo validador."
+  ],
+  "pendencias": [
+    "Integração da FND-02B4 à main ainda não confirmada; registro pré-commit.",
+    "Não houve manutenção automática ou remediação real nesta homologação. Códigos de saída e falhas de coleta e histórico foram testados por simulação; não comprovam eficácia administrativa real.",
+    "FND-02 encerra o escopo planejado de implementação, sem declarar homologação integral de remediação ou auditoria de segurança. Permanecem riscos de erros internos fora dos cenários cobertos.",
+    "FND-03: backup verificável, bloqueio de mutações sem backup, restauração, tipos de registro, SID e rollback; FND-04 a FND-10 permanecem pendentes, incluindo limpeza, concorrência, cancelamento, score e relatórios.",
+    "Validação em ambiente de domínio, licença/autorização, disponibilidade do nome, avisos Problems, DOC-04, integração automática do relatório ao manifesto e gravação documental transacional pendentes."
+  ]
+}

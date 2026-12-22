@@ -1,0 +1,31 @@
+{
+  "modo": "ativo",
+  "branch": "feature/doc-03-contexto",
+  "base_commit": "87b3b518ce5234ab2ee37af481618f8e2d138fea",
+  "id": "DOC-03",
+  "roadmap_id": "DOC-03",
+  "titulo": "Geração de contexto para IA e menu interativo",
+  "data": "2026-11-30",
+  "estado": "Homologado no Windows: geração de contexto, integridade técnica e menu interativo; evidência pré-commit",
+  "estado_roadmap": "Homologado no Windows (54 testes unitários e 5 verificações manuais do menu)",
+  "baseline": "StationCare Enterprise 2.0.0 como baseline original, commit 7a1a5d4, tag baseline-2.0.0. Identidade futura: SentinelCore; código ainda não renomeado. FND-02A integrada à main no merge 146e7de (implementação 8e4d02e), com 8/8 testes simulados e 9/9 testes funcionais de leitura aprovados. DOC-01 integrada à main no merge ca64bb6 (implementação 3dd3548), com proteção histórica, registro ativo e idempotência homologados no Windows. DOC-02 integrada à main no merge 87b3b51 (implementação 6e8d53f), com seis etapas técnicas e 32 testes unitários aprovados. DOC-03 homologada antes do commit: 54 testes unitários e cinco opções do menu confirmadas pelo mantenedor. Os registros iniciais de inspeção e evidências abaixo descrevem o baseline histórico, não o estado de todas as validações atuais. Licença/autorização e disponibilidade do nome pendentes; não há nova release oficial.",
+  "proxima_acao": "Revisar o registro da DOC-03, efetuar commit e merge e confirmar integração pelo Git. Em seguida iniciar FND-02B (tratamento de erros internos e códigos de saída nativos), consultando AGENTS.md e os fontes atuais. DOC-04 permanece planejada.",
+  "resultados": [
+    "Fontes: relatório validacao.json de 2026-11-30T15:43:18.465803+00:00 e CONTEXTO_IA.md gerado em 2026-11-30T15:43:22.138958+00:00, enviados pelo mantenedor; confirmação posterior do checklist manual DOC-03B.",
+    "Seis etapas técnicas aprovadas, todas com código de saída 0: build (2.520 linhas), PSCheck, Windows PowerShell 5.1, parser oficial, testes PowerShell e testes Python.",
+    "Testes PowerShell FND-02A: 8/8 aprovados; testes Python: 46/46 aprovados em 18,812 segundos. Total: 54 testes unitários.",
+    "Contexto resumido gerado; menu interativo exibido no terminal e opção 1 gerou 9.527 caracteres, conforme print do mantenedor.",
+    "Checklist manual DOC-03B: opções 1 (resumido), 2 (técnico), 3 (por tarefa), 4 (completo) e 0 (sair) confirmadas pelo mantenedor: 5/5.",
+    "Branch feature/doc-03-contexto; HEAD anterior ao commit 87b3b518ce5234ab2ee37af481618f8e2d138fea. Histórico reconheceu os merges FND-02A, DOC-01 e DOC-02.",
+    "SHA-256 técnico correspondente entre relatório e contexto: b0cf5c29fa713098233c97c769ad71d1ab9712a060a34997dcb69aa0f572dbfd. SHA-256 do StationCare.ps1 correspondente: df645bd9c4336988c3e14bd35c8b15c7e2c4698b5bff5c6d9b65f6d27621602f.",
+    "Impressões digitais das entradas antes e depois dos testes iguais; status Git antes e depois idêntico (8 entradas da DOC-03).",
+    "Bypass limitado ao processo indicado no relatório; homologação funcional do StationCare explicitamente não executada nesta entrega."
+  ],
+  "pendencias": [
+    "Integração da DOC-03 à main ainda não confirmada; este registro é anterior ao commit.",
+    "Identificação de merges depende das mensagens padronizadas; contexto não inclui todos os fontes nem comprova homologação funcional. Revisar dados privados antes de compartilhar.",
+    "Limites de contexto em caracteres, não tokens reais; modos sobrescrevem o mesmo arquivo de saída.",
+    "Integração direta do relatório de testes ao manifesto documental ainda não implementada; gravação documental por arquivo, sem transação conjunta.",
+    "FND-02B e DOC-04 pendentes; manutenção/remediação real, rollback, ambiente de domínio, licença e disponibilidade do nome pendentes. Avisos da aba Problems ainda não analisados."
+  ]
+}

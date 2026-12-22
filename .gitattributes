@@ -1,0 +1,6 @@
+# Mantém CRLF e BOM exatamente como gerados (PowerShell 5.1 e cmd.exe)
+*.ps1 -text diff
+*.bat -text diff
+*.png binary
+
+*.ico binary

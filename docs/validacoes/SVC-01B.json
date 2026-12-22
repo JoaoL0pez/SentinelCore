@@ -1,0 +1,35 @@
+{
+  "modo": "ativo",
+  "branch": "feature/svc-01a-arquitetura",
+  "base_commit": "731b23fb10f9ab5d0a0b94374573478fbb828b4d",
+  "id": "SVC-01B",
+  "roadmap_id": "SVC-01",
+  "titulo": "Checkpoint SVC-01A/B e proposta PROT-01",
+  "data": "2026-12-03",
+  "estado": "Validação técnica Windows aprovada; laboratório SVC-01B 10/10 e regressão desktop 4/4 declarada pelo mantenedor; integração pendente",
+  "estado_roadmap": "Parcial: SVC-01A desenho registrado; SVC-01B laboratório aprovado (725 testes, 30 etapas, regressão desktop 4/4); integração e revisão de produção pendentes; serviço real não instalado",
+  "baseline_acrescimo": "FND-10B integrada no merge 731b23f. Checkpoint SVC-01A/B e PROT-01 em 03/12/2026: 725 testes (325 PowerShell, 197 Python, 203 C#), 30 etapas técnicas aprovadas, compilação sem erros ou avisos, 10/10 casos novos do loop laboratorial e regressão desktop 4/4 confirmada pelo mantenedor. Motor e pacote desktop habituais iguais ao relatório SVC-01A; sem instalação, rede ou remediação. PROT-01 permanece proposta documental, sem aceite específico de desenho ou teste de eficácia. Integração pendente.",
+  "proxima_acao": "Conferir vínculo ao relatório integral, integrar checkpoint e gerar contexto pós-merge. Avançar em SVC-02 por blocos revisáveis: contratos de leitura de máquina e extração de regras puras, sem SCM ou coleta privilegiada, preservando paridade de diagnóstico. Avaliar PROT-02 em paralelo apenas após revisão de desenho; nenhuma rede, licença, instalação ou remediação real sem gates aplicáveis. Manter documentos atualizados a cada incremento.",
+  "resultados": [
+    "Relatório integral UTC 2026-12-03T20:45:58.586195+00:00, 725 testes (325 PowerShell, 197 Python, 203 C#), 30/30 etapas, 24 arquivos esperados, Git antes/depois igual; bypass restrito ao processo.",
+    "SHA-256 técnico b9672ee895d28c85bac156cacd8fdf5b5cbf39cabed3d37dc5ff6a47f9b86e29; entradas estáveis 226ff3c28ca92b81050e833fef890cf8f4d7c26f497fdebd1979ca64249b767f.",
+    "SHA-256 motor 56f444df92745d5395f824c772deed4467917f3ad5c72311a7b21d7e775986c0; desktop c20bb5c553ae30ac6395fcf84c2fd8893f9ca1eb2117667e46c1042bfdfc02f5; bundle 0966e363da0de58c678eb8639f9e484113f85aa33d624efa56164e10d35ca5ab; os três coincidem com a validação individual SVC-01A.",
+    "Reprodutibilidade desktop aprovada no SDK 10.0.404; SHA-256 comum dos builds temporários a3ecbeb3c248ea7750c8da358d7c069a1e7beeb20ed62375a75802e93c94e547; não implica igualdade entre execuções.",
+    "197 testes Python em 105,709 s; 10/10 novos casos C# SVC-01B: limites, cancelamento prévio, zero/UTC, métricas inválidas, amostra vazia, recuperação, backoff, parada durante espera/coleta, prazo e exclusão de sobreposição.",
+    "SVC-01A e PROT-01 referenciam este manifesto em suas evidências individuais. A suíte compartilhada é contada uma única vez; não há aceite documental específico declarado no checklist.",
+    "Homologação 01/04: Aplicativo inicia sem solicitar UAC.",
+    "Homologação 02/04: Dashboard e diagnósticos funcionam normalmente.",
+    "Homologação 03/04: Operações administrativas reais permanecem indisponíveis.",
+    "Homologação 04/04: Fechamento e reabertura funcionam normalmente."
+  ],
+  "pendencias": [
+    "Conferência do vínculo integral no Windows e integração pendentes; impressão digital da cópia reconstruída local não coincide com Windows.",
+    "SVC-01A/PROT-01: revisão específica de arquitetura antes da implementação de produção; identidade, ACL, IPC, persistência, SCM, coleta sem sessão, desempenho e recuperação ainda não homologados.",
+    "Prazo cooperativo não garante interrupção de coletor bloqueado; sem monitoramento real ou acesso a perfis.",
+    "PROT-01 é proposta; motores, fontes, licenças, atualização assinada, inspeção, eficácia, coexistência e resposta permanecem pendentes. Nenhuma rede ou quarentena habilitada.",
+    "VM, CI, FND-03E, marca, direitos autorais, assinatura e publicação permanecem pendentes."
+  ],
+  "validacao_sha256": "40612a677daf38e17e42e9ec1643cefd4dc7c7b77afc5198a8692a6befc8fbf8",
+  "changelog_pendente": "- SVC-01B: loop de monitoramento em laboratório C# sem integração com desktop/SCM, coleta fictícia, estados explícitos, prazo cooperativo, backoff limitado, cancelamento e exclusividade. Dez novos testes nativos aprovados no Windows; validador exige ledger atualizado. Revisão de escopo PROT (planejamento), produto de propósito geral e autonomia por checkpoints. Sem proteção real, rede ou instalação.",
+  "changelog_final": "- SVC-01B: loop de monitoramento em laboratório C# sem integração com desktop/SCM, coleta fictícia, estados explícitos, prazo cooperativo, backoff limitado, cancelamento e exclusividade. Dez novos testes nativos aprovados no Windows; validador exige ledger atualizado. Revisão de escopo PROT (planejamento), produto de propósito geral e autonomia por checkpoints. Sem proteção real, rede ou instalação. Checkpoint Windows com 725 testes e 30 etapas, regressão desktop 4/4 confirmada; integração pendente."
+}

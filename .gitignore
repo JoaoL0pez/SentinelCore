@@ -1,0 +1,11 @@
+# Gerados em tempo de execução
+relatorios/
+backup/
+logs/
+historico/
+config.json
+__pycache__/
+
+# Saidas locais do prototipo desktop
+/desktop/**/bin/
+/desktop/**/obj/

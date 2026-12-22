@@ -1,0 +1,1454 @@
+import sys
+import subprocess
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import validar_projeto as v
+
+
+class ValidationTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        for file in ("StationCare.ps1", "StationCare.bat", "StationCare_Automatico.bat", "tests/FND-02A.ps1", "tests/FND-02B1.ps1", "tests/FND-02B2.ps1", "tests/FND-02B3.ps1", "tests/FND-02B4.ps1", "tests/FND-03A.ps1", "tests/FND-03B.ps1", "tests/FND-03C.ps1", "tests/FND-03D.ps1", "tests/FND-04A.ps1", "tests/DESK-03A.ps1", "tests/FND-05A.ps1", "tests/FND-05B.ps1", "tests/FND-05C.ps1", "tests/FND-06A.ps1", "tests/FND-06B.ps1", "tests/FND-06C.ps1", "tests/FND-07B.ps1", "tests/FND-08A.ps1", "tests/FND-08B.ps1", "tests/FND-08C.ps1"):
+            p = self.root / file
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("fixture")
+        self.calls = []
+        self.timeouts = []
+        self.overrides = {}
+
+    def fake_run(self, root, command, *, timeout=v.TIMEOUT):
+        self.calls.append(command)
+        self.timeouts.append(timeout)
+        if command[0] == "git":
+            return 0, {"branch": "feature/doc-02", "rev-parse": "a" * 40, "status": ""}[command[1]], ""
+        if command[1:] == ["tools/build.py", "--check"]:
+            key, default = "build_check", (0, "BUILD_CHECK_OK\n", "")
+        elif command[1] == "tools/build.py":
+            key, default = "build", (0, "2520 linhas\n", "")
+        elif command[1] == "tools/pscheck.py":
+            key, default = "pscheck", (0, "OK: delimitadores balanceados\n", "")
+        elif command[1] == "-m":
+            key, default = "python", (0, "", "Ran 14 tests in 1s\n\nOK\n")
+        elif "-File" in command:
+            key, default = "ps_test", (0, v.PS_TESTS[command[-1]] + "\n", "")
+            if command[-1] == "tests/FND-03D.ps1":
+                key, default = "fnd03d", (0, self.fnd03d_output(), "")
+            elif command[-1] == "tests/FND-04A.ps1":
+                key, default = "fnd04a", (0, self.fnd04a_output(), "")
+            elif command[-1] == "tests/DESK-03A.ps1":
+                key, default = "desk03a", (0, "\n".join([f"PASS: {i:02d}/8 assertion {i}" for i in range(1,9)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
+            elif command[-1] == "tests/FND-05A.ps1":
+                key, default = "fnd05a", (0, "\n".join([f"PASS: {i:02d}/12 assertion {i}" for i in range(1,13)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
+            elif command[-1] == "tests/FND-05B.ps1":
+                key, default = "fnd05b", (0, "\n".join([f"PASS: {i:02d}/10 assertion {i}" for i in range(1,11)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
+            elif command[-1] == "tests/FND-05C.ps1":
+                key, default = "fnd05c", (0, "\n".join([f"PASS: {i:02d}/12 assertion {i}" for i in range(1,13)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
+            elif command[-1] == "tests/FND-06A.ps1":
+                key, default = "fnd06a", (0, "\n".join([f"PASS: {i:02d}/14 assertion {i}" for i in range(1,15)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
+            elif command[-1] == "tests/FND-06B.ps1":
+                key, default = "fnd06b", (0, "\n".join([f"PASS: {i:02d}/16 assertion {i}" for i in range(1,17)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
+            elif command[-1] == "tests/FND-06C.ps1":
+                key, default = "fnd06c", (0, "\n".join([f"PASS: {i:02d}/20 assertion {i}" for i in range(1,21)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
+            elif command[-1] == "tests/FND-07B.ps1":
+                key, default = "fnd07b", (0, "\n".join([f"PASS: {i:02d}/14 assertion {i}" for i in range(1,15)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
+            elif command[-1] == "tests/FND-08A.ps1":
+                key, default = "fnd08a", (0, "\n".join([f"PASS: {i:02d}/12 assertion {i}" for i in range(1,13)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
+            elif command[-1] == "tests/FND-08B.ps1":
+                key, default = "fnd08b", (0, "\n".join([f"PASS: {i:02d}/12 assertion {i}" for i in range(1,13)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
+            elif command[-1] == "tests/FND-08C.ps1":
+                key, default = "fnd08c", (0, "\n".join([f"PASS: {i:02d}/12 assertion {i}" for i in range(1,13)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
+        elif "PS51_OK" in command[-1]:
+            key, default = "version", (0, "PS51_OK\n", "")
+        else:
+            key, default = "parser", (0, "PARSER_OK\n", "")
+        return self.overrides.get(key, default)
+
+    def execute(self, shell="powershell.exe", bypass=False):
+        with patch.object(v, "run", self.fake_run):
+            return v.validate(self.root, shell, bypass)
+
+    def test_only_full_report_written_and_counts_preserved(self):
+        r = self.execute()
+        target = self.root.resolve() / "validacao.json"
+        v.write_report(target, r)
+        self.assertEqual(json.loads(target.read_bytes()), r)
+        self.assertFalse(target.with_name("validacao_resumo.json").exists())
+        counts = v.report_counts(r)
+        self.assertEqual(counts["testes_em_etapas_aprovadas"], {"PowerShell": 325, "Python": 14, "C#": 0})
+        self.assertEqual(counts["testes_total_aprovados"], 339)
+
+    def test_full_report_preserves_failed_and_blocked_details(self):
+        self.overrides["parser"] = (1, "fixture output", "fixture error")
+        r = self.execute()
+        target = self.root.resolve() / "validacao.json"
+        v.write_report(target, r)
+        steps = {s["id"]: s for s in json.loads(target.read_bytes())["etapas"]}
+        self.assertEqual(steps["parser"]["stderr"], "fixture error")
+        self.assertEqual(steps["parser"]["stdout"], "fixture output")
+        self.assertIn("motivo", steps["tests/FND-06C.ps1"])
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["PowerShell"], 0)
+
+    def test_counts_do_not_invent_count_for_ambiguous_output(self):
+        r = self.execute()
+        step = next(s for s in r["etapas"] if s["id"] == "python_tests")
+        step["stderr"] += "Ran 99 tests in 1s\n"
+        self.assertIsNone(v.report_counts(r)["testes_total_aprovados"])
+
+    def test_historical_summary_is_not_deleted_or_overwritten(self):
+        target = self.root.resolve() / "validacao.json"
+        old = target.with_name("validacao_resumo.json")
+        old.write_bytes(b"historical fixture")
+        v.write_report(target, self.execute())
+        self.assertEqual(old.read_bytes(), b"historical fixture")
+
+    def test_success(self):
+        r = self.execute()
+        self.assertEqual(r["status"], "aprovado")
+        self.assertEqual(r["homologacao_funcional"], "nao executada")
+        self.assertEqual(len(r["sha256_stationcare"]), 64)
+
+    def test_pscheck_false_zero(self):
+        self.overrides["pscheck"] = (0, "linha 1: erro", "")
+        self.assertEqual(self.execute()["status"], "falhou")
+
+    def test_stale_artifact_blocks_regeneration_and_powershell(self):
+        self.overrides["build_check"] = (1, "", "fixture mismatch")
+        result = self.execute()
+        self.assertEqual(result["status"], "falhou")
+        self.assertEqual(result["etapas"][0]["id"], "build_reproducibility")
+        self.assertEqual(result["etapas"][1]["status"], "bloqueado")
+        self.assertFalse(any(c[1:] == ["tools/build.py"] for c in self.calls))
+        self.assertFalse(any(c[0] == "powershell.exe" for c in self.calls))
+
+    def test_build_check_requires_exact_marker_and_no_stderr(self):
+        for out, err in (("", ""), ("BUILD_CHECK_OK", "warning"),
+                         ("BUILD_CHECK_OK\nextra", "")):
+            with self.subTest(out=out, err=err):
+                self.overrides["build_check"] = (0, out, err)
+                self.assertEqual(self.execute()["status"], "falhou")
+
+    def test_build_must_preserve_checked_bytes(self):
+        original = self.fake_run
+        def mutate(root, command, *, timeout=v.TIMEOUT):
+            result = original(root, command, timeout=timeout)
+            if command[1:] == ["tools/build.py"]:
+                (root / "StationCare.bat").write_bytes(b"different")
+            return result
+        with patch.object(v, "run", mutate):
+            result = v.validate(self.root, "powershell.exe")
+        self.assertEqual(result["status"], "falhou")
+        self.assertEqual(result["etapas"][1]["status"], "falhou")
+        self.assertFalse(any(c[0] == "powershell.exe" for c in self.calls))
+
+    def test_build_failure_blocks_parser_and_ps_test(self):
+        self.overrides["build"] = (1, "", "failed")
+        r = self.execute()
+        self.assertEqual(r["status"], "falhou")
+        self.assertFalse(any(c[0] == "powershell.exe" for c in self.calls))
+        self.assertIsNone(r["sha256_stationcare"])
+
+    def test_no_powershell(self):
+        self.assertEqual(self.execute(None)["status"], "bloqueado")
+
+    def test_wrong_version(self):
+        self.overrides["version"] = (1, "", "")
+        self.assertEqual(self.execute()["status"], "falhou")
+        self.assertFalse(any("-File" in c for c in self.calls))
+
+    def test_parser_failure_blocks_ps_test(self):
+        self.overrides["parser"] = (1, "syntax error", "")
+        self.assertEqual(self.execute()["status"], "falhou")
+        self.assertFalse(any("-File" in c for c in self.calls))
+
+    def test_no_test_marker(self):
+        self.overrides["ps_test"] = (0, "", "")
+        self.assertEqual(self.execute()["status"], "falhou")
+
+    def fnd03d_output(self):
+        return "\n".join([f"PASS: {i:02d}/22 assertion {i}" for i in range(1, 23)]
+                         + [v.PS_TESTS["tests/FND-03D.ps1"]]) + "\n"
+
+    def test_fnd03d_missing_records_rejected(self):
+        lines = self.fnd03d_output().splitlines()
+        self.overrides["fnd03d"] = (0, "\n".join(lines[:12] + lines[-1:]), "")
+        r = self.execute()
+        self.assertEqual(r["status"], "falhou")
+        self.assertEqual(next(s for s in r["etapas"] if s["id"] == "tests/FND-03D.ps1")["status"], "falhou")
+
+    def test_fnd03d_duplicate_names_rejected(self):
+        output = self.fnd03d_output().replace("22/22 assertion 22", "22/22 assertion 21")
+        self.assertFalse(v.fnd03d_tests_ok(output, ""))
+
+    def test_fnd03d_wrong_number_rejected(self):
+        output = self.fnd03d_output().replace("22/22 assertion 22", "21/22 assertion 22")
+        self.assertFalse(v.fnd03d_tests_ok(output, ""))
+
+    def test_fnd03d_stderr_rejected(self):
+        self.assertFalse(v.fnd03d_tests_ok(self.fnd03d_output(), "unexpected error"))
+
+    def fnd04a_output(self):
+        return "\n".join([f"PASS: {i:02d}/25 assertion {i}" for i in range(1, 26)]
+                         + [v.PS_TESTS["tests/FND-04A.ps1"]]) + "\n"
+
+    def test_fnd04a_incomplete_ledger_rejected(self):
+        self.overrides["fnd04a"] = (0, v.PS_TESTS["tests/FND-04A.ps1"], "")
+        self.assertEqual(self.execute()["status"], "falhou")
+
+    def test_fnd05a_incomplete_ledger_rejected(self):
+        self.overrides["fnd05a"] = (0, v.PS_TESTS["tests/FND-05A.ps1"], "")
+        self.assertEqual(self.execute()["status"], "falhou")
+
+    def test_fnd05b_incomplete_ledger_rejected(self):
+        self.overrides["fnd05b"] = (0, v.PS_TESTS["tests/FND-05B.ps1"], "")
+        self.assertEqual(self.execute()["status"], "falhou")
+
+    def test_fnd05c_incomplete_ledger_rejected(self):
+        self.overrides["fnd05c"] = (0, v.PS_TESTS["tests/FND-05C.ps1"], "")
+        self.assertEqual(self.execute()["status"], "falhou")
+
+    def test_fnd06a_incomplete_ledger_rejected(self):
+        self.overrides["fnd06a"] = (0, v.PS_TESTS["tests/FND-06A.ps1"], "")
+        self.assertEqual(self.execute()["status"], "falhou")
+
+    def test_fnd06b_incomplete_ledger_rejected(self):
+        self.overrides["fnd06b"] = (0, v.PS_TESTS["tests/FND-06B.ps1"], "")
+        self.assertEqual(self.execute()["status"], "falhou")
+
+    def test_fnd06c_incomplete_ledger_rejected(self):
+        self.overrides["fnd06c"] = (0, v.PS_TESTS["tests/FND-06C.ps1"], "")
+        self.assertEqual(self.execute()["status"], "falhou")
+
+    def test_fnd07b_incomplete_ledger_rejected(self):
+        self.overrides["fnd07b"] = (0, v.PS_TESTS["tests/FND-07B.ps1"], "")
+        self.assertEqual(self.execute()["status"], "falhou")
+
+    def test_fnd08a_incomplete_ledger_rejected(self):
+        self.overrides["fnd08a"] = (0, v.PS_TESTS["tests/FND-08A.ps1"], "")
+        self.assertEqual(self.execute()["status"], "falhou")
+
+    def test_fnd08b_incomplete_ledger_rejected(self):
+        self.overrides["fnd08b"] = (0, v.PS_TESTS["tests/FND-08B.ps1"], "")
+        self.assertEqual(self.execute()["status"], "falhou")
+
+    def test_fnd08c_incomplete_ledger_rejected(self):
+        self.overrides["fnd08c"] = (0, v.PS_TESTS["tests/FND-08C.ps1"], "")
+        self.assertEqual(self.execute()["status"], "falhou")
+
+    def test_execution_id_wiring(self):
+        root = Path(__file__).resolve().parents[1]
+        server = (root / "src/07_servidor.ps1").read_text(encoding="utf-8-sig")
+        task = (root / "src/06_tarefas.ps1").read_text(encoding="utf-8-sig")
+        self.assertIn("$E.ExecucaoId = [guid]::NewGuid().ToString('D')", server)
+        self.assertIn("execucao_id = $E.ExecucaoId", server)
+        self.assertIn("Add-Historico $E $status", task)
+        self.assertIn("execucao_id = $E.ExecucaoId", task)
+
+    def test_penalty_group_producers(self):
+        root = Path(__file__).resolve().parents[1]
+        diag = (root / "src/02_diagnostico.ps1").read_text(encoding="utf-8-sig")
+        analysis = (root / "src/03_analise.ps1").read_text(encoding="utf-8-sig")
+        for key in ("CPU-001", "RAM-001", "UPTIME-001", "REBOOT-001", "PNP-001", "STARTUP-001", "DISK-SYSTEM-FREE-001"):
+            self.assertIn("'" + key + "'", diag)
+            self.assertIn("-regraScore '" + key + "'", analysis)
+        self.assertIn("Get-SCPenalidadesDiag $Global:SC.Relatorio $Global:SC.Achados", diag)
+
+    def test_terminal_publication_contract(self):
+        root = Path(__file__).resolve().parents[1]
+        task = (root / "src/06_tarefas.ps1").read_text(encoding="utf-8-sig")
+        server = (root / "src/07_servidor.ps1").read_text(encoding="utf-8-sig")
+        ui = (root / "src/ui.html").read_text(encoding="utf-8-sig")
+        worker = task.split("function Executar-Tarefa", 1)[1]
+        self.assertNotIn("Add-Historico", worker)
+        self.assertNotIn("Pct = 100", worker)
+        finalizer = server.split("function Finalizar-Job", 1)[1].split("function Iniciar-Tarefa", 1)[0]
+        self.assertLess(finalizer.index("EndInvoke"), finalizer.index("Complete-SCTaskState"))
+        self.assertIn("statusExecucao = $(if (-not $E.Rodando)", server)
+        self.assertIn("cancelamentoSolicitado", server)
+        self.assertIn("e.statusExecucao === 'cancelado'", ui)
+        self.assertIn("Math.min(99, Number.isFinite(e.pct)", ui)
+        self.assertNotIn("e.rodando ? Math.max(3, e.pct) : 100", ui)
+
+    def test_risk_ack_catalog_and_gate(self):
+        import re
+        root = Path(__file__).resolve().parents[1]
+        server = (root / "src/07_servidor.ps1").read_text(encoding="utf-8-sig")
+        ui = (root / "src/ui.html").read_text(encoding="utf-8-sig")
+        policy = server.split("function Get-SCTaskRiskDecision", 1)[1].split("function Finalizar-Job", 1)[0]
+        tasks = re.findall(r"'([a-z-]+)'", policy.split("# Rede is always guarded:", 1)[1].split("if (Test-SCRiskConfirmation", 1)[0])
+        self.assertCountEqual(tasks, ["corrigir", "otimizar", "inicializacao-alterar", "rede", "reparo", "atualizacoes-buscar", "atualizacoes-instalar", "desfazer"])
+        catalog = ui.split("const RISCO_LEGADO = Object.freeze({", 1)[1].split("});", 1)[0]
+        self.assertCountEqual(re.findall(r"(?m)^  '?([a-z-]+)'?:", catalog), tasks + ["cancelar-reinicio"])
+        route = server.split("'^/api/executar$'", 1)[1].split("'^/api/cancelar$'", 1)[0]
+        self.assertLess(route.index("Get-SCTaskRiskDecision $corpo"), route.index("Iniciar-Tarefa"))
+        self.assertIn("if (!pedido.confirmacaoRisco) return false;", ui)
+        self.assertIn("return {operacao, aceito:true};", ui)
+        self.assertIn("if (!await confirmar('Confirmar risco da operação'", ui)
+        self.assertNotIn("Reinício cancelado.", ui)
+
+    def test_legacy_cancel_contract(self):
+        root = Path(__file__).resolve().parents[1]
+        server = (root / "src/07_servidor.ps1").read_text(encoding="utf-8-sig")
+        ui = (root / "src/ui.html").read_text(encoding="utf-8-sig")
+        self.assertNotIn("BeginStop", server)
+        self.assertIn("Get-SCCancelDecision $Global:Estado $Script:Job $corpo", server)
+        self.assertIn("{id, forcar:false}", ui)
+        self.assertIn("e.cancelavel === true", ui)
+        self.assertNotIn("Forçar parada", ui)
+
+    def test_cleanup_lab_not_dispatched(self):
+        root = Path(__file__).resolve().parents[1]
+        model = (root / "src/04_limpeza_otimizacao.ps1").read_text(encoding="utf-8-sig").split("function Invoke-SCLimpezaLaboratorio", 1)[1].split("# 4. OTIMIZA", 1)[0]
+        for forbidden in ("Get-Service", "Stop-Service", "Start-Service", "Set-Service", "Remove-Item", "Invoke-Expression", "Start-Process"):
+            self.assertNotIn(forbidden, model)
+        for name in ("06_tarefas.ps1", "07_servidor.ps1", "ui.html"):
+            self.assertNotIn("Invoke-SCLimpezaLaboratorio", (root / "src" / name).read_text(encoding="utf-8-sig"))
+        self.assertIn("Limpeza real bloqueada", (root / "src/04_limpeza_otimizacao.ps1").read_text(encoding="utf-8-sig"))
+
+    def test_legacy_instance_scope_order(self):
+        root = Path(__file__).resolve().parents[1]
+        generated = (root / "StationCare.ps1").read_text(encoding="utf-8-sig")
+        acquire = generated.index("$scOwnedLease = New-SCInstanceLease 'Global\\SentinelCore.Legacy.Server.v1'")
+        self.assertLess(generated.index("if ($Automatico)"), acquire)
+        self.assertLess(acquire, generated.index("$Global:SCConfigFile ="))
+        self.assertLess(acquire, generated.index("$Script:Motor = [runspacefactory]::CreateRunspace()"))
+        self.assertIn("Test-SCParentLease $SCMutexPai $SCMutexPaiPid", generated[:acquire])
+        self.assertIn("SetVariable('SCMutexPai', $scOwnedLease)", generated[acquire:])
+        final = generated.rsplit("} finally {", 1)[-1]
+        self.assertIn("if (Close-SCServerResources $listener $Script:Job $Script:Motor) { Close-SCInstanceLease $scOwnedLease }", final)
+        self.assertIn("throw 'Encerramento do motor nao confirmado.'", final)
+        self.assertTrue(final.rstrip().endswith("exit 0"))
+
+    def test_python_suite_and_desktop_repro_get_extended_timeout(self):
+        self.desktop_project()
+        with patch.object(v.shutil, "which", return_value="dotnet"):
+            self.execute()
+        python_calls = 0
+        for command, timeout in zip(self.calls, self.timeouts):
+            if command[1:3] == ["-m", "unittest"]:
+                self.assertEqual(timeout, 300)
+                python_calls += 1
+            elif command[1:] == ["tools/check_desktop_build.py"]:
+                self.assertEqual(timeout, 300)
+            else:
+                self.assertEqual(timeout, 120)
+        self.assertEqual(python_calls, 1)
+        self.assertTrue(any(c[1:] == ["tools/build_desktop.py"] for c in self.calls))
+
+    def test_timeout_is_failure_and_reports_effective_limit(self):
+        for limit in (120, 300):
+            with self.subTest(limit=limit), patch.object(v.subprocess, "run",
+                    side_effect=subprocess.TimeoutExpired(["fixture"], limit)) as mocked:
+                step = v.record(self.root, "fixture", ["fixture"], timeout=limit)
+                self.assertEqual(mocked.call_args.kwargs["timeout"], limit)
+                self.assertEqual(step["status"], "falhou")
+                self.assertIsNone(step["codigo_saida"])
+                self.assertEqual(step["stderr"], f"Timeout ({limit} s)")
+
+    def test_zero_python_tests(self):
+        self.overrides["python"] = (0, "", "Ran 0 tests in 0s\nOK\n")
+        self.assertEqual(self.execute()["status"], "falhou")
+
+    def test_bypass_only_test_process(self):
+        self.execute(bypass=True)
+        self.assertEqual(sum("Bypass" in c for c in self.calls), len(v.PS_TESTS))
+        self.assertTrue(any("Bypass" in c and "-File" in c for c in self.calls))
+
+    def test_input_mutation_blocks_approval(self):
+        original = self.fake_run
+        def mutate(root, command, *, timeout=v.TIMEOUT):
+            result = original(root, command, timeout=timeout)
+            if command[1] == "-m":
+                (root / "tests/FND-02A.ps1").write_text("changed")
+            return result
+        with patch.object(v, "run", mutate):
+            r = v.validate(self.root, "powershell.exe")
+        self.assertEqual(r["status"], "bloqueado")
+        self.assertIn("technical_context", [x["id"] for x in r["etapas"]])
+
+    def test_generated_mutation_blocks_approval(self):
+        original = self.fake_run
+        def mutate(root, command, *, timeout=v.TIMEOUT):
+            result = original(root, command, timeout=timeout)
+            if command[1] == "-m":
+                (root / "StationCare.ps1").write_text("changed")
+            return result
+        with patch.object(v, "run", mutate):
+            r = v.validate(self.root, "powershell.exe")
+        self.assertEqual(r["status"], "bloqueado")
+        self.assertIn("artifact_context", [x["id"] for x in r["etapas"]])
+
+    def desktop_project(self):
+        p = self.root / "desktop/SentinelCore.Desktop/SentinelCore.Desktop.csproj"
+        p.parent.mkdir(parents=True)
+        p.write_text("fixture")
+        t = self.root / "desktop/SentinelCore.ReadTests/SentinelCore.ReadTests.csproj"
+        t.parent.mkdir(parents=True)
+        t.write_text("fixture")
+
+    def test_desktop_sdk_missing_blocks_approval(self):
+        self.desktop_project()
+        with patch.object(v.shutil, "which", return_value=None):
+            result = self.execute()
+        self.assertEqual(result["status"], "bloqueado")
+        self.assertIsNone(result["sha256_desktop"])
+
+    def test_desktop_false_marker_without_exe_fails(self):
+        self.desktop_project()
+        original = self.fake_run
+        def fake(root, command, *, timeout=v.TIMEOUT):
+            if command[1] == "tools/build_desktop.py":
+                return 0, "DESKTOP_BUILD_OK\n", ""
+            return original(root, command, timeout=timeout)
+        with patch.object(v.shutil, "which", return_value="dotnet"), patch.object(v, "run", fake):
+            result = v.validate(self.root, "powershell.exe")
+        self.assertEqual(result["status"], "falhou")
+        self.assertIsNone(result["sha256_desktop"])
+
+    def test_desktop_build_reports_artifact_hash(self):
+        self.check_desktop_validation()
+
+    def test_desktop_repro_failure_fails_validation(self):
+        self.check_desktop_validation(repro=(0, "DESKTOP_REPRO_OK\n", ""))
+
+    def test_desktop_bundle_mutation_blocks_approval(self):
+        self.check_desktop_validation(mutate=True)
+
+    def test_desktop_repro_ledger_rejects_incomplete_or_wrong_evidence(self):
+        good = "DESKTOP_REPRO_SDK=10.0.100\nDESKTOP_REPRO_SHA256=" + "a" * 64 + "\nDESKTOP_REPRO_OK\n"
+        self.assertTrue(v.desktop_repro_ok(good, ""))
+        for bad in ("DESKTOP_REPRO_OK", good.replace("10.0.100", "9.0.100"),
+                    good.replace("a" * 64, "a" * 63), good + "extra\n"):
+            self.assertFalse(v.desktop_repro_ok(bad, ""))
+        self.assertFalse(v.desktop_repro_ok(good, "error"))
+
+    def check_desktop_validation(self, repro=None, mutate=False):
+        self.desktop_project()
+        original = self.fake_run
+        def fake(root, command, *, timeout=v.TIMEOUT):
+            if command[1] == "tools/build_desktop.py":
+                exe = root / v.DESKTOP_EXE
+                exe.parent.mkdir(parents=True)
+                exe.write_bytes(b"fixture")
+                for name in ("SentinelCore.dll", "SentinelCore.deps.json", "SentinelCore.runtimeconfig.json", "System.Management.dll"):
+                    (exe.parent / name).write_bytes(b"fixture")
+                return 0, "DESKTOP_BUILD_OK\n", ""
+            if command[1:] == ["tools/check_desktop_build.py"]:
+                self.assertEqual(timeout, 300)
+                return repro or (0, "DESKTOP_REPRO_SDK=10.0.100\nDESKTOP_REPRO_SHA256=" + "a" * 64 + "\nDESKTOP_REPRO_OK\n", "")
+            if command[:2] == ["dotnet", "run"]:
+                if mutate:
+                    (root / v.DESKTOP_EXE).write_bytes(b"changed")
+                return 0, self.native_output(), ""
+            return original(root, command, timeout=timeout)
+        with patch.object(v.shutil, "which", return_value="dotnet"), patch.object(v, "run", fake):
+            result = v.validate(self.root, "powershell.exe")
+        self.assertEqual(result["status"], "falhou" if repro else "bloqueado" if mutate else "aprovado")
+        steps = {s["id"]: s for s in result["etapas"]}
+        self.assertEqual(steps["desktop_reproducibility"]["status"], "falhou" if repro else "aprovado")
+        self.assertEqual(steps["desktop_read_tests"]["status"], "aprovado")
+        if mutate:
+            self.assertEqual(steps["desktop_artifact_context"]["status"], "bloqueado")
+        self.assertEqual(len(result["sha256_desktop"]), 64)
+        self.assertEqual(len(result["sha256_desktop_bundle"]), 64)
+
+    def test_service_build_binds_artifacts_before_native_run(self):
+        self.check_service_validation()
+
+    def test_service_build_failure_blocks_native_run(self):
+        self.check_service_validation(bad=True)
+
+    def test_service_bundle_mutation_blocks_approval(self):
+        self.check_service_validation(mutate=True)
+
+    def check_service_validation(self, bad=False, mutate=False):
+        from contexto_integridade import SERVICE_PROJECT, SERVICE_REQUIRED, SERVICE_OUTPUT, SERVICE_TEST_OUTPUT
+        self.desktop_project()
+        project = self.root / SERVICE_PROJECT
+        project.parent.mkdir(parents=True)
+        project.write_text("fixture")
+        original = self.fake_run
+        invoked = []
+        def fake(root, command, *, timeout=v.TIMEOUT):
+            if command[1] == "tools/build_desktop.py":
+                exe = root / v.DESKTOP_EXE
+                exe.parent.mkdir(parents=True)
+                for name in ("SentinelCore.exe", "SentinelCore.dll", "SentinelCore.deps.json", "SentinelCore.runtimeconfig.json", "System.Management.dll"):
+                    (exe.parent / name).write_bytes(b"fixture")
+                return 0, "DESKTOP_BUILD_OK\n", ""
+            if command[1:] == ["tools/check_desktop_build.py"]:
+                return 0, "DESKTOP_REPRO_SDK=10.0.100\nDESKTOP_REPRO_SHA256=" + "a" * 64 + "\nDESKTOP_REPRO_OK\n", ""
+            if command[1:] == ["tools/check_service_lab_build.py"]:
+                self.assertEqual(timeout, v.SERVICE_BUILD_TIMEOUT)
+                invoked.append("build")
+                for output in (SERVICE_OUTPUT, SERVICE_TEST_OUTPUT):
+                    directory = root / output
+                    directory.mkdir(parents=True)
+                    for name in SERVICE_REQUIRED:
+                        (directory / name).write_bytes(name.encode())
+                digest = v.service_bundle_hash(root)
+                if bad:
+                    (root / SERVICE_TEST_OUTPUT / "SentinelCore.Core.dll").write_bytes(b"different")
+                return 0, "SERVICE_LAB_SDK=10.0.404\nSERVICE_LAB_REPRO_SHA256=" + "a"*64 + "\nSERVICE_LAB_BUNDLE_SHA256=" + digest + "\nSERVICE_LAB_BUILD_OK\n", ""
+            if command[:2] == ["dotnet", "run"]:
+                invoked.append("run")
+                self.assertIn("--no-build", command)
+                if mutate:
+                    (root / SERVICE_TEST_OUTPUT / "SentinelCore.Core.dll").write_bytes(b"changed")
+                return 0, self.native_output(), ""
+            return original(root, command, timeout=timeout)
+        with patch.object(v.shutil, "which", return_value="dotnet"), patch.object(v, "run", fake):
+            result = v.validate(self.root, "powershell.exe")
+        steps = {s["id"]: s for s in result["etapas"]}
+        self.assertEqual(invoked, ["build"] if bad else ["build", "run"])
+        self.assertEqual(result["status"], "falhou" if bad else "bloqueado" if mutate else "aprovado")
+        self.assertEqual(steps["service_lab_build"]["status"], "falhou" if bad else "aprovado")
+        self.assertEqual(steps["desktop_read_tests"]["status"], "bloqueado" if bad else "aprovado")
+        self.assertEqual(result["sha256_service_lab_bundle"], None if bad else v.service_bundle_hash(self.root))
+        if mutate:
+            self.assertEqual(steps["service_lab_artifact_context"]["status"], "bloqueado")
+
+    def native_output(self):
+        return "\n".join([f"PASS: {i:02d}/10 assertion {i}" for i in range(1,11)] +
+                         ["DESK-03A native: 10 tests passed."] +
+                         [f"PASS: {i:02d}/10 rule {i}" for i in range(1,11)] +
+                         ["DESK-03B rules: 10 tests passed."] +
+                         [f"PASS: {i:02d}/10 environment {i}" for i in range(1,11)] +
+                         ["DESK-03C environment: 10 tests passed."] +
+                         [f"PASS: {i:02d}/10 security {i}" for i in range(1,11)] +
+                         ["DESK-03D security: 10 tests passed."] +
+                         [f"PASS: {i:02d}/10 network {i}" for i in range(1,11)] +
+                         ["DESK-03E network: 10 tests passed."] +
+                         [f"PASS: {i:02d}/10 ipc {i}" for i in range(1,11)] +
+                         ["DESK-04B IPC: 10 tests passed."] +
+                         [f"PASS: {i:02d}/10 lab {i}" for i in range(1,11)] +
+                         ["DESK-04C1 lab: 10 tests passed."] +
+                         [f"PASS: {i:02d}/10 pipe {i}" for i in range(1,11)] +
+                         ["DESK-04C2A pipe: 10 tests passed."] +
+                         [f"PASS: {i:02d}/8 peer {i}" for i in range(1,9)] +
+                         ["DESK-04C2B peers: 8 tests passed.",
+                          "PASS: 01/3 probe target constrained to disposable pipe and explicit private IPv4",
+                          "PASS: 02/3 actual distinct same-logon claimant rejected before application decoding",
+                          "PASS: 03/3 actual server differs from separate live expected process and is denied",
+                          "DESK-04C3 isolation: 3 tests passed."] +
+                         [
+                          'PASS: 01/12 deny without grant and complete evidence',
+                          'PASS: 02/12 closed catalog and valid fixture identity',
+                          'PASS: 03/12 administrator alone is not authorization',
+                          'PASS: 04/12 separate requester and authorizer simulated spooler',
+                          'PASS: 05/12 defender update is simulation only',
+                          'PASS: 06/12 duplicate grant and replay denied',
+                          'PASS: 07/12 request binding and burn on mismatch',
+                          'PASS: 08/12 revalidate authorizer and current policy',
+                          'PASS: 09/12 expiration boundary and clock rollback denied',
+                          'PASS: 10/12 revocation and cancellation fail closed',
+                          'PASS: 11/12 one concurrent consume wins',
+                          'PASS: 12/12 bounded ledger never evicts replay evidence',
+                          "DESK-04D authorization: 12 tests passed."] +
+                         [
+                          'PASS: 01/10 denial without authorization recorded',
+                          'PASS: 02/10 correlated grant and simulated result',
+                          'PASS: 03/10 replay denial retained',
+                          'PASS: 04/10 invalid identifiers and operation minimized',
+                          'PASS: 05/10 revocation and later denial recorded',
+                          'PASS: 06/10 expiry and cancellation denied in audit',
+                          'PASS: 07/10 disconnect seals outstanding grants',
+                          'PASS: 08/10 snapshot detached and sequential',
+                          'PASS: 09/10 concurrent consume one result and ordered records',
+                          'PASS: 10/10 audit capacity fails closed without eviction',
+                          "DESK-04E audit: 10 tests passed."] +
+                         [
+                          'PASS: 01/10 typed identity and known workgroup',
+                          'PASS: 02/10 multiple processors and physical modules',
+                          'PASS: 03/10 fixed volumes sorted and zero free valid',
+                          'PASS: 04/10 six fixed local projections',
+                          'PASS: 05/10 isolated permission failure',
+                          'PASS: 06/10 missing sources unknown',
+                          'PASS: 07/10 invalid values rejected independently',
+                          'PASS: 08/10 ambiguous singleton and row limits',
+                          'PASS: 09/10 duplicate volumes unknown and empty distinct',
+                          'PASS: 10/10 cancellation before collection',
+                          "DESK-05B1 hardware: 10 tests passed."] +
+                         [
+                          'PASS: 01/10 typed metadata and date',
+                          'PASS: 02/10 fixed machine and current user scopes',
+                          'PASS: 03/10 32 bit view and known empty',
+                          'PASS: 04/10 hidden and malformed metadata',
+                          'PASS: 05/10 isolated source denial',
+                          'PASS: 06/10 partial source preserves valid entries',
+                          'PASS: 07/10 bounded entries and explicit truncation',
+                          'PASS: 08/10 sorted entries preserve distinct records',
+                          'PASS: 09/10 unavailable distinct from empty and JSON',
+                          'PASS: 10/10 cancel before registry reads',
+                          "DESK-05B2 software: 10 tests passed."] +
+                         [
+                          'PASS: 01/10 typed event metadata',
+                          'PASS: 02/10 fixed channels and UTC query window',
+                          'PASS: 03/10 hints bound to channel provider and id',
+                          'PASS: 04/10 invalid metadata and window rejected',
+                          'PASS: 05/10 isolated event source denial',
+                          'PASS: 06/10 partial scan preserves valid events',
+                          'PASS: 07/10 bounded events and explicit truncation',
+                          'PASS: 08/10 newest first and distinct channels',
+                          'PASS: 09/10 empty distinct from unavailable and JSON',
+                          'PASS: 10/10 cancel before event reads',
+                          "DESK-05C1 events: 10 tests passed.",
+                          'PASS: 01/10 typed startup metadata',
+                          'PASS: 02/10 fixed local registry sources',
+                          'PASS: 03/10 32 bit system scope',
+                          'PASS: 04/10 conservative approval metadata',
+                          'PASS: 05/10 isolated source denial',
+                          'PASS: 06/10 partial scan rejects invalid and duplicate names',
+                          'PASS: 07/10 bounded entries and explicit truncation',
+                          'PASS: 08/10 sorted distinct source records',
+                          'PASS: 09/10 empty distinct from unavailable and JSON',
+                          'PASS: 10/10 cancel before startup reads',
+                          "DESK-05C2 startup: 10 tests passed.",
+                          'PASS: 01/10 typed adapter configuration',
+                          'PASS: 02/10 unknown distinct from empty and false',
+                          'PASS: 03/10 invalid fields rejected independently',
+                          'PASS: 04/10 bounded adapters and addresses',
+                          'PASS: 05/10 empty distinct from unavailable and JSON',
+                          'PASS: 06/10 single configured IPv4 gateway only',
+                          'PASS: 07/10 ambiguous or incomplete gateway denied',
+                          'PASS: 08/10 explicit bounded DNS hostname',
+                          'PASS: 09/10 bounded probes and separate execution errors',
+                          'PASS: 10/10 cancel before local reads or probes',
+                          "DESK-05C3 network details: 10 tests passed.",
+                          'PASS: 01/10 versioned report and fixed rule catalog',
+                          'PASS: 02/10 known zero and missing rules remain distinct',
+                          'PASS: 03/10 unavailable collections never zero or healthy',
+                          'PASS: 04/10 aggregate inventory and partial coverage',
+                          'PASS: 05/10 known empty distinct from denied source',
+                          'PASS: 06/10 duplicate rule evidence rejected',
+                          'PASS: 07/10 private raw metadata never exported',
+                          'PASS: 08/10 JSON roundtrip and inert encoded HTML',
+                          'PASS: 09/10 explicit export creates only requested files',
+                          'PASS: 10/10 existing files preserved and wrong extension denied',
+                          "DESK-05D reports: 10 tests passed.",
+                          'PASS: 01/10 no automatic simulation',
+                          'PASS: 02/10 fictional approval and correlated audit',
+                          'PASS: 03/10 second catalog operation and detached snapshot',
+                          'PASS: 04/10 missing fictional approval denied',
+                          'PASS: 05/10 fictional policy denial',
+                          'PASS: 06/10 fictional expiry denies consumption',
+                          'PASS: 07/10 fictional revocation denies consumption',
+                          'PASS: 08/10 replay denied after simulated first use',
+                          'PASS: 09/10 invalid catalog and scenario rejected',
+                          'PASS: 10/10 bounded audit and close seal the instance',
+                          "DESK-05E operations simulation: 10 tests passed.",
+                          'PASS: 01/10 fixed local provider and sample',
+                          'PASS: 02/10 typed flags preserve false',
+                          'PASS: 03/10 local versions and zero age',
+                          'PASS: 04/10 explicit offset and invalid dates',
+                          'PASS: 05/10 passive mode not inferred as failure',
+                          'PASS: 06/10 distinct supported modes',
+                          'PASS: 07/10 invalid and missing fields independently unknown',
+                          'PASS: 08/10 missing ambiguous and denied source unknown',
+                          'PASS: 09/10 minimized typed JSON',
+                          'PASS: 10/10 cancellation before provider read',
+                          "FND-07A Defender: 10 tests passed.",
+                          'PASS: 01/10 bounded configuration',
+                          'PASS: 02/10 pre cancelled does not collect',
+                          'PASS: 03/10 complete sample preserves zero and UTC',
+                          'PASS: 04/10 invalid metrics remain unknown',
+                          'PASS: 05/10 empty sample is unavailable',
+                          'PASS: 06/10 failure clears reading and recovers',
+                          'PASS: 07/10 backoff capped and reset after success',
+                          'PASS: 08/10 stop interrupts waiting',
+                          'PASS: 09/10 stop cancels active sample without data',
+                          'PASS: 10/10 deadline discards late data and forbids overlap',
+                          "SVC-01B monitoring lab: 10 tests passed.",
+                          'PASS: 01/08 fixed machine rule ids',
+                          'PASS: 02/08 known zero and complete coverage',
+                          'PASS: 03/08 all CPU and RAM percentage boundaries',
+                          'PASS: 04/08 all disk percentage boundaries',
+                          'PASS: 05/08 invalid and missing metrics unknown',
+                          'PASS: 06/08 partial preserves adverse severity',
+                          'PASS: 07/08 desktop projection parity over metric combinations',
+                          'PASS: 08/08 minimized typed assessment roundtrip',
+                          "SVC-02A machine metric rules: 8 tests passed.",
+                          'PASS: 01/08 fixed sources required',
+                          'PASS: 02/08 ordered source reads preserve zero',
+                          'PASS: 03/08 source failure and invalid value isolated',
+                          'PASS: 04/08 all unknown and foreign cancellation isolated',
+                          'PASS: 05/08 pre cancellation avoids all sources',
+                          'PASS: 06/08 cancel discards sample before remaining sources',
+                          'PASS: 07/08 overlapping collection denied',
+                          'PASS: 08/08 next cycle admitted after completion',
+                          'SVC-02B machine collector lab: 8 tests passed.',
+                          'PASS: 01/10 bounded retention configuration',
+                          'PASS: 02/10 complete sample projected with zero',
+                          'PASS: 03/10 partial retains known severity',
+                          'PASS: 04/10 contradictory evidence denied without mutation',
+                          'PASS: 05/10 capacity evicts oldest and failure has no assessment',
+                          'PASS: 06/10 snapshots detached',
+                          'PASS: 07/10 replay overlap and future sample denied',
+                          'PASS: 08/10 clock rollback denied',
+                          'PASS: 09/10 expiry boundary and replay watermark retained',
+                          'PASS: 10/10 new sequence after expiry and minimized projection',
+                          'SVC-05A monitoring history lab: 10 tests passed.',
+                          'PASS: 01/06 default policy matches architecture',
+                          'PASS: 02/06 invalid interval and timeout rejected',
+                          'PASS: 03/06 invalid backoff rejected',
+                          'PASS: 04/06 degraded outcomes back off with cap',
+                          'PASS: 05/06 complete cycle resets delay',
+                          'PASS: 06/06 cancelled unknown and invalid delay denied',
+                          'SVC-06A monitoring policy: 6 tests passed.',
+                          'PASS: 01/08 one terminal record before each wait',
+                          'PASS: 02/08 session retention preserves newest records',
+                          'PASS: 03/08 partial retains adverse assessment',
+                          'PASS: 04/08 stop preserves final correlated record',
+                          'PASS: 05/08 session cannot restart sequence',
+                          'PASS: 06/08 pre cancellation produces no record',
+                          'PASS: 07/08 active cancellation recorded without stale data',
+                          'PASS: 08/08 history rejection stops the session explicitly',
+                          'SVC-02C monitoring session lab: 8 tests passed.',
+                          'PASS: 01/08 archive roundtrip recomputes assessment',
+                          'PASS: 02/08 archive does not trust derived state',
+                          'PASS: 03/08 archive rejects unknown schema',
+                          'PASS: 04/08 archive rejects duplicate sequence',
+                          'PASS: 05/08 archive rejects invalid metrics',
+                          'PASS: 06/08 archive rejects expired and future records',
+                          'PASS: 07/08 archive enforces count and byte bounds',
+                          'PASS: 08/08 invalid archive never mutates original history',
+                          'SVC-05B monitoring archive lab: 8 tests passed.',
+                          'PASS: 01/06 settings roundtrip and defaults',
+                          'PASS: 02/06 settings reject unknown schema',
+                          'PASS: 03/06 settings enforce policy and retention limits',
+                          'PASS: 04/06 settings deny duplicate and additional fields',
+                          'PASS: 05/06 settings deny missing and wrong types',
+                          'PASS: 06/06 settings require bounded canonical data',
+                          'SVC-06B monitoring settings lab: 6 tests passed.',
+                          'PASS: 01/10 checkpoint preserves retained sequence',
+                          'PASS: 02/10 checkpoint recomputes assessment',
+                          'PASS: 03/10 restored sequence rejects replay',
+                          'PASS: 04/10 expired checkpoint retains sequence watermark',
+                          'PASS: 05/10 empty retained checkpoint preserves last sequence',
+                          'PASS: 06/10 checkpoint rejects rollback and policy mismatch',
+                          'PASS: 07/10 checkpoint rejects inconsistent sequence',
+                          'PASS: 08/10 checkpoint rejects invalid sample and schema',
+                          'PASS: 09/10 checkpoint rejects malformed oversized and export data',
+                          'PASS: 10/10 fresh checkpoint and detached recovery',
+                          'SVC-05C monitoring checkpoint lab: 10 tests passed.',
+                          'PASS: 01/06 checkpoint requires stopped session',
+                          'PASS: 02/06 recovery does not publish stale live state',
+                          'PASS: 03/06 recovered session resumes next sequence',
+                          'PASS: 04/06 recovery is detached and rejects corrupt bytes',
+                          'PASS: 05/06 rejected history cannot publish checkpoint',
+                          'PASS: 06/06 sequence overflow stops before another collection',
+                          'SVC-02D monitoring recovery lab: 6 tests passed.',
+                          'PASS: 01/06 product bounds preserve valid default',
+                          'PASS: 02/06 injected policy accepts exact boundaries',
+                          'PASS: 03/06 policy denies excessive collection and timeout',
+                          'PASS: 04/06 policy denies excess backoff and retention',
+                          'PASS: 05/06 policy denies invalid proposed settings',
+                          'PASS: 06/06 invalid policy fails closed without clamping',
+                          'SVC-06C monitoring policy limits: 6 tests passed.',
+                          'PASS: 01/06 fixed local machine queries',
+                          'PASS: 02/06 known zero and free disk semantics',
+                          'PASS: 03/06 isolated denied and invalid sources',
+                          'PASS: 04/06 invalid volume skips query',
+                          'PASS: 05/06 pre cancellation avoids query',
+                          'PASS: 06/06 cancelled active query forbids overlap',
+                          'SVC-02E machine provider: 6 tests passed.',
+                          'PASS: 01/06 policy rejection precedes binding',
+                          'PASS: 02/06 binding does not collect',
+                          'PASS: 03/06 bound provider denies direct and second session',
+                          'PASS: 04/06 bound provider records complete sample',
+                          'PASS: 05/06 fresh provider resumes validated sequence',
+                          'PASS: 06/06 invalid recovery fails closed without direct fallback',
+                          'SVC-02F provider composition lab: 6 tests passed.',
+                          'PASS: 01/08 empty store is explicit',
+                          'PASS: 02/08 first publication establishes generation',
+                          'PASS: 03/08 input and read buffers detached',
+                          'PASS: 04/08 invalid candidate preserves current',
+                          'PASS: 05/08 stale generation denied',
+                          'PASS: 06/08 replacement retains previous generation',
+                          'PASS: 07/08 sequence and watermark rollback denied',
+                          'PASS: 08/08 concurrent publishers one winner',
+                          'SVC-05E checkpoint publication lab: 8 tests passed.',
+                          'PASS: 01/08 trusted fixture signature',
+                          'PASS: 02/08 untrusted signer rejected',
+                          'PASS: 03/08 metadata alteration rejected',
+                          'PASS: 04/08 signature alteration rejected',
+                          'PASS: 05/08 missing and truncated signature rejected',
+                          'PASS: 06/08 metadata bounds enforced',
+                          'PASS: 07/08 signature cannot be reused for another version',
+                          'PASS: 08/08 unexpected signature padding rejected',
+                          'PROT-03B signature primitive lab: 8 tests passed.',
+                          'PASS: 01/08 minimized roundtrip preserves zero and null',
+                          'PASS: 02/08 bounded records and bytes',
+                          'PASS: 03/08 reject unknown schemas',
+                          'PASS: 04/08 reject duplicate unknown and missing fields',
+                          'PASS: 05/08 reject inconsistent sample and duration',
+                          'PASS: 06/08 reject inconsistent counts and origin',
+                          'PASS: 07/08 reject malformed and wrong typed JSON',
+                          'PASS: 08/08 detached archive and retention boundary',
+                          'DESK-08E portable archive: 8 tests passed.',
+                          'PASS: 01/14 empty anchor requires both slots absent',
+                          'PASS: 02/14 first generation requires absent predecessor',
+                          'PASS: 03/14 consecutive anchored generations accepted',
+                          'PASS: 04/14 missing or replaced predecessor blocked',
+                          'PASS: 05/14 rollback and missing current require manual review',
+                          'PASS: 06/14 corrupt current never becomes recovery candidate',
+                          'PASS: 07/14 denied or unknown evidence blocks recovery',
+                          'PASS: 08/14 authority and ambiguity fail closed',
+                          'PASS: 09/14 policy and clock mismatch rejected',
+                          'PASS: 10/14 sequence monotonic even after retention expiry',
+                          'PASS: 11/14 first publication observations distinguished',
+                          'PASS: 12/14 replacement observations distinguished',
+                          'PASS: 13/14 interrupted or ambiguous publication never confirmed',
+                          'PASS: 14/14 intended lineage mismatch never confirmed',
+                          'SVC-05G/H storage recovery lab: 14 tests passed.'] +
+                         [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('return value preserved', 'exceptions preserved', 'closed catalogue and duplicates denied', 'overlap and premature completion denied', 'ordered durations and outcomes', 'skipped distinct from zero', 'cycle residual and timeout preserved', 'minimized detached terminal observation'), 1)] +
+                         ['DESK-08H collector timing: 8 tests passed.'] +
+                         [f'PASS: {i:02d}/06 {label}' for i, label in enumerate(('security values unchanged', 'three ordered provider timings', 'failure and unknown remain distinct', 'pre cancellation avoids all provider calls', 'nested timings not double counted', 'failed or inconsistent nested evidence omitted'), 1)] +
+                         ['DESK-08J security timing: 6 tests passed.'] +
+                         [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('ordered archive roundtrip', 'new cycle prepended without changing previous bytes', 'retention keeps newest twenty', 'duplicate cycle rejected', 'clock reversal rejected', 'unordered or duplicate archive rejected', 'malformed and invalid data rejected', 'changed archive bytes rejected'), 1)] +
+                         ['DESK-10A portable auto history: 8 tests passed.'] +
+                         [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('invalid policy rejected before collection', 'construction has no collection or checkpoint', 'pre cancelled lifetime stops without reading', 'host cannot restart', 'accepted observation hidden during next collection', 'concurrent run and checkpoint denied', 'stop waits for active source and exports only after termination', 'fault blocks checkpoint and hides observation'), 1)] +
+                         ['SVC-01C host lifecycle lab: 8 tests passed.'] +
+                         [f'PASS: {i:02d}/06 {label}' for i, label in enumerate(('distinct child produces two cycles and stops cleanly', 'stop after first observation preserves terminal evidence', 'invalid start rejected before observation', 'missing bootstrap rejected before observation', 'invalid stop never confirms terminal checkpoint', 'parent disconnect stops child without success'), 1)] +
+                         ['SVC-01D/E process lifecycle lab: 6 tests passed.'] +
+                         [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('distinct interactive and session zero fixture peers', 'wrong service account session or sid denied', 'exact enabled service sid required', 'interactive authorization and non elevated token required', 'wrong peer and reused process binding denied', 'missing trust evidence denies exchange', 'only correlated simulated read responses', 'invalid frames and cancellation never dispatch'), 1)] +
+                         ['SVC-03A/B service read identity lab: 8 tests passed.'] +
+                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('exclusive host ownership before collection', 'denial precedes stream read and consumes channel', 'created host has no current reading', 'correlated status observes accepted fixture sample', 'capabilities never carry monitoring observation', 'truncation and cancellation cannot confirm response', 'terminal publication occurs once and hides live data', 'recovery uses own detached store and no stale observation', 'recovered host resumes next sequence', 'second publication preserves previous generation', 'no new sample preserves generations', 'fault and clock rollback block recovery without fallback'), 1)] +
+                         ['SVC-03C/05I/01F service composition lab: 12 tests passed.'] +
+                         [f'PASS: {i:02d}/07 {label}' for i, label in enumerate(('dedicated executable defaults to refusal', 'unknown mode refused', 'additional arguments refused', 'single bound session returns one complete record', 'partial record preserves known values', 'pre cancelled probe does not read', 'active cancellation publishes no result or later query'), 1)] +
+                         ['SVC-01G/02H dedicated service lab: 7 tests passed.'] +
+                         [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('fresh fixture has no checkpoint', 'first publication reopens exact bytes', 'second generation preserves predecessor', 'third generation replaces only older slot', 'stale and invalid candidates preserve committed bytes', 'old anchor and reversed clock deny recovery', 'interrupted staging blocks without deletion', 'corrupt current never promotes predecessor'), 1)] +
+                         ['SVC-05J physical checkpoint fixture: 8 tests passed.'] +
+                         [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('explicit denial recorded without health', 'deferred read remains unknown and WSC stays fresh', 'expiry retries and accepts only fresh protection', 'success never cached', 'other failures never postpone retry', 'cancelled denial does not establish cooldown', 'clock reversal and fresh session permit new reads', 'schema three admits only BitLocker denial and deferral'), 1)] +
+                         ['DESK-12C/D BitLocker backoff: 8 tests passed.'] +
+                         [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('known SHA-256 and optional reference', 'empty file distinct from failure', 'reference mismatch and malformed input', 'local path lexical restrictions', 'directory and offline attributes refused', 'size and stream position bounded', 'short read and changed size refused', 'cancellation prevents digest publication'), 1)] +
+                         ['PROT-04C/D file integrity: 8 tests passed.'] +
+                         [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('opt in required before provider', 'only exe and dll extensions admitted', 'zero means local policy acceptance only', 'no signature distinct from bad digest', 'explicit rejection distinct from unknown trust', 'unknown and positive nonzero codes not accepted', 'cancellation prevents provider and publication', 'description preserves limitations'), 1)] +
+                         ['PROT-04E/F file signature: 8 tests passed.'] +
+                         [f'PASS: {i:02d}/06 {label}' for i, label in enumerate(('accepted provider details retained', 'nonzero code never exposes signer', 'missing data and trust limitations explicit', 'display text bounded and controls removed', 'ephemeral certificate metadata and hash', 'oversize and cancelled details not published'), 1)] +
+                         ['PROT-04G/H signer details: 6 tests passed.'] +
+                         [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('literal local executable hint only', 'reject ambiguous or unsupported hint', 'bounded projection preserves entries without target', 'case insensitive metadata search', 'coverage and source limits preserved', 'ordinary inventory excludes path hint', 'catalog cancellation before source', 'simple signature states preserve uncertainty'), 1)] +
+                         ['PROT-04I/J/K/L catalog foundation: 8 tests passed.'] +
+                         [f'PASS: {i:02d}/04 {label}' for i, label in enumerate(('explicit icon resources and indices', 'deny ambiguous icon resources', 'icon root boundaries', 'icon hint never becomes executable identity'), 1)] +
+                         ['PROT-04J/L local icons: 4 tests passed.'] +
+                         [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('exact local installation filename only', 'location rejects ambiguous or unsafe syntax', 'location probe gated by roots and preserves inventory', 'conflicting candidates fail closed', 'candidate probe budget and cancellation', 'large stream hash and bounded buffer', 'progress is monotonic and bounded', 'oversized stream rejected before read', 'cancellation suppresses digest during progress', 'large signature request is explicitly not evaluated'), 1)] +
+                         ['PROT-04K/L bounded resolution and hash: 10 tests passed.'] +
+                         [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('empty selection reserves nothing', 'catalog order and selected coverage', 'duplicate lexical target skipped', 'missing and remote targets excluded', 'aggregate worst case reservation and limit', 'only selected candidates require confirmation', 'invalid selection fails closed', 'cancel before planning'), 1)] +
+                         ['PROT-04M-A batch planning: 8 tests passed.'] +
+                         [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('confirmation required before reading', 'invalid reservations and duplicate targets denied', 'sequential confirmed paths and excluded coverage', 'failure isolated without hash', 'pre cancelled targets not started', 'cancel during read preserves only earlier hashes', 'invalid result suppressed', 'progress reports actual completed targets'), 1)] +
+                         ['PROT-04M-B batch execution: 8 tests passed.'] +
+                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('numeric version and prerelease ordering', 'noncanonical and unsupported tags denied', 'stable and beta channel selection', 'highest candidate independent of order', 'equal and older versions never selected', 'incomplete catalogue and unknown installed state', 'conflicting flags and duplicate versions denied', 'malformed and duplicate fields denied', 'byte and entry limits enforced', 'bounded plain notes without control characters', 'cancel before evaluation', 'offline fixture scenarios distinct'), 1)] +
+                         ['UPD-01A/B release catalogue: 12 tests passed.'] +
+                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('consent before fixture transport', 'fixed sequential origin and terminal page', 'highest release across pages', 'empty complete catalogue', 'page ceiling never implies completeness', 'cross page duplicate denied', 'redirect and HTTP errors denied', 'non JSON and malformed responses denied', 'page and byte budgets enforced', 'fifty entry coverage boundary', 'fixture transport failure unavailable', 'caller cancellation suppresses observation'), 1)] +
+                         ['UPD-02 transport lab: 12 tests passed.'] +
+                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('trusted signed exact manifest and package', 'wrong signer and trust anchor denied', 'altered manifest and signature denied', 'closed schema and duplicates denied', 'product origin platform and artifact bound', 'version channel and downgrade bound', 'generation watermark required', 'expiry future issue and lifetime denied', 'package digest and length bound', 'package budget and digest syntax denied', 'manifest and key encoding bounds', 'cancelled verification cannot succeed'), 1)] +
+                         ['UPD-03 manifest lab: 12 tests passed.'] +
+                         [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('native handler defaults retain platform trust', 'no consent no HTTP request', 'fixed GET requests and bounded catalogue composition', 'redirect response never followed', 'media and unsupported encoding rejected', 'oversize and inconsistent length rejected', 'transport and rate failures unavailable', 'cancelled response cannot publish observation'), 1)] +
+                         ['UPD-02B HTTPS candidate: 8 tests passed.'] +
+                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('selected metadata counts and logical bytes', 'selection never implies all scopes', 'known empty distinct from unavailable', 'missing scope preserves known estimate', 'links and unknown metadata limit coverage', 'incomplete and unavailable scans distinct', 'duplicate and unknown scopes denied', 'invalid metadata never counted', 'entry and byte budgets enforced', 'optimization reuses metric rules without invented cause', 'power policy and unknown remain explicit', 'cancelled plan cannot publish estimate'), 1)] +
+                         ['DESK-13A maintenance plan lab: 12 tests passed.'] +
+                         [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('checkpoint canonical roundtrip with external anchor', 'altered bytes and wrong digest denied', 'external generation and key floor enforced', 'clock reversal and non UTC denied', 'noncanonical and oversized checkpoint denied', 'successor requires signed manifest and exact payload', 'failed verification retains old checkpoint', 'higher generation cannot replay or downgrade version', 'successor denies key substitution and reversed clock', 'cancelled verification never advances checkpoint'), 1)] +
+                         ['UPD-03B trust checkpoint lab: 10 tests passed.'] +
+                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('fixed known folder lexical boundary', 'only explicitly allowed extensions', 'both timestamps required and recent excluded', 'protected names and attributes excluded', 'nested directories not scanned', 'remote or missing root unavailable', 'physical empty fixture known zero', 'physical fixture counts only eligible metadata', 'physical subdirectory never traversed', 'entry budget and fixture preservation', 'pre cancellation before scan', 'advice uses completed sample and unknown policy'), 1)] +
+                         ['DESK-13B/C maintenance read: 12 tests passed.'] +
+                         [f'PASS: {i:02d}/14 {label}' for i, label in enumerate(('default stays flat', 'one level adds only direct child files', 'two levels and deeper coverage partial', 'evidence and hidden directories preserved and excluded', 'shared traversal budget preserves fixture', 'invalid depth refused', 'expanded pre cancellation', 'duplicate ineligible and oversized plans denied', 'review detached and bound to selection', 'refusal consumes review', 'expiry wrong review and clock reversal denied', 'revalidation and simulated bytes only', 'failure missing and denied evidence distinct from success', 'ambiguous evidence and cancellation deny rehearsal'), 1)] +
+                         ['DESK-13D/E expanded maintenance: 14 tests passed.'] +
+                         [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('stable handle metadata and root identity', 'distinct files with equal logical size', 'nested parent identity bound', 'age and extension still enforced', 'missing and unlisted slots denied', 'hardlink aliases denied', 'single link fixture returns to original observation', 'metadata change invalidates review', 'replacement detected and fixture restored', 'pre cancellation and fixture preservation'), 1)] +
+                         ['DESK-13F physical identity fixture: 10 tests passed.'] +
+                         [f'PASS: {i:02d}/07 {label}' for i, label in enumerate(('closed removal slots preserve unrelated fixture', 'different identity denied', 'changed metadata denied', 'exclusive handle unavailable while file held', 'cancel before disposition preserves fixture', 'same handle disposition and absence verified', 'recreated fixture is not authorized by old review'), 1)] +
+                         ['DESK-13H handle removal fixture: 7 tests passed.'] +
+                         [f'PASS: {i:02d}/06 {label}' for i, label in enumerate(('flat review contains eligible leaf metadata only', 'expanded review distinguishes same names by row and depth', 'review and estimate share observation', 'review cap does not truncate aggregate', 'unavailable scope publishes no review rows', 'cancelled review preserves evidence'), 1)] +
+                         ['DESK-13G maintenance review: 6 tests passed.'] +
+                         [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('closed selection denies empty duplicate and unrelated slots', 'refusal burns physical batch review', 'wrong review never reaches disposition', 'expired and reversed clock deny batch', 'pre cancellation consumes review without removal', 'detached selection confirms only reviewed slot once', 'changed target skipped and confirmed bytes counted separately', 'held target blocked while independent slot completes', 'two confirmed slots retain order and logical sum', 'indeterminate and cancelled stop rule and zero unconfirmed bytes'), 1)] +
+                         ['DESK-13I/J composed fixture batch: 10 tests passed.'] +
+                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('unknown policy and windows scope denied', 'elevation and noninteractive identity denied', 'changed logon burns review', 'closed slots deny traversal aliases and duplicate identity', 'count and aggregate byte limits deny plans', 'exclusive in process admission and one pass', 'identity rechecked before each target and lease released', 'expiry during batch seals review', 'clock reversal denied during batch', 'cooperative elapsed budget enforced', 'cancelled lease cannot resume', 'physical root substitution denied and both fixtures preserved'), 1)] +
+                         ['DESK-13K/L maintenance policy fixture: 12 tests passed.'] +
+                         [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('real interactive non elevated process token', 'fresh token evidence matches review', 'wrong user logon and session evidence rejected', 'invalid fixture bootstrap refused', 'distinct process denied while reservation held', 'independent fixture reservation admitted', 'reservation retained across observations', 'fresh process admitted after release', 'live child token matches and parent sees held reservation', 'fresh reservation after owned child termination'), 1)] +
+                         ['DESK-13M/N maintenance identity lease fixture: 10 tests passed.'] +
+                         [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('unknown policy and invalid selection refused', 'refusal burns integrated review', 'revoked fixture policy denies and consumes review', 'occupied reservation burns review and releases normally', 'reservation held through verification and unselected slot preserved', 'two verified slots and ordered logical accounting', 'changed snapshot stops remaining targets', 'locked slot stops remaining targets', 'cancellation preserves prior confirmation and prevents replay', 'simulated missing confirmation stops batch without retry'), 1)] +
+                         ['DESK-13O/P integrated maintenance fixture: 10 tests passed.'] +
+                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('fixed current user root only', 'redirected and nonlocal roots denied', 'windows overlap and aliases denied', 'real known root metadata verified', 'physical fixture root rechecked', 'distinct physical roots have distinct reservation keys', 'missing and nonlocal directories refused', 'cancelled root observation refused', 'same root independent observations share reservation', 'distinct child refused while scope held', 'independent physical scope admitted', 'scope released and fixtures preserved'), 1)] +
+                         ['DESK-13Q/R maintenance root and scope fixture: 12 tests passed.'] +
+                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('native own token matches homologated evidence', 'missing production authority denies without fallback', 'signed authority bound to current user scope', 'consent and explicit policy denial take precedence', 'wrong or missing user denied', 'generation floor and expiry enforced', 'wrong anchor altered bytes and noncanonical policy denied', 'native preflight denies missing policy refusal and wrong session', 'native shared scope refuses second reservation', 'independent physical scope admitted without file mutation', 'cancelled observation does not silently release reservation', 'released scope admitted and fixture preserved'), 1)] +
+                         ['DESK-13S/T maintenance authority and admission: 12 tests passed.'] +
+                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('trusted owner and read only users accepted', 'untrusted owner write and absent dacl denied', 'canonical envelope bound without production enrollment', 'stale malformed and oversized envelopes denied', 'signed revocation denies and changes observation', 'physical leaf evidence distinguishes equal length files', 'closed bounded selection rejects aliases and missing targets', 'refusal consumes physical review', 'selection and current policy bound to one admission', 'distinct process blocked and revoked review sealed', 'distinct process admitted after release', 'changed metadata seals review and preserves all fixtures'), 1)] +
+                         ['DESK-13U/V protected source and bound review: 12 tests passed.'] +
+                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('explicit initial provisioning plan without enrollment', 'successor bound to exact predecessor', 'generation and floor regressions refused', 'wrong authority user and corrupt predecessor refused', 'detached revocation plan retains signed denial', 'refusal seals executor without mutation', 'revocation at exclusive handle blocks entire batch', 'changed snapshot stops remaining targets', 'exclusive handle contention preserves fixtures', 'pre cancellation burns review without removal', 'cancellation preserves confirmed bytes and prevents replay', 'same handle disposition confirms two selected slots only'), 1)] +
+                         ['DESK-13W/X provisioning plan and executor fixture: 12 tests passed.'] +
+                         [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('preview does not write policy', 'unknown is not confirmed absence', 'changed predecessor blocks publication', 'initial publication requires exact readback', 'revocation confirmed and rollback refused', 'unconfirmed publication never retries', 'cancelled publication does not write', 'flat row binds observed physical identity', 'mixed scope missing and duplicate evidence refused', 'changed metadata refuses confirmation without removal'), 1)] +
+                         ['DESK-13Y/Z publication and visual selection: 10 tests passed.']) + "\n"
+
+    def test_publication_selection_ledger(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:747]) + "\n"
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("changed predecessor blocks publication", "other"), ""))
+        r = self.execute()
+        r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0, stdout=previous, stderr=""))
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 673)
+
+    def test_executor_fixture_ledger(self):
+        output = self.native_output()
+        lines = output.splitlines()
+        previous = "\n".join(lines[:734]) + "\n"
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("revocation at exclusive handle blocks entire batch", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(lines[:-1]), "", allow_previous=True))
+        r = self.execute()
+        r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0, stdout=previous, stderr=""))
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 661)
+
+    def test_bound_review_ledger(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:721]) + "\n"
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("distinct process blocked and revoked review sealed", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), "", allow_previous=True))
+
+    def test_maintenance_admission_ledger(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:708]) + "\n"
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("missing production authority denies without fallback", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), "", allow_previous=True))
+
+    def test_maintenance_scope_ledger(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:695]) + "\n"
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("same root independent observations share reservation", "other"), ""))
+        self.assertTrue(v.native_read_tests_ok(output.replace("real known root metadata verified", "real known root unavailable without mutation"), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("real known root metadata verified", "unknown label"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), "", allow_previous=True))
+
+    def test_maintenance_review_removal_ledger(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:634]) + "\n"
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("same handle disposition and absence verified", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("review cap does not truncate aggregate", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:642]), "", allow_previous=True))
+
+    def test_physical_identity_ledger(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:623]) + "\n"
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("hardlink aliases denied", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), "", allow_previous=True))
+
+    def test_expanded_maintenance_ledger(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:608]) + "\n"
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("default stays flat", "other"), ""))
+
+    def test_maintenance_read_ledger_required_for_current_execution(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:595]) + "\n"
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("physical subdirectory never traversed", "other"), ""))
+
+    def test_file_integrity_ledger_requires_complete_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:455])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("short read and changed size refused", "other"), ""))
+
+    def test_file_signature_ledger_requires_complete_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:464])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("only exe and dll extensions admitted", "other"), ""))
+
+    def test_signer_details_ledger_requires_complete_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:473])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("ephemeral certificate metadata and hash", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), "", allow_previous=True))
+
+    def test_catalog_ledger_requires_complete_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:480])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("ordinary inventory excludes path hint", "other"), ""))
+
+    def test_local_icons_ledger_requires_complete_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:489])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("icon root boundaries", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), "", allow_previous=True))
+
+    def test_resolution_hash_ledger_requires_complete_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:494])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("large stream hash and bounded buffer", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), "", allow_previous=True))
+
+    def test_batch_planning_ledger_requires_complete_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:505])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("duplicate lexical target skipped", "other"), ""))
+
+    def test_batch_execution_ledger_requires_complete_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:514])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("invalid result suppressed", "other"), ""))
+
+    def test_update_catalogue_ledger_requires_complete_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:523])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("byte and entry limits enforced", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), "", allow_previous=True))
+
+    def test_update_trust_ledger_requires_complete_groups(self):
+        output = self.native_output()
+        for n in (536, 549, 562):
+            previous = "\n".join(output.splitlines()[:n])
+            self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+            self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("generation watermark required", "other"), ""))
+
+    def test_maintenance_and_checkpoint_ledgers(self):
+        output = self.native_output()
+        for n in (571, 584):
+            previous = "\n".join(output.splitlines()[:n])
+            self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+            self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("higher generation cannot replay or downgrade version", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("invalid metadata never counted", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), "", allow_previous=True))
+
+    def test_composed_cleanup_ledger(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:649])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("refusal burns physical batch review", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), "", allow_previous=True))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+
+    def test_policy_fixture_ledger(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:660])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("expiry during batch seals review", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), "", allow_previous=True))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+
+    def test_maintenance_identity_lease_ledger(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:673])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("distinct process denied while reservation held", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), "", allow_previous=True))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+
+    def test_integrated_maintenance_ledger(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:684])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("locked slot stops remaining targets", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), "", allow_previous=True))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+
+    def test_report_counts_native_ledger(self):
+        r = self.execute()
+        r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
+                                 stdout=self.native_output(), stderr=""))
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 683)
+        r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
+        r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 285)
+        r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:310])
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 279)
+        r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:285])
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 257)
+        r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:260])
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 235)
+        r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:233])
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 211)
+        r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:224])
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 203)
+        r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:213])
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 193)
+        r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:202])
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 183)
+
+    def test_native_test_ledger(self):
+        self.assertTrue(v.native_read_tests_ok(self.native_output(), ""))
+        self.assertFalse(v.native_read_tests_ok("DESK-03A native: 10 tests passed.", ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(self.native_output().splitlines()[:22]), ""))
+        self.assertFalse(v.native_read_tests_ok(self.native_output(), "unexpected"))
+        self.assertFalse(v.native_read_tests_ok("\n".join(self.native_output().splitlines()[:11]), ""))
+        self.assertFalse(v.native_read_tests_ok(self.native_output().replace("PASS: 02/10 rule 2", "PASS: 01/10 rule 1"), ""))
+        self.assertFalse(v.native_read_tests_ok("ReadStatus.cs(58,26): warning CS8619: nullable mismatch\n" + self.native_output(), ""))
+
+    def test_ipc_ledger_rejects_missing_or_duplicate_records(self):
+        output = self.native_output()
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:55]), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("PASS: 02/10 ipc 2", "PASS: 02/10 ipc 1"), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("DESK-04B IPC: 10 tests passed.", ""), ""))
+
+    def test_ipc_lab_ledger_rejects_missing_or_duplicate_records(self):
+        output = self.native_output()
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:66]), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("PASS: 02/10 lab 2", "PASS: 01/10 lab 1"), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("DESK-04C1 lab: 10 tests passed.", ""), ""))
+
+    def test_windows_pipe_ledger_rejects_missing_or_duplicate_records(self):
+        output = self.native_output()
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:77]), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("PASS: 02/10 pipe 2", "PASS: 02/10 pipe 1"), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("DESK-04C2A pipe: 10 tests passed.", ""), ""))
+
+    def test_peer_ledger_requires_all_eight_distinct_checks(self):
+        output = self.native_output()
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:88]), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("PASS: 02/8 peer 2", "PASS: 02/8 peer 1"), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("DESK-04C2B peers: 8 tests passed.", ""), ""))
+
+    def test_isolation_ledger_rejects_missing_or_substituted_check(self):
+        output = self.native_output()
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:97]), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("actual distinct same-logon claimant rejected before application decoding", "other check"), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("DESK-04C3 isolation: 3 tests passed.", ""), ""))
+
+    def test_authorization_ledger_requires_exact_checks(self):
+        output = self.native_output()
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:101]), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("administrator alone is not authorization", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("PASS: 12/12", "PASS: 11/12"), ""))
+
+    def test_audit_ledger_requires_exact_checks(self):
+        output = self.native_output()
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:114]), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("audit capacity fails closed without eviction", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("DESK-04E audit: 10 tests passed.", ""), ""))
+
+    def test_hardware_ledger_requires_exact_checks(self):
+        output = self.native_output()
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        lines = output.splitlines()
+        invalid = {
+            "old ledger": "\n".join(lines[:125]),
+            "missing check": output.replace("PASS: 05/10 isolated permission failure\n", ""),
+            "duplicate": output.replace("PASS: 05/10 isolated permission failure", "PASS: 04/10 six fixed local projections"),
+            "wrong label": output.replace("missing sources unknown", "other check"),
+            "missing summary": output.replace("DESK-05B1 hardware: 10 tests passed.", ""),
+            "extra line": output + "unexpected\n",
+        }
+        for reason, bad in invalid.items():
+            with self.subTest(reason=reason):
+                self.assertFalse(v.native_read_tests_ok(bad, ""))
+        self.assertFalse(v.native_read_tests_ok(output, "unexpected"))
+
+    def test_software_ledger_requires_exact_checks(self):
+        output = self.native_output()
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        for invalid in ("\n".join(output.splitlines()[:136]),
+                        output.replace("PASS: 05/10 isolated source denial\n", ""),
+                        output.replace("PASS: 05/10 isolated source denial", "PASS: 04/10 hidden and malformed metadata"),
+                        output.replace("typed metadata and date", "unexpected check"),
+                        output.replace("DESK-05B2 software: 10 tests passed.", ""), output+"extra\n"):
+            self.assertFalse(v.native_read_tests_ok(invalid, ""))
+        self.assertFalse(v.native_read_tests_ok(output, "unexpected"))
+
+    def test_event_ledger_requires_exact_checks(self):
+        output = self.native_output()
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        for invalid in ("\n".join(output.splitlines()[:147]),
+                        output.replace("PASS: 05/10 isolated event source denial\n", ""),
+                        output.replace("PASS: 05/10 isolated event source denial", "PASS: 04/10 invalid metadata and window rejected"),
+                        output.replace("fixed channels and UTC query window", "unexpected check"),
+                        output.replace("DESK-05C1 events: 10 tests passed.", ""), output+"extra\n"):
+            self.assertFalse(v.native_read_tests_ok(invalid, ""))
+        self.assertFalse(v.native_read_tests_ok(output, "unexpected"))
+
+    def test_startup_ledger_requires_exact_checks(self):
+        output = self.native_output()
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        for invalid in ("\n".join(output.splitlines()[:158]),
+                        output.replace("PASS: 05/10 isolated source denial\n", ""),
+                        output.replace("PASS: 05/10 isolated source denial", "PASS: 04/10 conservative approval metadata"),
+                        output.replace("fixed local registry sources", "unexpected check"),
+                        output.replace("DESK-05C2 startup: 10 tests passed.", ""), output+"extra\n"):
+            self.assertFalse(v.native_read_tests_ok(invalid, ""))
+        self.assertFalse(v.native_read_tests_ok(output, "unexpected"))
+
+    def test_network_details_ledger_requires_exact_checks(self):
+        output = self.native_output()
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        for invalid in ("\n".join(output.splitlines()[:169]),
+                        output.replace("PASS: 07/10 ambiguous or incomplete gateway denied\n", ""),
+                        output.replace("PASS: 07/10 ambiguous or incomplete gateway denied", "PASS: 06/10 single configured IPv4 gateway only"),
+                        output.replace("explicit bounded DNS hostname", "unexpected check"),
+                        output.replace("DESK-05C3 network details: 10 tests passed.", ""), output+"extra\n"):
+            self.assertFalse(v.native_read_tests_ok(invalid, ""))
+        self.assertFalse(v.native_read_tests_ok(output, "unexpected"))
+
+    def test_report_ledger_requires_exact_checks(self):
+        output = self.native_output()
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        for invalid in ("\n".join(output.splitlines()[:180]),
+                        output.replace("PASS: 07/10 private raw metadata never exported\n", ""),
+                        output.replace("PASS: 07/10 private raw metadata never exported", "PASS: 06/10 duplicate rule evidence rejected"),
+                        output.replace("JSON roundtrip and inert encoded HTML", "unexpected check"),
+                        output.replace("DESK-05D reports: 10 tests passed.", ""), output+"extra\n"):
+            self.assertFalse(v.native_read_tests_ok(invalid, ""))
+        self.assertFalse(v.native_read_tests_ok(output, "unexpected"))
+
+    def test_operations_ledger_requires_exact_checks(self):
+        output = self.native_output()
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        for invalid in ("\n".join(output.splitlines()[:191]),
+                        output.replace("PASS: 08/10 replay denied after simulated first use\n", ""),
+                        output.replace("PASS: 08/10 replay denied after simulated first use", "PASS: 07/10 fictional revocation denies consumption"),
+                        output.replace("fictional policy denial", "unexpected check"),
+                        output.replace("DESK-05E operations simulation: 10 tests passed.", ""), output+"extra\n"):
+            self.assertFalse(v.native_read_tests_ok(invalid, ""))
+        self.assertFalse(v.native_read_tests_ok(output, "unexpected"))
+
+    def test_defender_ledger_requires_exact_checks(self):
+        output = self.native_output()
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        for invalid in ("\n".join(output.splitlines()[:202]),
+                        output.replace("PASS: 02/10 typed flags preserve false", "PASS: 01/10 fixed local provider and sample"),
+                        output.replace("FND-07A Defender: 10 tests passed.", "")):
+            self.assertFalse(v.native_read_tests_ok(invalid, ""))
+
+    def test_monitoring_ledger_requires_current_checks(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:213])
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        for invalid in (output.replace("bounded configuration", "unexpected"),
+                        output.replace("SVC-01B monitoring lab: 10 tests passed.", ""), output+"extra\n"):
+            self.assertFalse(v.native_read_tests_ok(invalid, ""))
+
+    def test_machine_metric_ledger_requires_current_checks(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:224])
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        for invalid in (output.replace("fixed machine rule ids", "unexpected"),
+                        output.replace("SVC-02A machine metric rules: 8 tests passed.", ""), output+"extra\n"):
+            self.assertFalse(v.native_read_tests_ok(invalid, ""))
+
+    def test_monitoring_contract_ledgers_require_all_current_groups(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:233])
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        for label in ("fixed sources required", "clock rollback denied", "complete cycle resets delay"):
+            self.assertFalse(v.native_read_tests_ok(output.replace(label, "unexpected"), ""))
+        for end in (242, 253):
+            truncated = "\n".join(output.splitlines()[:end])
+            self.assertFalse(v.native_read_tests_ok(truncated, "", allow_previous=True))
+
+    def test_monitoring_integration_requires_all_groups(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:260])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        for label in ("one terminal record before each wait", "archive rejects duplicate sequence", "settings require bounded canonical data"):
+            self.assertFalse(v.native_read_tests_ok(output.replace(label, "unexpected"), ""))
+
+    def test_monitoring_recovery_requires_all_groups(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:285])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        for label in ("expired checkpoint retains sequence watermark", "recovered session resumes next sequence", "invalid policy fails closed without clamping"):
+            self.assertFalse(v.native_read_tests_ok(output.replace(label, "unexpected"), ""))
+        for end in (296, 303):
+            self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:end]), "", allow_previous=True))
+
+    def test_provider_publication_requires_both_groups(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:317])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:324]), "", allow_previous=True))
+        for label in ("bound provider denies direct and second session", "concurrent publishers one winner"):
+            self.assertFalse(v.native_read_tests_ok(output.replace(label, "unexpected"), ""))
+
+    def test_signature_ledger_requires_complete_new_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:333])
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:340]), "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(output.replace("untrusted signer rejected", "unexpected"), ""))
+
+    def test_no_bypass_default(self):
+        self.execute()
+        self.assertFalse(any("Bypass" in c for c in self.calls))
+
+
+
+    def test_process_lifecycle_ledger_requires_new_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:400])
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(output.replace("parent disconnect stops child without success", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok(output + "extra\n", ""))
+
+    def test_service_identity_ledger_requires_new_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:407])
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(output.replace("exact enabled service sid required", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok(output + "extra\n", ""))
+
+    def test_service_composition_requires_exact_ledger(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:416])
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(output.replace("second publication preserves previous generation", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), ""))
+        r = self.execute()
+        r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
+                                 stdout=previous, stderr=""))
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 373)
+
+    def test_dedicated_service_ledger_requires_exact_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:429])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("unknown mode refused", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), ""))
+        r = self.execute()
+        r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
+                                 stdout=previous, stderr=""))
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 385)
+
+    def test_physical_checkpoint_ledger_requires_exact_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:437])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("third generation replaces only older slot", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), ""))
+        r = self.execute()
+        r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
+                                 stdout=previous, stderr=""))
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 392)
+
+    def test_bitlocker_backoff_requires_exact_new_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:446])
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertFalse(v.native_read_tests_ok(output.replace("success never cached", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), "", allow_previous=True))
+        r = self.execute()
+        r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0, stdout=previous, stderr=""))
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 400)
+
+    def test_storage_recovery_ledger_requires_new_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:351])
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(output.replace("sequence monotonic even after retention expiry", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), ""))
+
+    def test_storage_recovery_report_counts_previous_and_current(self):
+        r = self.execute()
+        r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
+                                 stdout=self.native_output(), stderr=""))
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 683)
+        r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
+
+    def test_timing_ledger_requires_new_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:366])
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(output.replace("skipped distinct from zero", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), ""))
+
+    def test_security_timing_ledger_requires_new_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:375])
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(output.replace("nested timings not double counted", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), ""))
+
+    def test_auto_history_ledger_requires_new_group(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:382])
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(output.replace("duplicate cycle rejected", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), ""))
+
+    def test_host_lifecycle_requires_complete_new_ledger(self):
+        output = self.native_output()
+        previous = "\n".join(output.splitlines()[:391])
+        self.assertFalse(v.native_read_tests_ok(previous, ""))
+        self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
+        self.assertFalse(v.native_read_tests_ok(output.replace("host cannot restart", "other"), ""))
+        self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), ""))
+
+if __name__ == "__main__":
+    unittest.main()

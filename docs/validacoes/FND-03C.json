@@ -1,0 +1,33 @@
+{
+  "modo": "ativo",
+  "branch": "feature/fnd-03c-registro",
+  "base_commit": "2d06fd0acde2213cb06b959e93c487b3c9ae6b7e",
+  "id": "FND-03C",
+  "roadmap_id": "FND-03",
+  "titulo": "Preservação dos tipos de registro e identidade do usuário",
+  "data": "2026-11-30",
+  "estado": "Validação técnica aprovada no Windows; testes simulados de registro e identidade; evidência pré-commit",
+  "estado_roadmap": "Em andamento (FND-03A e B integradas; FND-03C validada tecnicamente; FND-03D e E e homologação real pendentes)",
+  "baseline": "StationCare Enterprise 2.0.0 como baseline original, commit 7a1a5d4, tag baseline-2.0.0. Identidade futura: SentinelCore; código ainda não renomeado. FND-02A integrada à main no merge 146e7de (implementação 8e4d02e), com 8/8 testes simulados e 9/9 testes funcionais de leitura aprovados. DOC-01 integrada à main no merge ca64bb6 (implementação 3dd3548), com proteção histórica, registro ativo e idempotência homologados no Windows. DOC-02 integrada à main no merge 87b3b51 (implementação 6e8d53f), com seis etapas técnicas e 32 testes unitários aprovados. DOC-03 integrada à main no merge 74ad92c (implementação 40eff28), com 54 testes unitários e cinco opções do menu confirmadas pelo mantenedor. FND-02B1 integrada à main no merge ca56201 (implementação b9b57dd), com 67 testes unitários e sete etapas aprovadas. FND-02B2 integrada à main no merge e93f231 (implementação 841972e), com 82 testes unitários e oito etapas aprovadas. FND-02B3 integrada à main no merge 45ba422 (implementação 3baf4c0), com 98 testes unitários, nove etapas técnicas e 12 verificações funcionais de leitura. FND-02B4 integrada à main no merge 92cb75c (implementação e036223), com 116 testes unitários, dez etapas técnicas e dez verificações funcionais de leitura. FND-03A integrada à main no merge b660538 (implementação be934c2), com 134 testes unitários, onze etapas técnicas e 18 novos testes de persistência de backup com arquivos temporários e simulação de registro. FND-03B integrada à main no merge 2d06fd0 (implementação 4391856), com 150 testes unitários, doze etapas técnicas e 16 novos testes de proteção do plano de energia com arquivos temporários e comandos simulados. FND-03C validada tecnicamente no Windows antes do commit: 184 testes unitários, treze etapas técnicas e 34 novos testes simulados de tipos de registro, SID e preflight de restauração; homologação real de backup e restauração pendente. Não houve remediação real nessas entregas. Os registros iniciais de inspeção e evidências abaixo descrevem o baseline histórico, não o estado de todas as validações atuais. Licença/autorização e disponibilidade do nome pendentes; não há nova release oficial.",
+  "proxima_acao": "Revisar o registro da FND-03C, efetuar commit e merge e confirmar integração pelo Git. Em seguida iniciar FND-03D (restauração segura e resultados parciais), consultando AGENTS.md e os fontes atuais; FND-03E, FND-04 a FND-10 e DOC-04 permanecem pendentes.",
+  "resultados": [
+    "Fontes: validacao.json de 2026-11-30T17:31:02.927095+00:00 e CONTEXTO_IA.md de 2026-11-30T18:00:30.572869+00:00 fornecidos pelo mantenedor.",
+    "Treze etapas técnicas aprovadas com código de saída 0: build (2.929 linhas), PSCheck, Windows PowerShell 5.1, parser oficial, oito suítes PowerShell e testes Python.",
+    "FND-02A: 8/8; FND-02B1: 12/12; FND-02B2: 14/14; FND-02B3: 16/16; FND-02B4: 18/18; FND-03A: 18/18; FND-03B: 16/16; FND-03C: 34/34; Python: 48/48 em 28,518 segundos. Total: 184 testes unitários (136 PowerShell e 48 Python).",
+    "FND-03C: identidade interativa coincidente aceita; administrador alternativo, sessão zero, shell ausente ou ambíguo e hive de outro usuário rejeitados; HKCU resolvido para SID explícito; caminho de máquina independente do shell; caminhos relativos e nomes com wildcard rejeitados.",
+    "Tipos: bits altos de DWORD e QWORD preservados; Binary inclusive vazio e MultiString preservados sem achatamento; ExpandString preservada literalmente em JSON; valores numéricos em texto, bytes inválidos e MultiString inválido rejeitados; Binary e MultiString sobrevivem à serialização JSON.",
+    "Schema 2 exige identidade explícita de usuário. Backup HKCU legado e ExpandString legado bloqueados; backup legado ambíguo impede mutação e restauração em preflight. Mudança de identidade antes da escrita e restauração com outro SID bloqueadas nos cenários simulados. Primeira entrada de backup preservada em escritas repetidas; preferência do chamador preservada.",
+    "Branch feature/fnd-03c-registro; HEAD pré-commit 2d06fd0acde2213cb06b959e93c487b3c9ae6b7e. Contexto reconhece FND-03B no merge 2d06fd0, implementação 4391856.",
+    "SHA-256 técnico correspondente: 34210009d51dc4f7c6622a9cc592dd57ca8a2a4f2d046cfbe04720c33ed8b344. SHA-256 do StationCare.ps1: a965bd9a54c86245a9fe5019f46aedce350d79e9fd7cf91458b52ef2614caa1c.",
+    "Impressão digital das entradas antes/depois igual: 16e43c39164752af27684ee4e8d3fb4f15b6c70bc2d4698d23a8959c6784828f. Contexto reporta 14 entradas alteradas; relatório de testes anterior ao contexto, com impressões digitais coincidentes.",
+    "Bypass restrito ao processo indicado no relatório. Homologação funcional não executada; aceite restrito à validação técnica. Nenhuma mutação real de registro comprovada."
+  ],
+  "pendencias": [
+    "Integração da FND-03C à main ainda não confirmada; registro pré-commit.",
+    "Identidade baseada no proprietário do Explorer na sessão do processo e hive carregado, sem redirecionamento automático. Homologação real em domínio, RDP, shells alternativos e execução elevada com credenciais distintas pendente.",
+    "Backups legados ambíguos devem ser preservados sem inferir SID ou tipo; backups com diferentes SIDs podem bloquear a restauração integral. FND-03D deve tratar preflight, falhas parciais, preservação de pendências, plano de energia e confirmação do estado restaurado.",
+    "FND-03E: homologação controlada de backup e rollback em VM; não autoriza manutenção real ou restauração em produção. Concorrência entre processos, autenticidade e permissões dos backups continuam pendentes.",
+    "FND-02B4 já integrada conforme Git; linha histórica FND-02 no roadmap ainda menciona integração pendente e requer reconciliação documental.",
+    "FND-04 a FND-10, licença/autorização, disponibilidade do nome, avisos Problems, DOC-04, integração automática do relatório ao manifesto e gravação documental transacional pendentes."
+  ]
+}

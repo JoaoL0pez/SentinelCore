@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>SentinelCore</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/sentinelcore.ico</ApplicationIcon>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+    <PackageReference Include="System.Management" Version="10.0.15" />
+    <!-- DESK-05E: only the two pure in-memory models, never the IPC Core project. -->
+    <Compile Include="../SentinelCore.Core/OperationAuthorizationLab.cs" Link="OperationAuthorizationLab.cs" />
+    <Compile Include="../SentinelCore.Core/OperationAuditLab.cs" Link="OperationAuditLab.cs" />
+    <!-- SVC-02A: shared pure rules only, no monitoring host. -->
+    <Compile Include="../SentinelCore.Core/MachineMetricRules.cs" Link="MachineMetricRules.cs" />
+    <!-- ReadStatus.ps1 remains a historical test reference, not an application dependency. -->
+    <None Update="ReadStatus.ps1" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+    <Resource Include="Assets/sentinelcore.ico" />
+    <EmbeddedResource Include="obj/desktop-mock.html" LogicalName="SentinelCore.Desktop.Mock.html" />
+  </ItemGroup>
+</Project>

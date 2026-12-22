@@ -1,0 +1,40 @@
+{
+  "modo": "ativo",
+  "branch": "feature/fnd-09b-build-desktop",
+  "base_commit": "7b24ad4d6dff041972d97eeda6e67c7c668d8c95",
+  "id": "FND-09B",
+  "roadmap_id": "FND-09",
+  "titulo": "Conferência local de reprodutibilidade do build desktop",
+  "data": "2026-12-03",
+  "estado": "Validação técnica Windows aprovada e regressão funcional desktop 8/8 confirmada pelo mantenedor; evidência pré-commit",
+  "estado_roadmap": "Parcial; FND-09A integrada (7b24ad4); FND-09B validada (710 testes, 30 etapas, regressão desktop 8/8), integração B pendente; reprodutibilidade local legado e desktop aprovada; VM e CI pendentes",
+  "baseline_acrescimo": "FND-09A integrada à main no merge 7b24ad4, com impressão digital técnica pós-merge coincidente e regressão desktop 8/8 registrada. FND-09B validada no Windows em 03/12/2026 antes do commit: 710 testes (325 PowerShell, 192 Python e 193 C#), 30 etapas aprovadas, compilação sem erros ou avisos e regressão desktop 8/8 confirmada pelo mantenedor. Dois builds limpos no mesmo ambiente e caminho temporário produziram pacote com SHA-256 igual (SDK 10.0.404); integridade do pacote habitual preservada durante os testes. Motor inalterado. Integração FND-09B pendente; FND-09 parcial.",
+  "proxima_acao": "Conferir prévia e aplicação do registrador vinculado ao relatório integral, revisar diff, integrar FND-09B à main e conferir contexto pós-merge. Iniciar FND-09C: preparar matriz e procedimento de homologação em VM isolada com critérios e evidências, sem presumir disponibilidade de VM ou testes executados; manter CI para avaliação em SEC-01C e remediações reais condicionadas à autorização.",
+  "resultados": [
+    "Relatório integral validacao.json de 2026-12-03T18:34:41.112655+00:00: 710 testes (325 PowerShell, 192 Python e 193 C#), 30 etapas aprovadas, compilação sem erros ou avisos.",
+    "SHA-256 técnico: 89a841410f91c983ad0c2a3feac20298181c2d2596d1ce0c8639ebc181040140; entradas antes/depois iguais: f987144a9449ea6a9b4a4130fe5e66121b086e96e0b2fef6d4934655711dcef5.",
+    "SHA-256 StationCare.ps1: c60fa0f50b82f27d820f8abe139bdf231f9a622591f02a815bfa9560ade7b193; executável desktop habitual: e528a6ae3b1be7f50390c5f8af7939b3637751fd36a8490c418bebecbf6bee61; pacote desktop habitual: 2552947615a82033b0e177ac84120e4a4105527ca9d4bae33e223d72b980e8ed.",
+    "Nove testes Python adicionais em relação à FND-09A; 192 testes Python em 117,627 s, OK. Dez arquivos alterados ou novos; Git antes/depois idêntico. Bypass restrito ao processo conforme relatório.",
+    "Etapa desktop_reproducibility aprovada (DESKTOP_REPRO_OK), SDK 10.0.404, SHA-256 comum dos dois builds temporários: 4b80842f0c5293ae88c51f6cd4284a7677e3b584fa315eac64e41f245be6c31c. Não se afirma igualdade com o pacote habitual. Validador aprovou a conferência final de integridade.",
+    "Etapa build_reproducibility aprovada (BUILD_CHECK_OK); parser oficial PowerShell 5.1, regressões e build desktop aprovados. Motor legado com SHA-256 igual ao relatório anterior.",
+    "Homologação funcional de regressão desktop declarada pelo mantenedor em 03/12/2026, separada da validação técnica.",
+    "Homologação 01/08: Aplicativo inicia sem solicitar UAC.",
+    "Homologação 02/08: Dashboard e as 14 regras de diagnóstico funcionam.",
+    "Homologação 03/08: Detalhes do Microsoft Defender permanecem funcionais.",
+    "Homologação 04/08: Inventários e diagnósticos complementares permanecem funcionais.",
+    "Homologação 05/08: Exportação HTML e JSON funciona normalmente.",
+    "Homologação 06/08: Laboratório de operações permanece exclusivamente simulado.",
+    "Homologação 07/08: Operações administrativas reais permanecem indisponíveis.",
+    "Homologação 08/08: Fechamento e reabertura funcionam normalmente."
+  ],
+  "pendencias": [
+    "Integração FND-09B à main e conferência integral do vínculo ao relatório no Windows pendentes; revisar diff e integridade pós-merge.",
+    "Reprodutibilidade desktop limitada ao mesmo ambiente e caminho temporário, snapshot e SDK; não garante igualdade com build habitual, outros computadores, caches, feeds ou versões. Restore pode consultar feeds configurados. Não comprova assinatura, autenticidade ou proteção contra concorrência hostil.",
+    "Testes em VM e CI pendentes; planejar homologação isolada em FND-09C e CI em SEC-01C.",
+    "Impressão digital conjunta da base reconstruída localmente diverge da cópia Windows; SHA-256 do motor coincide. Homologação manual restrita à regressão desktop.",
+    "FND-08 permanece parcial; demais pendências históricas de segurança, remediação, persistência, paridade e publicação preservadas. Nenhuma operação real autorizada ou habilitada."
+  ],
+  "validacao_sha256": "f47649d4779084e03a19ead22cec3ececc7659800aee7f36879b08a747c4b9a8",
+  "changelog_pendente": "- FND-09B: comparação SHA-256 do pacote desktop em dois builds limpos com o mesmo caminho temporário e SDK .NET 10, sem apagar o build habitual; etapa `desktop_reproducibility` com limite de 300 s e conferência do pacote habitual após os testes. Sem mudanças no aplicativo ou ações reais. Validação Windows e homologação pendentes.",
+  "changelog_final": "- FND-09B: comparação SHA-256 do pacote desktop em dois builds limpos com o mesmo caminho temporário e SDK .NET 10, sem apagar o build habitual; etapa `desktop_reproducibility` com limite de 300 s e conferência do pacote habitual após os testes. Sem mudanças no aplicativo ou ações reais. Validação Windows com 710 testes (325 PowerShell, 192 Python e 193 C#), 30 etapas aprovadas, compilação sem erros ou avisos e regressão funcional desktop 8/8 confirmada pelo mantenedor em 03/12/2026; SDK 10.0.404, dois pacotes temporários idênticos. Integração à main pendente."
+}

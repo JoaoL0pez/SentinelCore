@@ -1,0 +1,38 @@
+{
+  "modo": "ativo",
+  "branch": "feature/fnd-09c-homologacao-vm",
+  "base_commit": "84601febb2705dbb6a83cdf7f745acb4aa371bfc",
+  "id": "FND-09C",
+  "roadmap_id": "FND-09",
+  "titulo": "Preparação da homologação em VM isolada",
+  "data": "2026-12-03",
+  "estado": "Validação técnica Windows aprovada e regressão funcional reduzida e disponibilidade documental 5/5 confirmadas pelo mantenedor; execução em VM não realizada; evidência pré-commit",
+  "estado_roadmap": "Parcial; FND-09A e B integradas (7b24ad4, 84601fe); FND-09C validada (710 testes, 30 etapas, checklist 5/5), integração C pendente; ciclo A–C preparado; execução VM-01 a VM-13 e CI pendentes",
+  "baseline_acrescimo": "FND-09B integrada à main no merge 84601fe, com impressão digital técnica pós-merge coincidente e regressão desktop 8/8 registrada. FND-09C documental validada no Windows em 03/12/2026 antes do commit: 710 testes (325 PowerShell, 192 Python e 193 C#), 30 etapas aprovadas, compilação sem erros ou avisos e checklist reduzido de regressão desktop e disponibilidade documental 5/5 confirmado pelo mantenedor. Matriz de 13 casos em VM preparada, nenhum executado ou homologado nesta entrega. Impressão digital técnica e motor iguais ao relatório anterior; reprodutibilidade local legado e desktop aprovada novamente. Integração FND-09C pendente; FND-09 parcial por execução em VM e CI pendentes.",
+  "proxima_acao": "Conferir prévia e aplicação do registrador vinculado ao relatório integral, revisar diff, integrar FND-09C à main e conferir contexto pós-merge. Iniciar FND-10A: revisar identidade SentinelCore e mapear nomes, créditos e compatibilidade de artefatos, com escopo a confirmar nos fontes atuais; preservar créditos, contratos legados e gates de licença e publicação. Manter execução em VM e CI pendentes, sem liberar remediações reais.",
+  "resultados": [
+    "Relatório integral validacao.json de 2026-12-03T18:55:06.405534+00:00: 710 testes (325 PowerShell, 192 Python e 193 C#), 30 etapas aprovadas, compilação sem erros ou avisos.",
+    "SHA-256 técnico: 89a841410f91c983ad0c2a3feac20298181c2d2596d1ce0c8639ebc181040140; entradas antes/depois iguais: f987144a9449ea6a9b4a4130fe5e66121b086e96e0b2fef6d4934655711dcef5; ambos coincidem com o relatório FND-09B.",
+    "SHA-256 StationCare.ps1: c60fa0f50b82f27d820f8abe139bdf231f9a622591f02a815bfa9560ade7b193; executável desktop habitual: 2c8fedbfa9fbb4f65b47be1df6b1ee89c22473481d8071a31195e1fdc94f760c; pacote desktop habitual: fe05a7712fc55533f9a22de7614ac536ceaaea2501bc18222beee7c4719bc950.",
+    "192 testes Python em 98,536 s, OK. Cinco arquivos documentais alterados ou novos; Git antes/depois idêntico. Bypass restrito ao processo conforme relatório.",
+    "Etapa desktop_reproducibility aprovada (DESKTOP_REPRO_OK), SDK 10.0.404, SHA-256 comum dos dois builds temporários nesta validação: be3c30db5a8a65e74ec22c0983865e1825579826924fbed077a1d6c793743f58. Não se afirma igualdade com o pacote habitual nem com execuções anteriores.",
+    "Etapa build_reproducibility aprovada (BUILD_CHECK_OK); parser oficial PowerShell 5.1, regressões e build desktop aprovados. Motor legado inalterado.",
+    "Matriz de 13 casos VM-01 a VM-13 em docs/HOMOLOGACAO_VM.md, referenciada em README e plano de testes; critérios de isolamento, recuperação, evidência e gates explícitos. A entrega não inclui execução em VM.",
+    "Checklist reduzido de regressão desktop e disponibilidade documental declarado pelo mantenedor em 03/12/2026, separado da validação técnica e sem comprovar execução em VM.",
+    "Homologação 01/05: Aplicativo inicia sem solicitar UAC.",
+    "Homologação 02/05: Dashboard funciona normalmente.",
+    "Homologação 03/05: Operações administrativas reais permanecem indisponíveis.",
+    "Homologação 04/05: Fechamento e reabertura funcionam normalmente.",
+    "Homologação 05/05: Documento docs/HOMOLOGACAO_VM.md disponível para consulta."
+  ],
+  "pendencias": [
+    "Integração FND-09C à main e conferência integral do vínculo ao relatório no Windows pendentes; revisar diff e integridade pós-merge.",
+    "Disponibilidade de VM e execução dos 13 casos por perfil não confirmadas. FND-09C aprova apenas a preparação documental e a regressão reduzida; não encerra a homologação em VM. CI permanece pendente para SEC-01C.",
+    "Reprodutibilidade desktop limitada às duas compilações no mesmo ambiente e caminho temporário; não implica igualdade entre computadores, com pacote habitual ou com execuções anteriores; hashes desktop variaram em relação à FND-09B.",
+    "Impressão digital conjunta da base reconstruída localmente diverge da cópia Windows; SHA-256 do motor coincide.",
+    "FND-03E adiada; FND-08 parcial; demais gates de segurança, persistência, paridade, licença, assinatura e publicação preservados. Nenhuma operação real autorizada ou habilitada."
+  ],
+  "validacao_sha256": "408f6f41d63061591ea00b05cd32e0b845fb89a480f891c883699a5310c68478",
+  "changelog_pendente": "- FND-09C: matriz e procedimento de homologação em VM isolada, 13 casos com critérios e evidência por perfil, pré-requisitos de recuperação, limites de leitura/simulação e gates pendentes explícitos. Sem mudança técnica ou execução em VM. Validação Windows e revisão documental pendentes.",
+  "changelog_final": "- FND-09C: matriz e procedimento de homologação em VM isolada, 13 casos com critérios e evidência por perfil, pré-requisitos de recuperação, limites de leitura/simulação e gates pendentes explícitos. Sem mudança técnica ou execução em VM. Validação Windows com 710 testes (325 PowerShell, 192 Python e 193 C#), 30 etapas aprovadas, compilação sem erros ou avisos e checklist de regressão desktop e disponibilidade documental 5/5 confirmado pelo mantenedor em 03/12/2026. Execução em VM e CI pendentes; integração à main pendente."
+}
