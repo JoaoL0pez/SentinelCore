@@ -2,7 +2,7 @@ using SentinelCore.Desktop;
 
 namespace SentinelCore.ReadTests;
 
-// DESK-15C: fluxo da UI seletiva sobre fixture 15B. Producao Unavailable,
+// DESK-15C/D: fluxo da UI seletiva sobre fixture 15B. Producao Unavailable,
 // selecao vazia inicial, confirmacao vinculada opaca, contagens
 // antes/depois honestas e Desfazer proprio.
 internal static class StartupFlowTests
@@ -12,6 +12,8 @@ internal static class StartupFlowTests
         internal Dictionary<string, byte[]> Approval = new(StringComparer.Ordinal);
         internal HashSet<string> Run = new(StringComparer.Ordinal);
         internal int Writes;
+        internal ManualResetEventSlim? WriteEntered;
+        internal ManualResetEventSlim? WriteRelease;
         public string ScopeProof => StartupSession.HkcuRunScope;
         public bool RunEntryExists(string exactName) => Run.Contains(exactName);
         public bool TryReadApproval(string exactName, out byte[]? bytes)
@@ -22,6 +24,8 @@ internal static class StartupFlowTests
         }
         public void WriteApproval(string exactName, byte[] bytes)
         {
+            WriteEntered?.Set();
+            WriteRelease?.Wait(TimeSpan.FromSeconds(10));
             Writes++;
             Approval[exactName] = bytes.ToArray();
         }
@@ -60,7 +64,7 @@ internal static class StartupFlowTests
         void Check(bool ok, string label)
         {
             if (!ok) throw new Exception("FAIL: " + label);
-            Console.WriteLine($"PASS: {++n:00}/13 {label}");
+            Console.WriteLine($"PASS: {++n:00}/18 {label}");
         }
         var plan = Plan();
         var empty = FixtureFlow(Store());
@@ -99,6 +103,7 @@ internal static class StartupFlowTests
             && userAfter.Habilitados == 0 && userAfter.Desabilitados == 3
             && StartupFlow.CountLines(result).Any(l => l.Contains("sem medicao de tempo")),
             "counts before after honest entries only no performance promise");
+        flow.RequestUndoConfirmation();
         var undone = flow.Undo();
         Check(undone.State == StartupFlowState.Undone && !flow.CanUndo
             && store.Approval["UserOn"].AsSpan().SequenceEqual(Bytes(2))
@@ -145,6 +150,53 @@ internal static class StartupFlowTests
             && !disposed.SetSelection(["SecondOn"])
             && disposed.WaitForRunEnd(TimeSpan.FromSeconds(5)),
             "dispose idempotent seals flow deterministically");
-        Console.WriteLine("DESK-15C startup selective flow: 13 tests passed.");
+
+        var summaryStore = Store();
+        var summary = FixtureFlow(summaryStore);
+        summary.SetPlan(plan); summary.SetSelection(["UserOn", "UserOff"]);
+        summary.Prepare(); summary.RequestConfirmation();
+        var lines = summary.ConfirmationSummaryLines();
+        Check(lines.Length == 2 && lines[0].Contains("UserOn") && lines[0].Contains("habilitado")
+            && lines[0].Contains("desabilitar") && lines[1].Contains("UserOff")
+            && lines[1].Contains("desabilitado") && lines[1].Contains("reabilitar"),
+            "confirmation summary shows action and state per item");
+        summary.Confirm();
+        summary.RunConfirmed(null, CancellationToken.None);
+        var unconfirmed = summary.Undo();
+        Check(unconfirmed.State == StartupFlowState.Completed && summary.CanUndo
+            && summary.RequestUndoConfirmation() && summary.RefuseUndo() && summary.CanUndo
+            && summary.UndoSummaryLines().Length == 2,
+            "undo requires confirmed panel and refusal keeps undo");
+        summary.RequestUndoConfirmation();
+        Check(summary.Undo().State == StartupFlowState.Undone && !summary.CanUndo,
+            "confirmed undo panel executes own undo once");
+        var warnStore = Store();
+        var warn = FixtureFlow(warnStore);
+        warn.SetPlan(plan); warn.SetSelection(["UserOn"]);
+        warn.Prepare(); warn.RequestConfirmation(); warn.Confirm();
+        warn.RunConfirmed(null, CancellationToken.None);
+        bool hadUndo = warn.CanUndo;
+        warn.SetSelection(["SecondOn"]);
+        Check(hadUndo && !warn.CanUndo && warn.UndoLostWarning,
+            "selection change warns undo lost explicitly");
+        var blockStore = Store();
+        blockStore.WriteEntered = new ManualResetEventSlim(false);
+        blockStore.WriteRelease = new ManualResetEventSlim(false);
+        var during = FixtureFlow(blockStore);
+        during.SetPlan(plan); during.SetSelection(["UserOn", "SecondOn"]);
+        during.Prepare(); during.RequestConfirmation(); during.Confirm();
+        int callbacks = 0;
+        var task = Task.Run(() => during.RunConfirmed((_, _) => Interlocked.Increment(ref callbacks),
+            CancellationToken.None));
+        bool entered = blockStore.WriteEntered.Wait(TimeSpan.FromSeconds(5));
+        Parallel.For(0, 8, _ => during.Dispose());
+        bool sealedDuring = entered && during.IsRunning && !during.CanUndo;
+        blockStore.WriteRelease.Set();
+        bool finished = task.Wait(TimeSpan.FromSeconds(10));
+        Check(sealedDuring && finished && during.IsDisposed && !during.CanUndo
+            && during.WaitForRunEnd(TimeSpan.FromSeconds(5))
+            && task.Result.Reconciles,
+            "dispose during execution deterministic reconciles no undo");
+        Console.WriteLine("DESK-15C/D startup selective flow: 18 tests passed.");
     }
 }

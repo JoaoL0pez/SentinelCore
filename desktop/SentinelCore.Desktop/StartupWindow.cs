@@ -5,7 +5,7 @@ using System.Windows.Threading;
 
 namespace SentinelCore.Desktop;
 
-// DESK-15C: UI seletiva honesta de inicializacao. Coleta somente leitura
+// DESK-15C/D: UI seletiva honesta de inicializacao. Coleta somente leitura
 // (ReadStartup), plano 15A com selecao inicialmente vazia e nenhuma
 // recomendacao automatica; itens inelegiveis aparecem desabilitados com o
 // motivo. Preparar/confirmar passa pelo StartupFlow; producao e
@@ -59,6 +59,12 @@ internal sealed class StartupWindow : Window
         panel.Children.Add(confirmPanel);
         var undoButton = new Button { Content = "Desfazer alteração aplicada", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         panel.Children.Add(undoButton);
+        var undoPanel = new StackPanel { Visibility = Visibility.Collapsed };
+        var undoSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
+        var undoConfirmButton = new Button { Content = "Confirmar Desfazer destes itens", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var undoRefuseButton = new Button { Content = "Cancelar Desfazer (não executar)", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        undoPanel.Children.Add(undoSummary); undoPanel.Children.Add(undoConfirmButton); undoPanel.Children.Add(undoRefuseButton);
+        panel.Children.Add(undoPanel);
         panel.Children.Add(close);
 
         var flow = StartupFlow.CreateProduction();
@@ -72,8 +78,11 @@ internal sealed class StartupWindow : Window
         {
             var names = SelectedNames();
             selectedSummary.Text = $"Selecionados: {names.Length} de até 32. Nenhuma autorização de alteração.";
-            countdown.Stop(); confirmPanel.Visibility = Visibility.Collapsed; flowSummary.Text = "";
+            countdown.Stop(); confirmPanel.Visibility = Visibility.Collapsed; undoPanel.Visibility = Visibility.Collapsed; flowSummary.Text = "";
+            bool hadUndo = flow.CanUndo;
             flow.SetSelection(names);
+            if (hadUndo && flow.UndoLostWarning)
+                flowSummary.Text = "Aviso: mudar a seleção descartou a sessão aplicada e o Desfazer não está mais disponível. Nenhuma nova alteração foi feita.";
             prepareButton.IsEnabled = active is null && flow.State == StartupFlowState.Selected;
             undoButton.IsEnabled = flow.CanUndo;
         }
@@ -121,8 +130,8 @@ internal sealed class StartupWindow : Window
         void ShowConfirmation()
         {
             var names = flow.Selection;
-            confirmSummary.Text = $"Confirmar exatamente estes {names.Count} item(ns) do usuário atual (até 32):\n" +
-                string.Join("\n", names.Select(n => "· " + n)) +
+            confirmSummary.Text = $"Confirmar exatamente estes {names.Count} item(ns) do usuário atual (até 32), com estado atual e ação por item:\n" +
+                string.Join("\n", flow.ConfirmationSummaryLines().Select(l => "· " + l)) +
                 "\nA confirmação vale por no máximo 2 minutos e uma única vez. Cancelar, fechar ou deixar expirar significa não executar.";
             confirmPanel.Visibility = Visibility.Visible;
             countdown.Start();
@@ -195,9 +204,24 @@ internal sealed class StartupWindow : Window
                 if (pendingClose) { pendingClose = false; Close(); }
             }
         };
-        undoButton.Click += async (_, _) =>
+        undoButton.Click += (_, _) =>
         {
-            if (active is not null || !flow.CanUndo) return;
+            if (active is not null || !flow.RequestUndoConfirmation()) return;
+            undoSummary.Text = "Desfazer exatamente estes itens aplicados, restaurando o estado original de cada um:\n" +
+                string.Join("\n", flow.UndoSummaryLines().Select(l => "· " + l)) +
+                "\nCancelar significa não desfazer; o Desfazer continua disponível.";
+            undoPanel.Visibility = Visibility.Visible;
+        };
+        undoRefuseButton.Click += (_, _) =>
+        {
+            flow.RefuseUndo(); undoPanel.Visibility = Visibility.Collapsed;
+            flowSummary.Text = "Desfazer cancelado. Nada foi alterado; o Desfazer continua disponível.";
+            undoButton.IsEnabled = flow.CanUndo;
+        };
+        undoConfirmButton.Click += async (_, _) =>
+        {
+            if (active is not null || !flow.UndoConfirmationPending) return;
+            undoPanel.Visibility = Visibility.Collapsed;
             undoButton.IsEnabled = false; flowSummary.Text = "Desfazendo alteração aplicada…";
             var result = await Task.Run(() => flow.Undo(), lifetime);
             flowSummary.Text = result.State == StartupFlowState.Undone
@@ -228,7 +252,7 @@ internal sealed class StartupWindow : Window
             Background = new SolidColorBrush(Color.FromRgb(16, 28, 41)); Foreground = new SolidColorBrush(Color.FromRgb(235, 245, 255));
             list.Background = new SolidColorBrush(Color.FromRgb(29, 47, 65)); list.Foreground = Foreground;
             if (owner.TryFindResource("ToolbarButtonStyle") is Style style)
-                foreach (var button in new[] { collect, cancel, close, prepareButton, confirmButton, refuseButton, undoButton }) button.Style = style;
+                foreach (var button in new[] { collect, cancel, close, prepareButton, confirmButton, refuseButton, undoButton, undoConfirmButton, undoRefuseButton }) button.Style = style;
         }
     }
 }

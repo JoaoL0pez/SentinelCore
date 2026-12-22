@@ -895,8 +895,8 @@ class ValidationTests(unittest.TestCase):
                          ['DESK-15A startup plan: 10 tests passed.'] +
                          [f'PASS: {i:02d}/17 {label}' for i, label in enumerate(('production unavailable without fallback or real write', 'exact identity and HKCU Run proof required', 'confirmation binds session digest principal scope and expiry', 'disable applies canonical bytes and reconciles', 'undo restores original bytes exactly', 'absence original undo deletes created value', 're-enable uses same closure apply and undo', 'divergence before apply blocks without write', 'cancellation preserves applied and reconciles', 'indeterminate readback blocks without retry', 'one-shot apply and one-shot undo refuse replay', 'empty machine and duplicate selection rejected', 'concurrent dispose idempotent and refuses later use', 'dispose in progress callback stops without further callback', 'concurrent apply and undo refused while operation running', 'dispose during running apply deterministic no callback after dispose', 'undo divergence blocks without write'), 1)] +
                          ['DESK-15B startup session fixture: 17 tests passed.'] +
-                         [f'PASS: {i:02d}/13 {label}' for i, label in enumerate(('initial selection empty nothing pre-marked or prepared', 'production unavailable without confirmation panel or fallback', 'machine alias duplicate and unknown selection rejected', 'prepare and confirmation panel bound to two minutes', 'confirm gesture issues bound confirmation once', 'confirmed subset only completes with monotonic progress', 'counts before after honest entries only no performance promise', 'own undo restores bytes and counts', 'refusal means do not execute and preserves fixture', 'confirmation timeout expires without execution', 'selection change invalidates preparation and confirmation', 'cancellation partial reconciles counts and keeps undo', 'dispose idempotent seals flow deterministically'), 1)] +
-                         ['DESK-15C startup selective flow: 13 tests passed.']) + "\n"
+                         [f'PASS: {i:02d}/18 {label}' for i, label in enumerate(('initial selection empty nothing pre-marked or prepared', 'production unavailable without confirmation panel or fallback', 'machine alias duplicate and unknown selection rejected', 'prepare and confirmation panel bound to two minutes', 'confirm gesture issues bound confirmation once', 'confirmed subset only completes with monotonic progress', 'counts before after honest entries only no performance promise', 'own undo restores bytes and counts', 'refusal means do not execute and preserves fixture', 'confirmation timeout expires without execution', 'selection change invalidates preparation and confirmation', 'cancellation partial reconciles counts and keeps undo', 'dispose idempotent seals flow deterministically', 'confirmation summary shows action and state per item', 'undo requires confirmed panel and refusal keeps undo', 'confirmed undo panel executes own undo once', 'selection change warns undo lost explicitly', 'dispose during execution deterministic reconciles no undo'), 1)] +
+                         ['DESK-15C/D startup selective flow: 18 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -1036,6 +1036,21 @@ class ValidationTests(unittest.TestCase):
         self.assertIn("nenhuma entrada é recomendada", window)
         self.assertIn("indisponível nesta versão", window)
         self.assertIn("Deactivated", window)
+
+    def test_desk15d_homologation_boundary(self):
+        root = Path(__file__).resolve().parents[1]
+        flow = (root / "desktop" / "SentinelCore.Desktop" / "StartupFlow.cs").read_text(encoding="utf-8-sig")
+        for token in ("ConfirmationSummaryLines", "UndoSummaryLines", "RequestUndoConfirmation",
+                      "RefuseUndo", "UndoLostWarning"):
+            self.assertIn(token, flow)
+        window = (root / "desktop" / "SentinelCore.Desktop" / "StartupWindow.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("estado atual e ação por item", window)
+        self.assertIn("Confirmar Desfazer destes itens", window)
+        self.assertIn("o Desfazer não está mais disponível", window)
+        evidence = (root / "docs" / "evidencias" / "DESK-15D.md").read_text(encoding="utf-8-sig")
+        self.assertIn("fluxo com fixtures e produção recusada", evidence)
+        self.assertIn("homologação visual", evidence)
+        self.assertIn("não executada", evidence)
 
     def test_desk15b01_concurrent_dispose_deterministic(self):
         root = Path(__file__).resolve().parents[1]
@@ -1267,7 +1282,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 768)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 773)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -1575,7 +1590,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 768)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 773)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

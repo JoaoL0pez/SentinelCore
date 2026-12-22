@@ -1,6 +1,6 @@
 namespace SentinelCore.Desktop;
 
-// DESK-15C: controlador de fluxo da UI seletiva de inicializacao (sem WPF),
+// DESK-15C/D: controlador de fluxo da UI seletiva de inicializacao (sem WPF),
 // espelhando o desenho do DESK-14B/C. A janela so renderiza esta maquina
 // de estados; o renderizador nunca fornece alvos nem consentimento.
 // Selecao inicialmente vazia, sem recomendacao automatica; somente itens
@@ -53,6 +53,9 @@ internal sealed class StartupFlow : IDisposable
     private bool confirmed;
     private bool running;
     private bool undoAvailable;
+    private bool undoConfirmationPending;
+    private bool undoLostWarning;
+    private string[] appliedSelection = [];
     private bool disposeRequested;
     private bool disposed;
     private int generation;
@@ -73,6 +76,10 @@ internal sealed class StartupFlow : IDisposable
     internal bool IsDisposed { get { lock (gate) return disposed; } }
     internal bool IsRunning { get { lock (gate) return running; } }
     internal bool CanUndo { get { lock (gate) return undoAvailable && !running && !disposed; } }
+    internal bool UndoConfirmationPending { get { lock (gate) return undoConfirmationPending; } }
+    // Aviso explicito: mudar selecao/plano apos aplicar descarta a sessao e
+    // perde o Desfazer; a UI deve mostrar isto, nunca perder em silencio.
+    internal bool UndoLostWarning { get { lock (gate) return undoLostWarning; } }
     internal bool WaitForRunEnd(TimeSpan timeout) => runEnded.Wait(timeout);
     internal IReadOnlyList<string> Selection => selection;
     internal int SelectionCount => selection.Length;
@@ -90,6 +97,7 @@ internal sealed class StartupFlow : IDisposable
         lock (gate)
         {
             if (running || disposed) return false;
+            if (undoAvailable) undoLostWarning = true;
             DiscardSessionLocked();
             generation++;
             plan = newPlan;
@@ -108,6 +116,7 @@ internal sealed class StartupFlow : IDisposable
         lock (gate)
         {
             if (running || disposed || plan is null) return false;
+            if (undoAvailable) undoLostWarning = true;
             DiscardSessionLocked();
             generation++;
             undoAvailable = false;
@@ -195,6 +204,59 @@ internal sealed class StartupFlow : IDisposable
             confirmation = session.Confirm(remaining);
             confirmed = true;
             return true;
+        }
+    }
+
+    // Resumo de confirmacao por item (ressalva 15C): nome, estado atual e
+    // acao proposta de cada item selecionado, para o painel mostrar
+    // exatamente o que sera alterado. Somente leitura do plano.
+    internal string[] ConfirmationSummaryLines()
+    {
+        lock (gate)
+        {
+            if (plan is null) return [];
+            return selection.Select(name =>
+            {
+                var item = plan.Itens.Single(x => x.Elegivel && x.Nome == name);
+                return $"{item.Nome} · estado atual: {item.EstadoAtual} · acao: {item.AcaoProposta}";
+            }).ToArray();
+        }
+    }
+
+    // Resumo do Desfazer por item aplicado: restaurar estado original.
+    internal string[] UndoSummaryLines()
+    {
+        lock (gate)
+        {
+            if (plan is null || !undoAvailable) return [];
+            return appliedSelection.Select(name =>
+            {
+                var item = plan.Itens.Single(x => x.Elegivel && x.Nome == name);
+                return $"{item.Nome} · restaurar estado original: {item.EstadoAtual} (desfazer {item.AcaoProposta})";
+            }).ToArray();
+        }
+    }
+
+    // Desfazer exige painel confirmado proprio (ressalva 15C): abrir o
+    // painel nao executa; recusar mantem o Desfazer disponivel; Undo()
+    // sem painel confirmado recusa sem tocar a sessao.
+    internal bool RequestUndoConfirmation()
+    {
+        lock (gate)
+        {
+            if (disposed || running || !undoAvailable || session is null) return false;
+            undoConfirmationPending = true;
+            return true;
+        }
+    }
+
+    internal bool RefuseUndo()
+    {
+        lock (gate)
+        {
+            if (!undoConfirmationPending) return false;
+            undoConfirmationPending = false;
+            return undoAvailable;
         }
     }
 
@@ -323,8 +385,9 @@ internal sealed class StartupFlow : IDisposable
         {
             running = false;
             State = final;
-            undoAvailable = result is not null && result.Applied > 0 &&
+            undoAvailable = !disposeRequested && result is not null && result.Applied > 0 &&
                 final is StartupFlowState.Completed or StartupFlowState.Blocked or StartupFlowState.Cancelled;
+            if (undoAvailable) appliedSelection = selection.Where((_, i) => result!.Outcomes[i] == StartupItemOutcome.Applied).ToArray();
             if (!undoAvailable && ReferenceEquals(session, current)) session = null;
             if (disposeRequested) disposed = true;
             flowResult = ResultLocked(final, result?.Outcomes ?? NotStarted());
@@ -342,11 +405,12 @@ internal sealed class StartupFlow : IDisposable
         StartupSession current;
         lock (gate)
         {
-            if (disposed || running || !undoAvailable || session is null)
+            if (disposed || running || !undoAvailable || !undoConfirmationPending || session is null)
                 return ResultLocked(State, NotStarted());
             current = session;
             running = true;
             undoAvailable = false;
+            undoConfirmationPending = false;
             runEnded.Reset();
         }
         StartupSessionResult? result = null;
@@ -405,6 +469,8 @@ internal sealed class StartupFlow : IDisposable
         confirmation = null;
         confirmed = false;
         undoAvailable = false;
+        undoConfirmationPending = false;
+        appliedSelection = [];
         session?.Dispose();
         session = null;
     }

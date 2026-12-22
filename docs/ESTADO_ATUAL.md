@@ -1,4 +1,4 @@
-# Estado atual — handoff 22/12/2026 (DESK-15C candidato)
+# Estado atual — handoff 22/12/2026 (DESK-15D candidato)
 
 DESK-14 completo e mergeado (14D em `f25137d`). DESK-15A candidato
 (plano somente leitura), DESK-15B+01 candidato (sessão one-shot com
@@ -8,7 +8,7 @@ vazia inicial, confirmação vinculada opaca, contagens antes/depois de
 entradas apenas e Desfazer próprio; produção `Unavailable`, escrita
 real em registro proibida neste bloco, sem recomendação automática nem
 promessa de desempenho. Validação Windows, revisão cruzada e
-homologação visual pendentes. Ver `docs/evidencias/DESK-15C.md`.
+homologação visual pendentes. DESK-15D candidato: ressalvas da revisão 15C incorporadas (resumo por item, Desfazer com painel confirmado, aviso ao perder Desfazer, Dispose durante execução com teste) e homologação integrada limitada documental/regressão, declaração limitada "fluxo com fixtures e produção recusada", visual não executada. Ver `docs/evidencias/DESK-15D.md`.
 
 DESK-14A mergeado na `main` em `164103e` (31/31, 1.681 testes reais),
 DESK-14B mergeado em `9de29d2` (31/31, 1.705 testes reais) e
