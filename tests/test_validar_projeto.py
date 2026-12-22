@@ -908,7 +908,9 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/20 {label}' for i, label in enumerate(('history minimized projection name severity state action', 'fixed documented source no personal path user process fields', 'empty consulted history is window fact not clean verdict', 'closed thirty day window boundary kept older excluded', 'limit fifty explicit truncation newest first', 'third party passive defender unavailable never no threats', 'unknown defender mode unavailable honest', 'denied source unavailable elevation never requested', 'missing source unavailable not empty history', 'invalid row partial explicit valid row kept', 'missing catalog identity partial name severity unknown not invented', 'duplicate catalog identity divergent partial first kept not last wins', 'path like threat name dropped minimized', 'closed state enum ambiguous action never guessed', 'cancellation before query cooperative', 'integral widths accepted valid family slash name kept not path', 'incomplete catalog identity partial declared name severity not invented', 'future row excluded unknown fields partial never consulted', 'slash path name dropped strict family format bang suffix kept', 'duplicate detection row partial single item not inflated'), 1)] +
                          ['DESK-17B defender detection history: 20 tests passed.'] +
                          [f'PASS: {i:02d}/25 {label}' for i, label in enumerate(('inspection explicit gesture only nothing collected on open', 'explicit run progress per source complete coverage', 'summary read only complementary coverage volatile guidance', 'no alerts never absence of threats verdict', 'alerts carry reason source time windows security guidance', 'forbidden texts absent no verdict score or threat action', 'empty history window fact not clean verdict', 'history item described past defender action no action offered', 'history unavailable honest never no detections', 'source failure partial unknown never ok', 'passive mode passed to history unknown context', 'cancellation publishes no partial result', 'volatile result cleared on close dispose idempotent', 'truncated history partial explicit limit', 'effective coverage includes dependent history never complete when unavailable', 'confirmation scope sources limits defender only history informed gesture', 'unconfirmed expired wrong scope confirmation collects nothing', 'active history detection alerts summary coverage never complete unknown action', 'inconsistent history snapshot downgraded partial never shown as fact', 'history accepted only with normal mode sampled same inspection', 'known active abandoned history alerts coverage never complete', 'inconsistent path identity history items hidden count alert single', 'confirmation one shot bound instance replay cross flow collect nothing', 'empty partial history declared source window limit coverage no threat conclusion', 'clear during run publishes nothing result expires stale empty coverage partial'), 1)] +
-                         ['DESK-17C security inspection flow: 25 tests passed.']) + "\n"
+                         ['DESK-17C security inspection flow: 25 tests passed.'] +
+                         [f'PASS: {i:02d}/14 {label}' for i, label in enumerate(('fixture nova versao completa sem autorizar acao', 'sem nova versao apenas cobertura completa', 'parcial indisponivel mesmo com candidata', 'versao publica nao atribuida sem consultar fonte', 'versao instalada desconhecida indisponivel', 'sem confirmacao fonte nao consultada', 'confirmacao forjada outra instancia ou canal nao consulta', 'confirmacao expirada e replay nao consultam', 'catalogo duplicado ambiguo indisponivel', 'falha de fonte indisponivel honesto', 'coleta expirada nunca sem nova versao', 'canal estavel ignora beta e beta considera', 'clear durante coleta nao publica resultado', 'retencao volatil cinco minutos e dispose deterministico'), 1)] +
+                         ['DESK-18A update check flow: 14 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -1146,7 +1148,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17a_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 67]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 82]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1208,7 +1210,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17c_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 26]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 41]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1350,6 +1352,23 @@ class ValidationTests(unittest.TestCase):
             self.assertIn(token, evidence)
         desk = (root / "docs" / "DESK-17.md").read_text(encoding="utf-8-sig")
         self.assertIn("17D — Homologação integrada limitada", desk)
+
+    def test_desk18a_update_check_readonly_boundary(self):
+        root = Path(__file__).resolve().parents[1]
+        flow = (root / "desktop" / "SentinelCore.Desktop" / "UpdateCheckFlow.cs").read_text(encoding="utf-8-sig")
+        for token in ("UpdateCheckSourceKind { Fixture }", "PublicVersion = null",
+                      "versao-publica-nao-atribuida", "cobertura-parcial",
+                      "ConfirmationValidity = TimeSpan.FromMinutes(2)",
+                      "ResultRetention = TimeSpan.FromMinutes(5)",
+                      "Descoberta nao autoriza", "sem rede"):
+            self.assertIn(token, flow)
+        for forbidden in ("HttpClient", "Process.Start", "File.Write", "Download",
+                          "baixar agora", "instalar agora", "voce esta atualizado"):
+            self.assertNotIn(forbidden, flow)
+        evidence = (root / "docs" / "evidencias" / "DESK-18A.md").read_text(encoding="utf-8-sig")
+        for token in ("somente leitura", "fixture", "nenhum download",
+                      "Base candidata não formalizada", "não validada no Windows"):
+            self.assertIn(token, evidence)
 
     def test_desk15b01_concurrent_dispose_deterministic(self):
         root = Path(__file__).resolve().parents[1]
@@ -1581,7 +1600,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 885)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 899)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -1889,7 +1908,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 885)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 899)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

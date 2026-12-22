@@ -263,6 +263,7 @@ try
     SentinelCore.ReadTests.SecurityInspectionTests.Run();
     SentinelCore.ReadTests.DefenderHistoryTests.Run();
     await SentinelCore.ReadTests.SecurityInspectionFlowTests.RunAsync();
+    await SentinelCore.ReadTests.UpdateCheckFlowTests.RunAsync();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
