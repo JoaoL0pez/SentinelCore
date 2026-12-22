@@ -18,12 +18,28 @@ internal static class StartupSessionTests
             bytes = value?.ToArray();
             return found;
         }
-        public void WriteApproval(string exactName, byte[] bytes)
+        public virtual void WriteApproval(string exactName, byte[] bytes)
         {
             Writes++;
             Approval[exactName] = CorruptOnWrite ? new byte[] { 9, 9, 9 } : bytes.ToArray();
         }
         public void DeleteApproval(string exactName) => Approval.Remove(exactName);
+    }
+
+    private sealed class BlockingStore : FixtureStore
+    {
+        internal readonly ManualResetEventSlim Entered = new(false);
+        internal readonly ManualResetEventSlim Release = new(false);
+        private int calls;
+        public override void WriteApproval(string exactName, byte[] bytes)
+        {
+            if (Interlocked.Increment(ref calls) == 1)
+            {
+                Entered.Set();
+                Release.Wait(TimeSpan.FromSeconds(30));
+            }
+            base.WriteApproval(exactName, bytes);
+        }
     }
 
     private static byte[] Bytes(byte first, byte tail = 0)
@@ -54,7 +70,7 @@ internal static class StartupSessionTests
         void Check(bool ok, string label)
         {
             if (!ok) throw new Exception("FAIL: " + label);
-            Console.WriteLine($"PASS: {++n:00}/12 {label}");
+            Console.WriteLine($"PASS: {++n:00}/17 {label}");
         }
         var plan = Plan();
         Check(StartupSession.TryOpenProduction() is null
@@ -133,6 +149,62 @@ internal static class StartupSessionTests
             && StartupSession.PrepareFixture(plan, ["UserOn", "UserOn"], Principal, Store()) is null
             && plan.SelecaoInicial.Length == 0,
             "empty machine and duplicate selection rejected");
-        Console.WriteLine("DESK-15B startup session fixture: 12 tests passed.");
+        var disposeStore = Store();
+        var disposed = StartupSession.PrepareFixture(plan, ["UserOn"], Principal, disposeStore)!;
+        Parallel.For(0, 32, _ => disposed.Dispose());
+        var afterDispose = disposed.ApplyFixture(disposed.Confirm(), CancellationToken.None);
+        Check(disposed.IsDisposed && !afterDispose.Accepted && !disposed.UndoFixture().Accepted
+            && disposeStore.Writes == 0 && disposed.WaitForOperationEnd(TimeSpan.FromSeconds(5)),
+            "concurrent dispose idempotent and refuses later use");
+        var callbackStore = Store();
+        var callbackSession = StartupSession.PrepareFixture(plan, ["UserOn", "SecondOn"], Principal, callbackStore)!;
+        int callbacks = 0;
+        var callbackResult = callbackSession.ApplyFixture(callbackSession.Confirm(), CancellationToken.None,
+            (_, _) => { callbacks++; callbackSession.Dispose(); });
+        Check(callbackResult.State == StartupSessionState.Cancelled && callbackResult.Applied == 1
+            && callbackResult.CancelledCount == 1 && callbackResult.Reconciles && callbacks == 1
+            && callbackStore.Writes == 1 && callbackSession.WaitForOperationEnd(TimeSpan.FromSeconds(5)),
+            "dispose in progress callback stops without further callback");
+        var blocking = new BlockingStore();
+        blocking.Run.UnionWith(["UserOn", "SecondOn"]);
+        blocking.Approval["UserOn"] = Bytes(2); blocking.Approval["SecondOn"] = Bytes(2);
+        var running = StartupSession.PrepareFixture(plan, ["UserOn", "SecondOn"], Principal, blocking)!;
+        var runningTask = Task.Run(() => running.ApplyFixture(running.Confirm(), CancellationToken.None));
+        bool entered = blocking.Entered.Wait(TimeSpan.FromSeconds(10));
+        var concurrentUndo = running.UndoFixture();
+        var concurrentApply = running.ApplyFixture(running.Confirm(), CancellationToken.None);
+        blocking.Release.Set();
+        var runningResult = runningTask.Result;
+        Check(entered && !concurrentUndo.Accepted && !concurrentApply.Accepted
+            && runningResult.State == StartupSessionState.Completed && runningResult.Applied == 2
+            && running.UndoFixture().State == StartupSessionState.Completed,
+            "concurrent apply and undo refused while operation running");
+        var blocking2 = new BlockingStore();
+        blocking2.Run.UnionWith(["UserOn", "SecondOn"]);
+        blocking2.Approval["UserOn"] = Bytes(2); blocking2.Approval["SecondOn"] = Bytes(2);
+        var victim = StartupSession.PrepareFixture(plan, ["UserOn", "SecondOn"], Principal, blocking2)!;
+        int victimCallbacks = 0;
+        var victimTask = Task.Run(() => victim.ApplyFixture(victim.Confirm(), CancellationToken.None,
+            (_, _) => Interlocked.Increment(ref victimCallbacks)));
+        bool entered2 = blocking2.Entered.Wait(TimeSpan.FromSeconds(10));
+        Parallel.For(0, 16, _ => victim.Dispose());
+        blocking2.Release.Set();
+        var victimResult = victimTask.Result;
+        Check(entered2 && victimResult.State == StartupSessionState.Cancelled && victimResult.Applied == 1
+            && victimResult.CancelledCount == 1 && victimResult.Reconciles && victimCallbacks == 0
+            && blocking2.Writes == 1 && victim.WaitForOperationEnd(TimeSpan.FromSeconds(5)),
+            "dispose during running apply deterministic no callback after dispose");
+        var undoDivergedStore = Store();
+        var undoDiverged = StartupSession.PrepareFixture(plan, ["UserOn", "SecondOn"], Principal, undoDivergedStore)!;
+        undoDiverged.ApplyFixture(undoDiverged.Confirm(), CancellationToken.None);
+        int writesBeforeUndo = undoDivergedStore.Writes;
+        undoDivergedStore.Approval["SecondOn"] = Bytes(3, 9);
+        var undoDivergedResult = undoDiverged.UndoFixture();
+        Check(undoDivergedResult.State == StartupSessionState.Blocked
+            && undoDivergedStore.Writes == writesBeforeUndo
+            && undoDivergedStore.Approval["SecondOn"].AsSpan().SequenceEqual(Bytes(3, 9))
+            && ReadStartup.ApprovalState(undoDivergedStore.Approval["UserOn"]) == "desabilitado",
+            "undo divergence blocks without write");
+        Console.WriteLine("DESK-15B startup session fixture: 17 tests passed.");
     }
 }

@@ -67,6 +67,8 @@ internal sealed class StartupSession : IDisposable
     private bool consumed;
     private bool undoUsed;
     private bool disposed;
+    private bool operationRunning;
+    private readonly ManualResetEventSlim operationEnded = new(true);
 
     private StartupSession(StartupPlanItem[] items, byte[]?[] snapshot,
         string principal, IStartupApprovalFixtureStore store, Func<DateTimeOffset> clock)
@@ -81,6 +83,38 @@ internal sealed class StartupSession : IDisposable
     }
 
     internal int ItemCount => items.Length;
+    internal bool IsDisposed { get { lock (gate) return disposed; } }
+    // Desfecho deterministico do Dispose concorrente (15B-01): Dispose nao
+    // espera nem lanca; marca a sessao, a operacao em andamento para entre
+    // itens (restante Cancelled no Apply, Blocked no Undo), nenhum callback
+    // de progresso e invocado apos o Dispose e WaitForOperationEnd observa
+    // o fim. Nao chamar WaitForOperationEnd de dentro do callback.
+    internal bool WaitForOperationEnd(TimeSpan timeout) => operationEnded.Wait(timeout);
+
+    private StartupItemOutcome[] SnapshotOutcomes() { lock (gate) return outcomes.ToArray(); }
+    private void SetOutcome(int i, StartupItemOutcome value) { lock (gate) outcomes[i] = value; }
+
+    // Posse exclusiva da operacao: Apply/Undo concorrentes nao se
+    // intercalam; o segundo e recusado sem tocar a fixture. A referencia
+    // local da store sobrevive ao Dispose concorrente.
+    private bool TryBeginOperation(out IStartupApprovalFixtureStore? active)
+    {
+        lock (gate)
+        {
+            active = null;
+            if (disposed || operationRunning || store is null) return false;
+            operationRunning = true;
+            operationEnded.Reset();
+            active = store;
+            return true;
+        }
+    }
+
+    private void EndOperation()
+    {
+        lock (gate) operationRunning = false;
+        operationEnded.Set();
+    }
 
     // Producao recusada sem fallback enquanto escrita real for gate.
     internal static StartupSession? TryOpenProduction() => null;
@@ -159,84 +193,109 @@ internal sealed class StartupSession : IDisposable
     internal StartupSessionResult ApplyFixture(StartupConfirmation? confirmation,
         CancellationToken token, Action<int, int>? progress = null)
     {
-        if (!Claim(confirmation) || store is null)
-            return new(false, StartupSessionState.Refused, outcomes.ToArray());
-        for (int i = 0; i < items.Length; i++)
+        if (!TryBeginOperation(out var active) || active is null)
+            return new(false, StartupSessionState.Refused, SnapshotOutcomes());
+        try
         {
-            if (token.IsCancellationRequested)
+            if (!Claim(confirmation))
+                return new(false, StartupSessionState.Refused, SnapshotOutcomes());
+            for (int i = 0; i < items.Length; i++)
             {
-                for (int j = i; j < items.Length; j++) outcomes[j] = StartupItemOutcome.Cancelled;
-                return new(true, StartupSessionState.Cancelled, outcomes.ToArray());
-            }
-            try
-            {
-                if (!store.RunEntryExists(items[i].Nome)) throw new InvalidOperationException("Run entry vanished.");
-                bool present = store.TryReadApproval(items[i].Nome, out byte[]? current);
-                if (!SameBytes(present ? current : null, snapshot[i]))
+                if (token.IsCancellationRequested || IsDisposed)
                 {
-                    outcomes[i] = StartupItemOutcome.Blocked;
-                    return new(true, StartupSessionState.Blocked, outcomes.ToArray());
+                    for (int j = i; j < items.Length; j++) SetOutcome(j, StartupItemOutcome.Cancelled);
+                    return new(true, StartupSessionState.Cancelled, SnapshotOutcomes());
                 }
-                byte[] target = TargetBytes(items[i].AcaoProposta);
-                store.WriteApproval(items[i].Nome, target);
-                bool verified = store.TryReadApproval(items[i].Nome, out byte[]? after)
-                    && SameBytes(after, target)
-                    && ReadStartup.ApprovalState(after) ==
-                        (items[i].AcaoProposta == "desabilitar" ? "desabilitado" : "habilitado");
-                if (!verified)
+                try
                 {
-                    outcomes[i] = StartupItemOutcome.Blocked;
-                    return new(true, StartupSessionState.Blocked, outcomes.ToArray());
+                    if (!active.RunEntryExists(items[i].Nome)) throw new InvalidOperationException("Run entry vanished.");
+                    bool present = active.TryReadApproval(items[i].Nome, out byte[]? current);
+                    if (!SameBytes(present ? current : null, snapshot[i]))
+                    {
+                        SetOutcome(i, StartupItemOutcome.Blocked);
+                        return new(true, StartupSessionState.Blocked, SnapshotOutcomes());
+                    }
+                    byte[] target = TargetBytes(items[i].AcaoProposta);
+                    active.WriteApproval(items[i].Nome, target);
+                    bool verified = active.TryReadApproval(items[i].Nome, out byte[]? after)
+                        && SameBytes(after, target)
+                        && ReadStartup.ApprovalState(after) ==
+                            (items[i].AcaoProposta == "desabilitar" ? "desabilitado" : "habilitado");
+                    if (!verified)
+                    {
+                        SetOutcome(i, StartupItemOutcome.Blocked);
+                        return new(true, StartupSessionState.Blocked, SnapshotOutcomes());
+                    }
+                }
+                catch (Exception)
+                {
+                    SetOutcome(i, StartupItemOutcome.Blocked);
+                    return new(true, StartupSessionState.Blocked, SnapshotOutcomes());
+                }
+                SetOutcome(i, StartupItemOutcome.Applied);
+                if (progress is not null && !IsDisposed)
+                {
+                    try { progress(SnapshotOutcomes().Count(o => o == StartupItemOutcome.Applied), items.Length); }
+                    catch (Exception)
+                    {
+                        return new(true, StartupSessionState.Blocked, SnapshotOutcomes());
+                    }
                 }
             }
-            catch (Exception)
-            {
-                outcomes[i] = StartupItemOutcome.Blocked;
-                return new(true, StartupSessionState.Blocked, outcomes.ToArray());
-            }
-            outcomes[i] = StartupItemOutcome.Applied;
-            try { progress?.Invoke(outcomes.Count(o => o == StartupItemOutcome.Applied), items.Length); }
-            catch (Exception)
-            {
-                return new(true, StartupSessionState.Blocked, outcomes.ToArray());
-            }
+            return new(true, StartupSessionState.Completed, SnapshotOutcomes());
         }
-        return new(true, StartupSessionState.Completed, outcomes.ToArray());
+        finally { EndOperation(); }
     }
 
     // Desfazer proprio da sessao: restaura byte a byte o snapshot de cada
     // item aplicado (ausencia original remove o valor criado), em ordem
     // inversa, com releitura de verificacao. One-shot; sem aplicados ou
-    // repetido e recusado sem tocar a fixture.
+    // repetido e recusado sem tocar a fixture. Dispose concorrente para
+    // entre itens com Blocked deterministico, sem novas escritas.
     internal StartupSessionResult UndoFixture()
     {
-        lock (gate)
+        if (!TryBeginOperation(out var active) || active is null)
+            return new(false, StartupSessionState.Refused, SnapshotOutcomes());
+        try
         {
-            if (disposed || undoUsed || store is null ||
-                !outcomes.Any(o => o == StartupItemOutcome.Applied))
-                return new(false, StartupSessionState.Refused, outcomes.ToArray());
-            undoUsed = true;
-        }
-        for (int i = items.Length - 1; i >= 0; i--)
-        {
-            if (outcomes[i] != StartupItemOutcome.Applied) continue;
-            try
+            lock (gate)
             {
-                if (snapshot[i] is null) store.DeleteApproval(items[i].Nome);
-                else store.WriteApproval(items[i].Nome, snapshot[i]!.ToArray());
-                bool present = store.TryReadApproval(items[i].Nome, out byte[]? after);
-                if (!SameBytes(present ? after : null, snapshot[i]))
-                    return new(true, StartupSessionState.Blocked, outcomes.ToArray());
+                if (undoUsed || !outcomes.Any(o => o == StartupItemOutcome.Applied))
+                    return new(false, StartupSessionState.Refused, outcomes.ToArray());
+                undoUsed = true;
             }
-            catch (Exception)
+            for (int i = items.Length - 1; i >= 0; i--)
             {
-                return new(true, StartupSessionState.Blocked, outcomes.ToArray());
+                if (SnapshotOutcomes()[i] != StartupItemOutcome.Applied) continue;
+                if (IsDisposed)
+                    return new(true, StartupSessionState.Blocked, SnapshotOutcomes());
+                try
+                {
+                    // Divergencia desde o Apply bloqueia sem escrever: so
+                    // restaura se o atual for exatamente o alvo aplicado.
+                    bool currentPresent = active.TryReadApproval(items[i].Nome, out byte[]? current);
+                    if (!SameBytes(currentPresent ? current : null, TargetBytes(items[i].AcaoProposta)))
+                        return new(true, StartupSessionState.Blocked, SnapshotOutcomes());
+                    if (snapshot[i] is null) active.DeleteApproval(items[i].Nome);
+                    else active.WriteApproval(items[i].Nome, snapshot[i]!.ToArray());
+                    bool present = active.TryReadApproval(items[i].Nome, out byte[]? after);
+                    if (!SameBytes(present ? after : null, snapshot[i]))
+                        return new(true, StartupSessionState.Blocked, SnapshotOutcomes());
+                }
+                catch (Exception)
+                {
+                    return new(true, StartupSessionState.Blocked, SnapshotOutcomes());
+                }
             }
+            return new(true, StartupSessionState.Completed, SnapshotOutcomes());
         }
-        return new(true, StartupSessionState.Completed, outcomes.ToArray());
+        finally { EndOperation(); }
     }
 #endif
 
+    // Idempotente e thread-safe: chamadas concorrentes/repetidas apenas
+    // marcam a sessao; nunca esperam, nunca lancam e nao interrompem o
+    // item em curso (a operacao para deterministicamente entre itens).
     public void Dispose()
     {
         lock (gate)

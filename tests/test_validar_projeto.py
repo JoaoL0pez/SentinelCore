@@ -893,8 +893,8 @@ class ValidationTests(unittest.TestCase):
                          ['DESK-14C progress cancellation results: 12 tests passed.'] +
                          [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('initial selection empty no recommendation', 'user enabled eligible to disable', 'user disabled eligible to re-enable', 'unknown state ineligible explicit reason', 'machine entries ineligible explicit reason', 'partial user source ineligible', 'counts before by source and state', 'valid selection accepted', 'duplicates and ineligible selection rejected', 'selection limits 1 to 32 enforced'), 1)] +
                          ['DESK-15A startup plan: 10 tests passed.'] +
-                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('production unavailable without fallback or real write', 'exact identity and HKCU Run proof required', 'confirmation binds session digest principal scope and expiry', 'disable applies canonical bytes and reconciles', 'undo restores original bytes exactly', 'absence original undo deletes created value', 're-enable uses same closure apply and undo', 'divergence before apply blocks without write', 'cancellation preserves applied and reconciles', 'indeterminate readback blocks without retry', 'one-shot apply and one-shot undo refuse replay', 'empty machine and duplicate selection rejected'), 1)] +
-                         ['DESK-15B startup session fixture: 12 tests passed.']) + "\n"
+                         [f'PASS: {i:02d}/17 {label}' for i, label in enumerate(('production unavailable without fallback or real write', 'exact identity and HKCU Run proof required', 'confirmation binds session digest principal scope and expiry', 'disable applies canonical bytes and reconciles', 'undo restores original bytes exactly', 'absence original undo deletes created value', 're-enable uses same closure apply and undo', 'divergence before apply blocks without write', 'cancellation preserves applied and reconciles', 'indeterminate readback blocks without retry', 'one-shot apply and one-shot undo refuse replay', 'empty machine and duplicate selection rejected', 'concurrent dispose idempotent and refuses later use', 'dispose in progress callback stops without further callback', 'concurrent apply and undo refused while operation running', 'dispose during running apply deterministic no callback after dispose', 'undo divergence blocks without write'), 1)] +
+                         ['DESK-15B startup session fixture: 17 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -1009,6 +1009,14 @@ class ValidationTests(unittest.TestCase):
             text = (desktop / name).read_text(encoding="utf-8-sig")
             self.assertNotIn("ApplyFixture", text, name)
             self.assertNotIn("StartupSession", text, name)
+
+    def test_desk15b01_concurrent_dispose_deterministic(self):
+        root = Path(__file__).resolve().parents[1]
+        session = (root / "desktop" / "SentinelCore.Desktop" / "StartupSession.cs").read_text(encoding="utf-8-sig")
+        for token in ("TryBeginOperation", "EndOperation", "WaitForOperationEnd", "IsDisposed",
+                      "operationRunning", "SnapshotOutcomes"):
+            self.assertIn(token, session)
+        self.assertIn("Unavailable", session)
 
     def test_publication_selection_ledger(self):
         output = self.native_output()
@@ -1232,7 +1240,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 750)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 755)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -1540,7 +1548,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 750)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 755)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 
