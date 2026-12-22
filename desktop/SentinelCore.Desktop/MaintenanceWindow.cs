@@ -264,6 +264,11 @@ internal sealed class MaintenanceWindow : Window
             "Base: último diagnóstico consolidado em " + report.ConsolidadoUtc.ToLocalTime().ToString("g", CultureInfo.GetCultureInfo("pt-BR")) + ". Amostra anterior, não medição contínua. Energia e política não consultadas nesta janela.");
         foreach (var advice in MaintenanceRead.Advice(report)) Label(advice.Id + " · " + State(advice.State) + "\n" + advice.Message);
         Label("Sem alteração de plano de energia, inicialização, memória ou registro. Sem promessa de aceleração.");
+        // DESK-15C: selective startup UI (read-only inventory, empty
+        // initial selection, production Unavailable, honest counts).
+        var startupButton = new Button { Content = "Inicialização seletiva (somente leitura)", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,3,0,3) };
+        startupButton.Click += (_, _) => new StartupWindow(this, lifetime, dark).ShowDialog();
+        panel.Children.Add(startupButton);
         panel.Children.Add(close);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         System.Windows.Automation.AutomationProperties.SetName(output, "Resultado da análise de temporários");
@@ -273,7 +278,7 @@ internal sealed class MaintenanceWindow : Window
             output.Background = new SolidColorBrush(Color.FromRgb(29,47,65)); output.Foreground = Foreground;
             user.Foreground = windows.Foreground = expanded.Foreground = Foreground;
             reviewList.Background = output.Background; reviewList.Foreground = Foreground;
-            if (owner.TryFindResource("ToolbarButtonStyle") is Style style) foreach (var button in new[] { analyze, cancel, close, reviewButton, physicalButton, prepareButton, confirmButton, refuseButton }) button.Style = style;
+            if (owner.TryFindResource("ToolbarButtonStyle") is Style style) foreach (var button in new[] { analyze, cancel, close, reviewButton, physicalButton, prepareButton, confirmButton, refuseButton, startupButton }) button.Style = style;
         }
     }
 }
