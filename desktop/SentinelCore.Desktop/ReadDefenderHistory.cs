@@ -78,19 +78,36 @@ internal static class ReadDefenderHistory
         _ => "desconhecida"
     };
 
-    // Nome de ameaca do Defender usa barra como separador de familia
-    // (ex.: Trojan:Win32/Exemplo) e nao e caminho: aceita apenas o
-    // formato fechado letras/digitos e . _ : + - com barras simples
-    // internas. Barra invertida, espaco, "..", barra inicial/final ou
-    // dupla sao caminho-like e o nome e descartado (minimizacao).
-    private static string? ThreatName(object? value)
+    // Nome de ameaca do Defender tem formato fechado
+    // Categoria:Plataforma/Familia (ex.: Trojan:Win32/Exemplo.B!ml).
+    // Barra comum so separa plataforma/familia: caminho com barra
+    // (C:/Users/...), familia com subpastas, categoria de uma letra
+    // (unidade), barra invertida, espaco e ".." sao caminho-like e o
+    // nome e descartado (minimizacao), nunca exibido como identidade.
+    internal static bool IsValidThreatName(string? s)
     {
-        if (value is not string s || s.Length is 0 or > 128) return null;
-        if (!char.IsAsciiLetter(s[0]) || s.Contains("..") || s.Contains("//")
-            || s.EndsWith('/') || s.EndsWith('.') || s.EndsWith(':')) return null;
-        return s.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or ':'
-            or '+' or '-' or '/') ? s : null;
+        if (s is null || s.Length is < 8 or > 128) return false;
+        int colon = s.IndexOf(':');
+        int slash = s.IndexOf('/');
+        if (colon < 2 || slash != s.LastIndexOf('/') || slash <= colon + 1
+            || slash == s.Length - 1 || s.Contains("..")) return false;
+        string category = s[..colon], platform = s[(colon + 1)..slash];
+        string family = s[(slash + 1)..];
+        bool Word(string w) => w.Length >= 2 && char.IsAsciiLetter(w[0])
+            && w.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
+        if (!Word(category) || !Word(platform)) return false;
+        int bang = family.IndexOf('!');
+        string main = bang < 0 ? family : family[..bang];
+        string suffix = bang < 0 ? "" : family[(bang + 1)..];
+        if (bang >= 0 && (suffix.Length is 0 or > 8
+            || !suffix.All(char.IsAsciiLetterOrDigit))) return false;
+        return main.Length >= 2 && char.IsAsciiLetterOrDigit(main[0])
+            && !main.EndsWith('.')
+            && main.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_'
+                or '+' or '-');
     }
+    private static string? ThreatName(object? value) =>
+        value is string s && IsValidThreatName(s) ? s : null;
 
     internal static DefenderHistorySnapshot Collect(
         Func<Dictionary<string, object?>[]?> detections,
@@ -154,6 +171,7 @@ internal static class ReadDefenderHistory
         token.ThrowIfCancellationRequested();
 
         var entries = new List<DefenderHistoryEntry>();
+        var seenDetections = new HashSet<string>(StringComparer.Ordinal);
         foreach (var row in rows.Take(RawCap))
         {
             token.ThrowIfCancellationRequested();
@@ -180,6 +198,11 @@ internal static class ReadDefenderHistory
             bool? sucesso = row.GetValueOrDefault("ActionSuccess") is bool ok ? ok : null;
             if (estado == "desconhecido" || acao == "desconhecida" || sucesso is null)
                 partial = true;
+            // Linha de deteccao duplicada exata e ambigua: mantem a
+            // primeira, nao infla contagem/alerta/truncamento e marca
+            // a fonte parcial declarada.
+            string detectionKey = $"{threatId}|{when.UtcTicks}|{estado}|{acao}|{sucesso}";
+            if (!seenDetections.Add(detectionKey)) { partial = true; continue; }
             entries.Add(new(when, known.Name, known.Severity, estado, acao, sucesso));
         }
         token.ThrowIfCancellationRequested();

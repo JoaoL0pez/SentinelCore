@@ -10,7 +10,7 @@ internal static class SecurityInspectionFlowTests
         void Check(bool ok, string label)
         {
             if (!ok) throw new Exception("FAIL: " + label);
-            Console.WriteLine($"PASS: {++n:00}/20 {label}");
+            Console.WriteLine($"PASS: {++n:00}/23 {label}");
         }
         var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
         DefenderSnapshot Def(string? modo = "Normal", bool? tempoReal = true) =>
@@ -219,6 +219,45 @@ internal static class SecurityInspectionFlowTests
             && modeMismatch.Result.Historico.Itens.Length == 0
             && SecurityInspectionPresentation.EffectiveCoverage(modeMismatch.Result!) == "parcial",
             "history accepted only with normal mode sampled same inspection");
-        Console.WriteLine("DESK-17C security inspection flow: 20 tests passed.");
+        var knownActive = new DefenderHistoryEntry(now.AddDays(-1),
+            "Trojan:Win32/Exemplo", "alta", "detectada", "quarentena", true);
+        var abandoned = new DefenderHistoryEntry(now.AddDays(-2),
+            "Trojan:Win32/Outro", "moderada", "abandonada", "limpar", true);
+        var knownAlert = Flow(history: (_, _) => Task.FromResult(
+            History(itens: [knownActive, abandoned])));
+        await RunConfirmed(knownAlert);
+        Check(SecurityInspectionPresentation.EffectiveCoverage(knownAlert.Result!) == "parcial"
+            && SecurityInspectionPresentation.HistoryAlertCount(knownAlert.Result!) == 2
+            && string.Join("\n", SecurityInspectionPresentation.SummaryLines(knownAlert.Result!))
+                .Contains("2 alerta(s) de historico"),
+            "known active abandoned history alerts coverage never complete");
+
+        var forgedResult = new SecurityInspectionResult(flow.Result!.Inspecao,
+            History(itens: [new DefenderHistoryEntry(now.AddDays(-1),
+                "C:/Users/pessoa/ameaca", "alta", "detectada", "quarentena", true)]), now);
+        var forgedLines = string.Join("\n",
+            SecurityInspectionPresentation.HistoryLines(forgedResult))
+            + string.Join("\n", SecurityInspectionPresentation.AlertLines(forgedResult))
+            + string.Join("\n", SecurityInspectionPresentation.SummaryLines(forgedResult));
+        Check(!SecurityInspectionPresentation.HistoryConsistent(forgedResult.Historico, now)
+            && !forgedLines.Contains("C:/Users")
+            && forgedLines.Contains("0 item(ns) descrito(s)")
+            && SecurityInspectionPresentation.HistoryAlertCount(forgedResult) == 1,
+            "inconsistent path identity history items hidden count alert single");
+
+        int replayCalls = 0;
+        var replay = Flow(defender: _ => { replayCalls++; return Task.FromResult<DefenderSnapshot?>(Def()); });
+        var issued = replay.CreateConfirmation();
+        var firstRun = await replay.RunAsync(issued, null, CancellationToken.None);
+        var replayRun = await replay.RunAsync(issued, null, CancellationToken.None);
+        var otherFlow = Flow(defender: _ => { replayCalls++; return Task.FromResult<DefenderSnapshot?>(Def()); });
+        var crossRun = await otherFlow.RunAsync(otherFlow.CreateConfirmation() with
+            { Vinculo = issued.Vinculo }, null, CancellationToken.None);
+        Check(firstRun == SecurityInspectionFlowState.Completed
+            && replayRun == SecurityInspectionFlowState.Completed
+            && crossRun == SecurityInspectionFlowState.Idle
+            && replayCalls == 1 && otherFlow.Result is null,
+            "confirmation one shot bound instance replay cross flow collect nothing");
+        Console.WriteLine("DESK-17C security inspection flow: 23 tests passed.");
     }
 }

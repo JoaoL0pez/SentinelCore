@@ -26,7 +26,7 @@ internal sealed record SecurityInspectionSourceProgress(
 // no painel emite uma, valida por ate 2 minutos e apenas para as
 // linhas de escopo vigentes. Sem ela, RunAsync nao coleta nada.
 internal sealed record SecurityInspectionConfirmation(
-    DateTimeOffset ConfirmadoEm, string Escopo);
+    DateTimeOffset ConfirmadoEm, string Escopo, Guid Vinculo = default);
 
 internal sealed record SecurityInspectionResult(
     SecurityInspection Inspecao,
@@ -51,6 +51,7 @@ internal sealed class SecurityInspectionFlow : IDisposable
     private readonly object gate = new();
     private bool disposed;
     private bool running;
+    private SecurityInspectionConfirmation? pendingConfirmation;
 
     internal SecurityInspectionFlowState State { get; private set; } =
         SecurityInspectionFlowState.Idle;
@@ -78,21 +79,40 @@ internal sealed class SecurityInspectionFlow : IDisposable
         async token => await ReadEnvironment.CollectAsync(token),
         (mode, token) => ReadDefenderHistory.CollectAsync(mode, token));
 
-    internal SecurityInspectionConfirmation CreateConfirmation() =>
-        new(clock(), SecurityInspectionPresentation.ScopeText());
+    // Emitida ao abrir o painel de escopo, vinculada a esta
+    // instancia e de uso unico: RunAsync consome a pendente exata;
+    // confirmacao forjada, de outra instancia, expirada ou reusada
+    // (replay) nao coleta nada. Voltar/Dispose invalida a pendente.
+    internal SecurityInspectionConfirmation CreateConfirmation()
+    {
+        lock (gate)
+        {
+            pendingConfirmation = new(clock(),
+                SecurityInspectionPresentation.ScopeText(), Guid.NewGuid());
+            return pendingConfirmation;
+        }
+    }
+
+    internal void InvalidateConfirmation()
+    {
+        lock (gate) pendingConfirmation = null;
+    }
 
     internal async Task<SecurityInspectionFlowState> RunAsync(
         SecurityInspectionConfirmation? confirmation,
         Action<SecurityInspectionSourceProgress>? progress, CancellationToken token)
     {
         var agora = clock();
-        if (confirmation is null
-            || confirmation.Escopo != SecurityInspectionPresentation.ScopeText()
-            || confirmation.ConfirmadoEm > agora
-            || agora - confirmation.ConfirmadoEm > TimeSpan.FromMinutes(2))
-            return State;
         lock (gate)
         {
+            if (confirmation is null || pendingConfirmation is null
+                || confirmation != pendingConfirmation
+                || confirmation.Vinculo == Guid.Empty
+                || confirmation.Escopo != SecurityInspectionPresentation.ScopeText()
+                || confirmation.ConfirmadoEm > agora
+                || agora - confirmation.ConfirmadoEm > TimeSpan.FromMinutes(2))
+                return State;
+            pendingConfirmation = null; // uso unico, mesmo se cancelar
             if (disposed || running) return State;
             running = true;
             State = SecurityInspectionFlowState.Running;
@@ -186,6 +206,7 @@ internal sealed class SecurityInspectionFlow : IDisposable
     {
         lock (gate)
         {
+            pendingConfirmation = null;
             Result = null;
             if (!running && !disposed) State = SecurityInspectionFlowState.Idle;
         }
@@ -196,6 +217,7 @@ internal sealed class SecurityInspectionFlow : IDisposable
         lock (gate)
         {
             disposed = true;
+            pendingConfirmation = null;
             Result = null;
         }
     }
@@ -240,6 +262,16 @@ internal static class SecurityInspectionPresentation
     // consistente: schema, janela fechada de 30 dias, coleta fresca,
     // limite, ordenacao, estados fechados e motivo coerente com a
     // fonte. Qualquer divergencia rebaixa a cobertura.
+    // Motivos fechados do historico: texto livre nao e fato exibivel.
+    private static readonly string[] HistoryPartialReasons =
+        ["limite-de-itens", "identidade-ameaca-incompleta-ou-ambigua",
+         "linhas-invalidas-ou-catalogo-parcial",
+         "historico-inconsistente-nao-exibido"];
+    private static readonly string[] HistoryUnavailableReasons =
+        ["defender-passivo-antivirus-terceiros", "modo-defender-desconhecido",
+         "acesso-negado-elevacao-nao-solicitada", "fonte-indisponivel",
+         "modo-defender-nao-normal-historico-nao-aceito"];
+
     internal static bool HistoryConsistent(
         DefenderHistorySnapshot history, DateTimeOffset agora) =>
         history.Schema == 1
@@ -249,23 +281,36 @@ internal static class SecurityInspectionPresentation
         && history.Itens.Length <= ReadDefenderHistory.Limit
         && history.Itens.All(i => i.HorarioUtc >= history.InicioUtc
             && i.HorarioUtc <= history.ColetaUtc
-            && (i.NomeAmeaca is null || (i.NomeAmeaca.Length > 0
-                && !i.NomeAmeaca.Contains('\\') && !i.NomeAmeaca.Contains(' ')))
+            && (i.NomeAmeaca is null
+                || ReadDefenderHistory.IsValidThreatName(i.NomeAmeaca))
             && HistorySeverities.Contains(i.Severidade)
             && HistoryStates.Contains(i.Estado)
             && (HistoryActions.Contains(i.AcaoDefender)
                 || HistoryAction(i.AcaoDefender) == "exclusao anterior"))
-        && history.Itens.Zip(history.Itens.Skip(1),
-            (a, b) => a.HorarioUtc >= b.HorarioUtc).All(x => x)
+        // Ordenacao deterministica do coletor e sem duplicado exato.
+        && history.Itens.Zip(history.Itens.Skip(1), (a, b) =>
+            a.HorarioUtc > b.HorarioUtc
+            || (a.HorarioUtc == b.HorarioUtc
+                && (string.CompareOrdinal(a.NomeAmeaca, b.NomeAmeaca) < 0
+                    || (a.NomeAmeaca == b.NomeAmeaca
+                        && string.CompareOrdinal(a.Estado, b.Estado) < 0))))
+            .All(x => x)
+        && history.Itens.Distinct().Count() == history.Itens.Length
         && (history.FonteEstado switch
         {
-            "consultada" => history.Motivo is null && !history.Truncado,
+            // Consultada exige todo item totalmente conhecido: item
+            // desconhecido em fonte consultada e snapshot inconsistente.
+            "consultada" => history.Motivo is null && !history.Truncado
+                && history.Itens.All(HistoryItemKnown),
             "parcial" => history.Motivo is not null
-                && (!history.Truncado
-                    || (history.Motivo == "limite-de-itens"
-                        && history.Itens.Length == ReadDefenderHistory.Limit)),
-            "indisponivel" => history.Motivo is not null && !history.Truncado
-                && history.Itens.Length == 0,
+                && HistoryPartialReasons.Contains(history.Motivo)
+                && (history.Truncado
+                    ? history.Motivo == "limite-de-itens"
+                        && history.Itens.Length == ReadDefenderHistory.Limit
+                    : history.Motivo != "limite-de-itens"),
+            "indisponivel" => history.Motivo is not null
+                && HistoryUnavailableReasons.Contains(history.Motivo)
+                && !history.Truncado && history.Itens.Length == 0,
             _ => false
         });
 
@@ -280,6 +325,7 @@ internal static class SecurityInspectionPresentation
             && !result.Historico.Truncado
             && HistoryConsistent(result.Historico, result.ConcluidoEm)
             && result.Historico.Itens.All(HistoryItemKnown)
+            && HistoryAlertCount(result) == 0
             ? "completa"
             : result.Inspecao.Cobertura == "indisponivel"
                 && result.Historico.FonteEstado == "indisponivel"
@@ -300,7 +346,9 @@ internal static class SecurityInspectionPresentation
         "Fonte que falhar aparece como desconhecida ou parcial, nunca como ok. " +
             "Nada sera alterado, nenhuma verificacao sera iniciada, nenhuma acao " +
             "sobre ameacas sera oferecida e nada sera enviado pela rede.",
-        "O resultado e temporario, nada sera salvo e fazer outra vistoria " +
+        "A confirmacao vale uma unica vez e expira em 2 minutos; voltar, " +
+            "cancelar ou fechar nao publica resultado parcial. O resultado e " +
+            "temporario, nada sera salvo e fazer outra vistoria " +
             "substitui o resultado exibido nesta janela."
     ];
 
@@ -317,7 +365,7 @@ internal static class SecurityInspectionPresentation
                 $"historico {result.Historico.FonteEstado} · avaliado em {When(inspection.AvaliadoEm)}.",
             $"Achados de postura: {counts.Ok} ok nesta amostra · {counts.Atencao} atencao · " +
                 $"{counts.Desconhecido} desconhecido · {counts.Indisponivel} indisponivel.",
-            $"Historico do Defender: {result.Historico.Itens.Length} item(ns) descrito(s) · " +
+            $"Historico do Defender: {(HistoryConsistent(result.Historico, result.ConcluidoEm) ? result.Historico.Itens.Length : 0)} item(ns) descrito(s) · " +
                 $"{HistoryAlertCount(result)} alerta(s) de historico.",
             "Resultado temporario desta sessao; nada foi salvo. Para revisar itens, " +
                 "use a Seguranca do Windows ou fale com o administrador."
@@ -330,14 +378,14 @@ internal static class SecurityInspectionPresentation
         finding.Orientacao;
 
     private static bool HistoryItemAlert(DefenderHistoryEntry item) =>
-        item.Estado is "detectada" or "permitida" or "desconhecido"
+        item.Estado is "detectada" or "permitida" or "abandonada" or "desconhecido"
         || item.Estado.StartsWith("falha-", StringComparison.Ordinal)
         || item.AcaoSucesso == false || !HistoryItemKnown(item);
 
     internal static int HistoryAlertCount(SecurityInspectionResult result) =>
-        result.Historico.Itens.Count(HistoryItemAlert)
-        + (result.Historico.FonteEstado == "consultada"
-            && HistoryConsistent(result.Historico, result.ConcluidoEm) ? 0 : 1);
+        !HistoryConsistent(result.Historico, result.ConcluidoEm) ? 1
+        : result.Historico.Itens.Count(HistoryItemAlert)
+            + (result.Historico.FonteEstado == "consultada" ? 0 : 1);
 
     internal static string[] AlertLines(SecurityInspectionResult result)
     {
@@ -351,7 +399,8 @@ internal static class SecurityInspectionPresentation
             alerts.Add($"Historico do Defender {history.FonteEstado} " +
                 $"(motivo {history.Motivo ?? "nao informado"}): a vistoria nao " +
                 "confirmou esse historico. Consulte a Seguranca do Windows.");
-        alerts.AddRange(history.Itens.Where(HistoryItemAlert).Select(item =>
+        if (HistoryConsistent(history, result.ConcluidoEm))
+            alerts.AddRange(history.Itens.Where(HistoryItemAlert).Select(item =>
             $"Historico do Defender: {item.NomeAmeaca ?? "nome nao informado"} · " +
             $"{HistoryState(item.Estado)} em {When(item.HorarioUtc)} · severidade " +
             $"{item.Severidade}. Revise na Seguranca do Windows ou com o " +
@@ -394,6 +443,10 @@ internal static class SecurityInspectionPresentation
             $"{ReadDefenderHistory.WindowDays} dias desde {When(history.InicioUtc)}, " +
             $"coleta {When(history.ColetaUtc)}" +
             (history.Motivo is null ? "." : $", motivo {history.Motivo}.");
+        if (!HistoryConsistent(history, result.ConcluidoEm))
+            return [header,
+                "Historico inconsistente nesta coleta; itens nao exibidos como fato. " +
+                "Consulte a Seguranca do Windows ou o administrador."];
         if (history.FonteEstado == "indisponivel")
             return [header,
                 "Historico indisponivel nesta coleta; isso nao significa ausencia de deteccoes. " +

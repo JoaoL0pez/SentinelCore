@@ -21,7 +21,7 @@ internal sealed class SecurityInspectionWindow : Window
         void Label(string text, bool heading = false) => panel.Children.Add(new TextBlock
         { Text = text, TextWrapping = TextWrapping.Wrap, FontWeight = heading ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 4, 0, 8) });
         Label("Vistoria de segurança · somente leitura", true);
-        Label("Lê a postura de segurança e o histórico de detecções apenas do Defender e mostra alertas com motivo e orientação. O antivírus principal não é identificado por nome e o histórico dele não é consultado aqui. Não substitui a verificação do antivírus e não altera nenhuma proteção. Nada é salvo: o resultado vale só nesta janela.");
+        Label("Lê a postura do Defender, as categorias da Central de Segurança, BitLocker e UAC, e o histórico de detecções apenas do Defender, e mostra alertas com motivo e orientação. O antivírus principal não é identificado por nome e o histórico dele não é consultado aqui. Não substitui a verificação do antivírus e não altera nenhuma proteção. Nada é salvo: o resultado vale só nesta janela.");
         var run = new Button { Content = "Fazer vistoria (somente leitura)", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         // Confirmacao em dois gestos: o primeiro abre o painel de
         // escopo; so o botao de confirmar emite a confirmacao
@@ -59,23 +59,38 @@ internal sealed class SecurityInspectionWindow : Window
 
         var flow = SecurityInspectionFlow.CreateProduction();
         CancellationTokenSource? active = null;
+        SecurityInspectionConfirmation? pendingConfirmation = null;
         bool userCancelled = false, pendingClose = false;
         run.Click += (_, _) =>
         {
             if (active is not null || lifetime.IsCancellationRequested) return;
             run.IsEnabled = false;
+            // Confirmacao emitida ao exibir o escopo: expira em
+            // 2 minutos a partir da exibicao, nao do clique final.
+            pendingConfirmation = flow.CreateConfirmation();
             confirmPanel.Visibility = Visibility.Visible;
         };
         back.Click += (_, _) =>
         {
             confirmPanel.Visibility = Visibility.Collapsed;
+            pendingConfirmation = null;
+            flow.InvalidateConfirmation();
             run.IsEnabled = true;
         };
         confirm.Click += async (_, _) =>
         {
             if (active is not null || lifetime.IsCancellationRequested) return;
-            var confirmation = flow.CreateConfirmation();
+            var confirmation = pendingConfirmation;
+            pendingConfirmation = null;
             confirmPanel.Visibility = Visibility.Collapsed;
+            if (confirmation is null
+                || DateTimeOffset.UtcNow - confirmation.ConfirmadoEm > TimeSpan.FromMinutes(2))
+            {
+                flow.InvalidateConfirmation();
+                run.IsEnabled = true;
+                progressText.Text = "Confirmação de escopo expirada. Abra a vistoria novamente para reler o escopo.";
+                return;
+            }
             using var source = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
             active = source; userCancelled = false;
             run.IsEnabled = confirm.IsEnabled = back.IsEnabled = close.IsEnabled = false; cancel.IsEnabled = true;

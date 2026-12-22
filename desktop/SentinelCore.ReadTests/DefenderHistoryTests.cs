@@ -10,7 +10,7 @@ internal static class DefenderHistoryTests
         void Check(bool ok, string label)
         {
             if (!ok) throw new Exception("FAIL: " + label);
-            Console.WriteLine($"PASS: {++n:00}/18 {label}");
+            Console.WriteLine($"PASS: {++n:00}/20 {label}");
         }
         var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
         string Cim(DateTimeOffset at) => at.UtcDateTime.ToString("yyyyMMddHHmmss.ffffff") + "+000";
@@ -124,6 +124,19 @@ internal static class DefenderHistoryTests
         Check(future.FonteEstado == "parcial" && future.Itens.Length == 1
             && future.Itens[0].Estado == "desconhecido",
             "future row excluded unknown fields partial never consulted");
-        Console.WriteLine("DESK-17B defender detection history: 18 tests passed.");
+        var slashPath = Run([Detection()],
+            threats: [Threat(name: "C:/Users/pessoa/ameaca")]);
+        var bangName = Run([Detection()],
+            threats: [Threat(name: "Trojan:Win32/Exemplo.B!ml")]);
+        Check(slashPath.FonteEstado == "parcial"
+            && slashPath.Itens[0].NomeAmeaca is null
+            && bangName.FonteEstado == "consultada"
+            && bangName.Itens[0].NomeAmeaca == "Trojan:Win32/Exemplo.B!ml",
+            "slash path name dropped strict family format bang suffix kept");
+        var duplicateDetection = Run([Detection(), Detection()]);
+        Check(duplicateDetection.FonteEstado == "parcial"
+            && duplicateDetection.Itens.Length == 1,
+            "duplicate detection row partial single item not inflated");
+        Console.WriteLine("DESK-17B defender detection history: 20 tests passed.");
     }
 }
