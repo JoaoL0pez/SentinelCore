@@ -10,7 +10,7 @@ internal static class SecurityInspectionFlowTests
         void Check(bool ok, string label)
         {
             if (!ok) throw new Exception("FAIL: " + label);
-            Console.WriteLine($"PASS: {++n:00}/24 {label}");
+            Console.WriteLine($"PASS: {++n:00}/25 {label}");
         }
         var now = new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero);
         DefenderSnapshot Def(string? modo = "Normal", bool? tempoReal = true) =>
@@ -174,7 +174,8 @@ internal static class SecurityInspectionFlowTests
             && confirmation.Contains("ate 50 itens")
             && confirmation.Contains("passivo ou com modo desconhecido")
             && confirmation.Contains("nenhuma elevacao sera pedida")
-            && confirmation.Contains("substitui o resultado exibido")
+            && confirmation.Contains("descarta o resultado exibido")
+            && confirmation.Contains("temporario por ate 5 minutos")
             && confirmation.Contains("Nada sera alterado")
             && confirmation.Contains("nada sera salvo")
             && !confirmation.Contains("limpo") && !confirmation.Contains("protegido"),
@@ -281,6 +282,34 @@ internal static class SecurityInspectionFlowTests
             && SecurityInspectionPresentation.EffectiveCoverage(emptyPartial.Result!) == "parcial"
             && SecurityInspectionPresentation.EffectiveCoverage(flow.Result!) == "completa",
             "empty partial history declared source window limit coverage no threat conclusion");
-        Console.WriteLine("DESK-17C security inspection flow: 24 tests passed.");
+        // Retencao: Clear/Dispose durante a coleta nao publica;
+        // resultado expira em 5 minutos; cobertura completa com
+        // historico vazio consultada so fresca, stale vira parcial.
+        var gateSource = new TaskCompletionSource<DefenderSnapshot?>();
+        var clearing = Flow(defender: _ => gateSource.Task);
+        var clearingRun = RunConfirmed(clearing);
+        clearing.Clear();
+        gateSource.SetResult(Def());
+        var clearingState = await clearingRun;
+        var clockNow = now;
+        var expiring = new SecurityInspectionFlow(
+            _ => Task.FromResult<DefenderSnapshot?>(Def()),
+            _ => Task.FromResult<SecuritySample?>(new(now, 0, 0, true)),
+            _ => Task.FromResult<EnvironmentSample?>(
+                new(now, "Running", "Running", "Running", true, true)),
+            (_, _) => Task.FromResult(History()), () => clockNow);
+        await RunConfirmed(expiring);
+        bool freshComplete = expiring.Result is not null
+            && SecurityInspectionPresentation.EffectiveCoverage(
+                expiring.Result!, now.AddMinutes(5)) == "completa"
+            && SecurityInspectionPresentation.EffectiveCoverage(
+                expiring.Result!, now.AddMinutes(6)) == "parcial";
+        clockNow = now.AddMinutes(6);
+        Check(clearingState == SecurityInspectionFlowState.Cancelled
+            && clearing.Result is null && freshComplete
+            && expiring.Result is null
+            && expiring.State == SecurityInspectionFlowState.Idle,
+            "clear during run publishes nothing result expires stale empty coverage partial");
+        Console.WriteLine("DESK-17C security inspection flow: 25 tests passed.");
     }
 }

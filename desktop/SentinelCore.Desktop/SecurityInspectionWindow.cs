@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace SentinelCore.Desktop;
 
@@ -58,12 +59,31 @@ internal sealed class SecurityInspectionWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(history, "Histórico de detecções do Defender apenas descrito");
 
         var flow = SecurityInspectionFlow.CreateProduction();
+        void ClearDisplayedResult(string summaryText)
+        {
+            summary.Text = summaryText; alerts.Text = ""; history.Text = "";
+            detailText.Text = ""; details.IsExpanded = false;
+        }
+        // Expiracao visual alinhada a retencao do fluxo (5 minutos).
+        var retentionTimer = new DispatcherTimer
+            { Interval = SecurityInspectionFlow.ResultRetention };
+        retentionTimer.Tick += (_, _) =>
+        {
+            retentionTimer.Stop(); flow.Clear();
+            ClearDisplayedResult("Resultado expirado e descartado. Faca uma nova vistoria.");
+            progressText.Text = "Resultado temporario expirado; nada foi salvo.";
+        };
         CancellationTokenSource? active = null;
         SecurityInspectionConfirmation? pendingConfirmation = null;
         bool userCancelled = false, pendingClose = false;
         run.Click += (_, _) =>
         {
             if (active is not null || lifetime.IsCancellationRequested) return;
+            // Nova vistoria descarta ja o resultado anterior exibido,
+            // mesmo se voltar/expirar a confirmacao.
+            retentionTimer.Stop(); flow.Clear();
+            ClearDisplayedResult("Nenhuma vistoria concluida nesta janela.");
+            progressText.Text = "";
             run.IsEnabled = false;
             // Confirmacao emitida ao exibir o escopo: expira em
             // 2 minutos a partir da exibicao, nao do clique final.
@@ -95,7 +115,7 @@ internal sealed class SecurityInspectionWindow : Window
             active = source; userCancelled = false;
             run.IsEnabled = confirm.IsEnabled = back.IsEnabled = close.IsEnabled = false; cancel.IsEnabled = true;
             progressBar.Value = 0; progressBar.Visibility = Visibility.Visible;
-            summary.Text = "Vistoria em andamento…"; alerts.Text = ""; history.Text = ""; detailText.Text = "";
+            ClearDisplayedResult("Vistoria em andamento…");
             try
             {
                 var state = await flow.RunAsync(confirmation, progress =>
@@ -114,6 +134,7 @@ internal sealed class SecurityInspectionWindow : Window
                     alerts.Text = string.Join("\n", SecurityInspectionPresentation.AlertLines(result).Select(l => "· " + l));
                     history.Text = string.Join("\n", SecurityInspectionPresentation.HistoryLines(result).Select(l => "· " + l));
                     detailText.Text = string.Join("\n", SecurityInspectionPresentation.DetailLines(result).Select(l => "· " + l));
+                    retentionTimer.Stop(); retentionTimer.Start();
                 }
                 else
                 {
@@ -144,7 +165,13 @@ internal sealed class SecurityInspectionWindow : Window
         Closing += (_, e) =>
         {
             if (active is not null) { e.Cancel = true; pendingClose = true; userCancelled = true; cancel.IsEnabled = false; active.Cancel(); progressText.Text = "Cancelamento solicitado; a janela fecha quando a coleta terminar."; }
-            else { flow.Clear(); flow.Dispose(); }
+            else
+            {
+                retentionTimer.Stop();
+                ClearDisplayedResult(""); progressText.Text = "";
+                pendingConfirmation = null;
+                flow.Clear(); flow.Dispose();
+            }
         };
         close.Click += (_, _) => Close();
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };

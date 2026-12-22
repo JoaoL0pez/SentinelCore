@@ -51,12 +51,34 @@ internal sealed class SecurityInspectionFlow : IDisposable
     private readonly object gate = new();
     private bool disposed;
     private bool running;
+    private int generation;
     private SecurityInspectionConfirmation? pendingConfirmation;
+    private SecurityInspectionResult? result;
+    // Retencao maxima do resultado volatil: 5 minutos (frescor 17A).
+    internal static readonly TimeSpan ResultRetention = TimeSpan.FromMinutes(5);
 
     internal SecurityInspectionFlowState State { get; private set; } =
         SecurityInspectionFlowState.Idle;
-    // Resultado volátil: vive só nesta instância/sessão da janela.
-    internal SecurityInspectionResult? Result { get; private set; }
+    // Resultado volátil: vive só nesta instância, por ate 5 minutos;
+    // expirado, e descartado na leitura (nunca exibido como atual).
+    internal SecurityInspectionResult? Result
+    {
+        get
+        {
+            lock (gate)
+            {
+                if (result is not null
+                    && (disposed || clock() - result.ConcluidoEm > ResultRetention
+                        || result.ConcluidoEm > clock()))
+                {
+                    result = null;
+                    if (!running && !disposed) State = SecurityInspectionFlowState.Idle;
+                }
+                return result;
+            }
+        }
+        private set { lock (gate) result = value; }
+    }
     internal bool IsDisposed { get { lock (gate) return disposed; } }
 
     internal SecurityInspectionFlow(
@@ -114,10 +136,13 @@ internal sealed class SecurityInspectionFlow : IDisposable
                 return State;
             pendingConfirmation = null; // uso unico, mesmo se cancelar
             if (disposed || running) return State;
+            generation++;
             running = true;
             State = SecurityInspectionFlowState.Running;
-            Result = null;
+            result = null;
         }
+        int runGeneration;
+        lock (gate) runGeneration = generation;
         int done = 0;
         void Report(int index, bool finished)
         {
@@ -184,8 +209,15 @@ internal sealed class SecurityInspectionFlow : IDisposable
                 ["defender", "wsc", "bitlocker", "uac"]), clock());
             lock (gate)
             {
-                if (disposed) return State;
-                Result = new(inspection, historySnapshot, clock());
+                // Clear/Dispose/nova vistoria durante a coleta
+                // invalida esta geracao: nada e publicado/retido.
+                if (disposed || generation != runGeneration)
+                {
+                    result = null;
+                    if (!disposed) State = SecurityInspectionFlowState.Cancelled;
+                    return State;
+                }
+                result = new(inspection, historySnapshot, clock());
                 State = SecurityInspectionFlowState.Completed;
                 return State;
             }
@@ -194,7 +226,7 @@ internal sealed class SecurityInspectionFlow : IDisposable
         {
             lock (gate)
             {
-                Result = null;
+                result = null;
                 if (!disposed) State = SecurityInspectionFlowState.Cancelled;
                 return State;
             }
@@ -206,9 +238,12 @@ internal sealed class SecurityInspectionFlow : IDisposable
     {
         lock (gate)
         {
+            generation++; // invalida coleta em andamento
             pendingConfirmation = null;
-            Result = null;
-            if (!running && !disposed) State = SecurityInspectionFlowState.Idle;
+            result = null;
+            if (!disposed) State = running
+                ? SecurityInspectionFlowState.Cancelled
+                : SecurityInspectionFlowState.Idle;
         }
     }
 
@@ -216,9 +251,11 @@ internal sealed class SecurityInspectionFlow : IDisposable
     {
         lock (gate)
         {
+            generation++;
             disposed = true;
             pendingConfirmation = null;
-            Result = null;
+            result = null;
+            State = SecurityInspectionFlowState.Idle;
         }
     }
 }
@@ -320,7 +357,17 @@ internal static class SecurityInspectionPresentation
         && item.AcaoSucesso is not null;
 
     internal static string EffectiveCoverage(SecurityInspectionResult result) =>
-        result.Inspecao.Cobertura == "completa"
+        EffectiveCoverage(result, result.ConcluidoEm);
+
+    // Cobertura completa (inclusive historico vazio consultada) so
+    // vale fresca: resultado retido alem de 5 minutos, ou com
+    // horario futuro, rebaixa para parcial — vazio antigo nao e fato
+    // atual nem conclusao sobre ameacas.
+    internal static string EffectiveCoverage(
+        SecurityInspectionResult result, DateTimeOffset agora) =>
+        agora >= result.ConcluidoEm
+            && agora - result.ConcluidoEm <= SecurityInspectionFlow.ResultRetention
+            && result.Inspecao.Cobertura == "completa"
             && result.Historico.FonteEstado == "consultada"
             && !result.Historico.Truncado
             && HistoryConsistent(result.Historico, result.ConcluidoEm)
@@ -348,8 +395,8 @@ internal static class SecurityInspectionPresentation
             "sobre ameacas sera oferecida e nada sera enviado pela rede.",
         "A confirmacao vale uma unica vez e expira em 2 minutos; voltar, " +
             "cancelar ou fechar nao publica resultado parcial. O resultado e " +
-            "temporario, nada sera salvo e fazer outra vistoria " +
-            "substitui o resultado exibido nesta janela."
+            "temporario por ate 5 minutos, nada sera salvo e fazer outra vistoria " +
+            "descarta o resultado exibido nesta janela."
     ];
 
     internal static string ScopeText() => string.Join("\n", ConfirmationLines());
