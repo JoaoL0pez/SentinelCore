@@ -21,6 +21,32 @@ MAX_BYTES = 512 * 1024 * 1024
 MAX_FILES = 2048
 # Preserve only known root notice names supplied by the runtime; completeness needs rights review.
 NOTICE_NAMES = {'license.txt', 'third-party-notices.txt', 'thirdpartynotices.txt'}
+MANIFEST = 'MANIFESTO.json'
+README = 'LEIA-ME.txt'
+GENERATED = {MANIFEST, README}
+# Closed directory classes: root, the win-x64 native runtime, culture satellites.
+ALLOWED_DIRS = {'runtimes', 'runtimes/win-x64', 'runtimes/win-x64/native'}
+CULTURE = re.compile(r'[a-z]{2,3}(-[A-Za-z]{2,4})?')
+FIXED_DATE = (1980, 1, 1, 0, 0, 0)  # reproducible ZIP bytes for identical input
+WEBVIEW2 = 'external_required_not_installed_or_verified'
+README_TEXT = '''SentinelCore - pacote portatil privado (nao assinado, nao publicado)
+
+Uso: extraia o ZIP para uma pasta descartavel e execute SentinelCore.exe.
+Nao exige administrador, SDK nem instalacao; nada e instalado no sistema.
+Remocao: feche o aplicativo e apague a pasta extraida. Dados que o
+aplicativo venha a gravar fora da pasta (ex.: cache em %LOCALAPPDATA%)
+nao sao removidos por este pacote.
+
+Pre-requisito declarado: Microsoft Edge WebView2 Runtime (Evergreen),
+instalado separadamente no Windows. Este pacote NAO baixa, instala nem
+verifica o WebView2; sem ele a interface pode nao abrir.
+
+Este pacote nao e assinado (sem Authenticode): o Windows pode mostrar
+"editor desconhecido" e o SmartScreen pode alertar ou bloquear. Nao
+desative protecoes para executa-lo. O MANIFESTO.json lista cada arquivo
+com tamanho e SHA-256; conferir o hash prova integridade contra o
+manifesto, nao identidade do editor nem seguranca.
+'''
 REQUIRED = {'SentinelCore.exe', 'SentinelCore.dll', 'SentinelCore.deps.json',
             'SentinelCore.runtimeconfig.json', 'coreclr.dll', 'hostfxr.dll',
             'hostpolicy.dll', 'System.Private.CoreLib.dll', 'System.Management.dll',
@@ -55,13 +81,17 @@ def inventory(directory):
             if len(seen) > MAX_FILES:
                 raise ValueError('Package entry limit exceeded')
             if name in dirs:
-                if name.lower() in {'bin', 'obj', 'logs', 'backup', 'historico', 'relatorios'} or not path.is_dir():
-                    raise ValueError('Unexpected package directory: ' + relative.as_posix())
+                posix = relative.as_posix()
+                if not path.is_dir() or not (posix in ALLOWED_DIRS
+                        or (len(relative.parts) == 1 and CULTURE.fullmatch(name))):
+                    raise ValueError('Unexpected package directory: ' + posix)
                 continue
             if not path.is_file():
                 raise ValueError('Unexpected package entry: ' + relative.as_posix())
             if path.suffix.lower() == '.pdb':
                 continue  # omit development symbols from the candidate
+            if relative.as_posix() in GENERATED:
+                raise ValueError('Generated package file supplied by publish tree: ' + relative.as_posix())
             notice = len(relative.parts) == 1 and name.lower() in NOTICE_NAMES
             if (not notice and path.suffix.lower() not in {'.dll', '.exe', '.json', '.config'}
                     or (path.suffix.lower() == '.exe' and relative.as_posix() not in {'SentinelCore.exe', 'createdump.exe'})
@@ -94,25 +124,56 @@ def sha256_file(path):
         return sha256_stream(stream)
 
 
+def generated_entries(items):
+    """Deterministic README + closed manifest with per-file SHA-256."""
+    entries = [(name, path.read_bytes()) for name, path, _ in items]
+    entries.append((README, README_TEXT.encode('utf-8')))
+    manifest = {
+        'schema': 1,
+        'status': 'private_unsigned_not_for_distribution',
+        'webview2_runtime': WEBVIEW2,
+        'manifest_excludes_itself': True,
+        'files': [{'path': name, 'size': len(data),
+                   'sha256': hashlib.sha256(data).hexdigest()}
+                  for name, data in sorted(entries)],
+    }
+    entries.append((MANIFEST, (json.dumps(manifest, indent=2, sort_keys=True) + '\n').encode('utf-8')))
+    return sorted(entries)
+
+
 def create_archive(directory, target):
     items = inventory(directory)
+    entries = generated_entries(items)
+    if len(entries) > MAX_FILES or sum(len(d) for _, d in entries) > MAX_BYTES:
+        raise ValueError('Package limit exceeded with generated files')
     # Exclusive creation, no overwrite. Caller owns a disposable output directory.
     with zipfile.ZipFile(target, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
-        for name, path, _ in items:
-            archive.write(path, name)
+        for name, data in entries:
+            info = zipfile.ZipInfo(name, FIXED_DATE)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o100644 << 16
+            archive.writestr(info, data)
     if target.stat().st_size > MAX_BYTES:
         raise ValueError('ZIP exceeds manifest package limit')
     with zipfile.ZipFile(target) as archive:
-        if archive.namelist() != [name for name, _, _ in items] or archive.testzip() is not None:
+        if archive.namelist() != [name for name, _ in entries] or archive.testzip() is not None:
             raise ValueError('ZIP verification failed')
-        for name, path, size in items:
-            if archive.getinfo(name).file_size != size:
-                raise ValueError('ZIP length changed')
-            with archive.open(name) as stream:
-                if sha256_stream(stream) != sha256_file(path):
-                    raise ValueError('ZIP contents changed')
-    return {'files': len(items), 'uncompressed_bytes': sum(size for _, _, size in items),
-            'zip_bytes': target.stat().st_size, 'sha256': sha256_file(target)}
+        manifest = json.loads(archive.read(MANIFEST))
+        listed = {f['path']: f for f in manifest['files']}
+        if set(listed) != set(archive.namelist()) - {MANIFEST}:
+            raise ValueError('Manifest inventory is not closed')
+        if manifest.get('webview2_runtime') != WEBVIEW2:
+            raise ValueError('WebView2 prerequisite not declared')
+        for name in archive.namelist():
+            data = archive.read(name)
+            if name != MANIFEST and (listed[name]['size'] != len(data)
+                    or listed[name]['sha256'] != hashlib.sha256(data).hexdigest()):
+                raise ValueError('Manifest hash mismatch: ' + name)
+    return {'files': len(entries), 'runtime_files': len(items),
+            'uncompressed_bytes': sum(len(d) for _, d in entries),
+            'zip_bytes': target.stat().st_size, 'sha256': sha256_file(target),
+            'webview2_runtime': WEBVIEW2,
+            'inventory': [name for name, _ in entries]}
 
 
 def build_private(root, dotnet):
@@ -136,7 +197,7 @@ def build_private(root, dotnet):
         if fingerprint(root, include_generated=True) != before:
             raise ValueError('Source fingerprint changed during packaging')
         report.update(status='private_unsigned_not_for_distribution', sdk=sdk, source_sha256=before,
-                      webview2_runtime='external_required_not_installed_or_verified')
+                      webview2_runtime=WEBVIEW2)
         # Only the verified ZIP and private evidence leave the disposable build.
         output = root
         for component in ('relatorios', 'desenvolvimento', 'pacotes-privados'):

@@ -32,6 +32,7 @@ Metodologia aprovada pelo mantenedor: blocos funcionais maiores e coerentes, ent
 | DESK-18B | P0 | Fonte declarada com fixtures | Transporte simulado URI fixa, terminal vazia, limites/prazo/rejeições motivos fechados, snapshot instável indisponível, HTTPS inalcançável, sem rede/download/instalação | Candidato; validação Windows e revisão cruzada pendentes |
 | DESK-18C | P0 | UI honesta de verificação de versão | Dois gestos escopo/consentimento vinculado, resultado volátil 5 min, sem botão baixar/instalar, desconhecido nunca conclusão, sem rede | Candidato; validação Windows, revisão cruzada e homologação visual pendentes |
 | DESK-18D | P0 | Homologação integrada limitada e regressão | Checklist A–D, declaração limitada verificação somente leitura fixtures/fontes sem download/instalação/rede de produção, visual não executada | Candidato; validação Windows e revisão cruzada pendentes |
+| DESK-19A | P0 | ZIP portátil local endurecido | Inventário fechado, manifesto SHA-256 por arquivo, LEIA-ME uso/remoção, WebView2 declarado não baixado, reproduzível, sem publicar/assinar | Candidato; validação Windows e revisão cruzada pendentes |
 
 | ID | Prioridade | Entrega | Aceitação | Estado |
 |---|---|---|---|---|

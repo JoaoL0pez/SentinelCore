@@ -26,7 +26,7 @@ class PrivatePackageTests(unittest.TestCase):
         (self.published / 'SentinelCore.pdb').write_bytes(b'fixture')
         report = p.create_archive(self.published, self.target)
         with zipfile.ZipFile(self.target) as archive:
-            self.assertEqual(set(archive.namelist()), p.REQUIRED | {'WebView2Loader.dll'})
+            self.assertEqual(set(archive.namelist()), p.REQUIRED | {'WebView2Loader.dll'} | p.GENERATED)
             self.assertEqual(archive.read('SentinelCore.exe'), b'SentinelCore.exe')
         self.assertEqual(report['sha256'], hashlib.sha256(self.target.read_bytes()).hexdigest())
 
@@ -131,5 +131,45 @@ class PrivatePackageTests(unittest.TestCase):
             p.inventory(self.published)
         (self.published / 'WebView2Loader.dll').write_bytes(b'fixture')
         (self.published / 'private.config').write_bytes(b'fixture')
+        with self.assertRaises(ValueError):
+            p.inventory(self.published)
+
+
+class PortableHardeningTests(unittest.TestCase):
+    setUp = PrivatePackageTests.setUp
+    def test_manifest_closed_hashes_and_webview2_declared(self):
+        report = p.create_archive(self.published, self.target)
+        with zipfile.ZipFile(self.target) as archive:
+            manifest = json.loads(archive.read(p.MANIFEST))
+            readme = archive.read(p.README).decode('utf-8')
+            self.assertEqual({f['path'] for f in manifest['files']},
+                             set(archive.namelist()) - {p.MANIFEST})
+            for entry in manifest['files']:
+                data = archive.read(entry['path'])
+                self.assertEqual(entry['size'], len(data))
+                self.assertEqual(entry['sha256'], hashlib.sha256(data).hexdigest())
+        self.assertEqual(manifest['webview2_runtime'], p.WEBVIEW2)
+        self.assertEqual(report['webview2_runtime'], p.WEBVIEW2)
+        self.assertIn('WebView2', readme)
+        self.assertIn('NAO baixa', readme)
+        self.assertIn('nao e assinado', readme)
+        self.assertEqual(report['inventory'], sorted(report['inventory']))
+
+    def test_reproducible_bytes_despite_mtime(self):
+        import os
+        first = p.create_archive(self.published, self.target)
+        for path in self.published.iterdir():
+            os.utime(path, (123456789, 123456789))
+        second_target = self.root / 'second.zip'
+        second = p.create_archive(self.published, second_target)
+        self.assertEqual(first['sha256'], second['sha256'])
+
+    def test_unexpected_directory_and_generated_collision_refused(self):
+        stray = self.published / 'cache'
+        stray.mkdir(); (stray / 'x.dll').write_bytes(b'x')
+        with self.assertRaises(ValueError):
+            p.inventory(self.published)
+        import shutil; shutil.rmtree(stray)
+        (self.published / p.MANIFEST).write_bytes(b'{}')
         with self.assertRaises(ValueError):
             p.inventory(self.published)
