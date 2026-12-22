@@ -21,3 +21,22 @@ o Windows pode mostrar "editor desconhecido"/SmartScreen — documentado sem
 instruir desativar proteções; hash prova integridade, não identidade.
 Restore/publish exige autorização explícita (`--permitir-restore`) e Windows
 com SDK .NET 10; nada é instalado nem publicado pela ferramenta.
+
+## 19B — Instalador por usuário sem admin (local/fixture)
+`tools/installer_user.py` gera localmente, a partir do ZIP portátil do 19A
+verificado contra o manifesto fechado (inventário exato, tamanho e SHA-256
+por arquivo; adulteração ou arquivo extra recusados), um diretório novo e
+descartável com payload extraído, `MANIFESTO-INSTALADOR.json` fechado
+(escopo por usuário, destino `%LOCALAPPDATA%\Programs\SentinelCore`,
+atalhos, entrada de desinstalação HKCU, proibições declaradas falsas:
+admin, serviço, tarefa agendada, elevação, download, assinatura,
+publicação, PATH e associações), `SentinelCore.iss` (Inno Setup,
+`PrivilegesRequired=lowest`, página de diretório desabilitada, atalho no
+Menu Iniciar, área de trabalho opcional desmarcada por padrão, lista de
+arquivos fechada vinda do manifesto) e `LEIA-ME-INSTALADOR.txt` com
+WebView2/SmartScreen honestos. MSIX registrado como inviável para a beta
+sem certificado de assinatura. A ferramenta não compila o instalador, não
+instala, não assina, não publica e não usa rede nem subprocesso; geração
+exige `--gerar-local` explícito e recusa sobrescrever a saída. Compilar e
+executar o instalador em usuário descartável sem admin é etapa Windows
+futura; desinstalação/atualização é o 19C.
