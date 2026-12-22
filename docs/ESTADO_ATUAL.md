@@ -1,20 +1,18 @@
-# Estado atual — handoff 22/12/2026 (DESK-14C candidato)
+# Estado atual — handoff 22/12/2026 (DESK-14D candidato)
 
-DESK-14A mergeado na `main` em `164103e` (31/31, 1.681 testes reais) e
-DESK-14B mergeado em `9de29d2` (31/31, 1.705 testes reais: 325
-PowerShell, 664 Python, 716 C#; relatório SHA-256
-`90732cb60c6472a4d2a41878c53243f39767c88e4978155bc37173704b3056d5`),
-revisões cruzadas sem bloqueador. Homologação funcional não executada;
-limpeza real bloqueada; produção recusada/`Unavailable` sem fallback.
+DESK-14A mergeado na `main` em `164103e` (31/31, 1.681 testes reais),
+DESK-14B mergeado em `9de29d2` (31/31, 1.705 testes reais) e
+DESK-14C mergeado em `5acf0ef` (31/31, progresso 12/12, relatório
+SHA-256 `647331ca9dae2c6426e7d45f85c78019d5f6a69f49e75bf71d58e594152cdcd0`),
+revisões cruzadas sem bloqueador. Limpeza real bloqueada; produção
+recusada/`Unavailable` sem fallback.
 
-DESK-14C candidato sobre essa base: progresso monotônico por alvo,
-cancelamento determinístico antes/durante/depois, resultado reconciliado
-(contagem e bytes, parcial nunca como conclusão, indeterminado sem
-retry, bytes observados/confirmados nunca "liberados") e follow-ups do
-14B incorporados. Ledger C# novo de 12 casos; previsão Windows 1.719
-testes (325+666+728), 31 etapas — previsão, não resultado. Validação
-Windows e revisão cruzada pendentes; sem homologação declarada. Ver
-`docs/evidencias/DESK-14C.md`.
+DESK-14D candidato documental sobre essa base: checklist de
+homologação integrada A–D com declaração limitada "fluxo com fixtures
+e produção recusada" (nunca limpeza real homologada), gates de
+produção fora da homologação, regressão com contagens/ledgers e
+homologação visual separada não declarada. Validação Windows integral
+e revisão cruzada pendentes. Ver `docs/evidencias/DESK-14D.md`.
 
 ## Histórico anterior (handoff 30/11/2026)
 

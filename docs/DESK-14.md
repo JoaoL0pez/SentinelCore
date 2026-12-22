@@ -143,7 +143,7 @@ não executada e limpeza real bloqueada):
   resultado; só o relatório integral da base exata confirma. Sem
   homologação declarada no 14B (é do 14D).
 
-## DESK-14C — progresso, cancelamento e resultados (candidato)
+## DESK-14C — progresso, cancelamento e resultados (mergeado)
 
 Sobre a `main` pós-merge do 14B (`9de29d2`, validação Windows 31/31,
 1.705 testes reais, revisão cruzada sem bloqueador; homologação funcional
@@ -161,6 +161,18 @@ não executada e limpeza real bloqueada):
   desfecho determinístico, Prepare assíncrono, perda de foco recusa
   confirmação, docs atualizadas. Opacidade só fluxo/UI e RAM/ReadReport
   textual seguem registrados para antes de produção.
-- Ledger novo de 12 casos; previsão Windows 1.719 testes
-  (325 + 666 + 728), 31 etapas — previsão, não resultado. Homologação
-  visual separada, no 14D. Ver `docs/evidencias/DESK-14C.md`.
+- Ledger novo de 12 casos. Mergeado na `main` em `5acf0ef` após
+  validação Windows integral 31/31 (progresso 12/12, relatório
+  SHA-256 `647331ca9dae2c6426e7d45f85c78019d5f6a69f49e75bf71d58e594152cdcd0`)
+  e revisão cruzada sem bloqueador. Homologação visual separada, no
+  14D. Ver `docs/evidencias/DESK-14C.md`.
+
+## DESK-14D — homologação integrada e regressão (candidato)
+
+Consolidação documental e checklist de aceite do bloco completo
+(14A+14B+14C), sem alteração de código de produção e sem abrir gate:
+A homologável com fixtures, B gates de produção fora da homologação,
+C regressão obrigatória com contagens/ledgers, D aceite com
+declaração limitada "fluxo com fixtures e produção recusada" — nunca
+limpeza real homologada. Homologação visual (temas/larguras) separada
+e não declarada sem inspeção. Ver `docs/evidencias/DESK-14D.md`.

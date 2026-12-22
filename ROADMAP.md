@@ -14,8 +14,8 @@ Metodologia aprovada pelo mantenedor: blocos funcionais maiores e coerentes, ent
 |---|---|---|---|---|
 | DESK-14A | P0 | Integração da política e do executor de limpeza | Composição fechada reaproveitando autoridade assinada, admissão nativa, reserva, revisão vinculada e disposição de fixture; produção recusada sem provisionamento/rollback homologados; estado RAM "elevado" 75–84% sem alerta nem penalidade | Mergeado na main em 164103e (31/31, 1.681 testes reais); homologação no 14D |
 | DESK-14B | P0 | Interface de confirmação e execução seletiva | Seleção visual explícita, confirmação única vinculada/expirável, escopo de limpeza CurrentUser (a autoridade assinada é provisionada na máquina/LocalMachine, mas nunca amplia o escopo dos alvos), limites e recusa por padrão; sem alvo pessoal preexistente em testes | Mergeado na main em 9de29d2 (31/31, 1.705 testes reais); homologação no 14D |
-| DESK-14C | P0 | Progresso, cancelamento e resultados | Progresso por alvo, cancelamento cooperativo, resultado por alvo e bytes lógicos confirmados; indeterminado interrompe sem retry | Candidato sobre main 9de29d2 (progresso monotônico, cancelamento determinístico, reconciliação); validação Windows e revisão cruzada pendentes, homologação no 14D |
-| DESK-14D | P0 | Homologação integrada e regressão | Validação consolidada Windows, critérios funcionais do bloco e regressão desktop; evidência e manifesto do checkpoint | Planejado; sem declaração de homologação antes da evidência |
+| DESK-14C | P0 | Progresso, cancelamento e resultados | Progresso por alvo, cancelamento cooperativo, resultado por alvo e bytes lógicos confirmados; indeterminado interrompe sem retry | Mergeado na main em 5acf0ef (31/31, progresso 12/12); homologação no 14D |
+| DESK-14D | P0 | Homologação integrada e regressão | Validação consolidada Windows, critérios funcionais do bloco e regressão desktop; evidência e manifesto do checkpoint | Candidato documental sobre main 5acf0ef (checklist A–D, declaração limitada "fluxo com fixtures e produção recusada"); validação Windows e revisão cruzada pendentes |
 
 | ID | Prioridade | Entrega | Aceitação | Estado |
 |---|---|---|---|---|
