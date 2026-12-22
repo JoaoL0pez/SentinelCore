@@ -1339,6 +1339,16 @@ class ValidationTests(unittest.TestCase):
         for token in ("Retenção volátil", "histórico vazio", "Base candidata não formalizada"):
             self.assertIn(token, evidence)
 
+    def test_desk17d_limited_homologation_declaration(self):
+        root = Path(__file__).resolve().parents[1]
+        evidence = (root / "docs" / "evidencias" / "DESK-17D.md").read_text(encoding="utf-8-sig")
+        for token in ("vistoria somente", "nenhuma detecção", "remoção ou quarentena",
+                      "retenção", "5 minutos", "não", "executada",
+                      "Base", "não validada no Windows"):
+            self.assertIn(token, evidence)
+        desk = (root / "docs" / "DESK-17.md").read_text(encoding="utf-8-sig")
+        self.assertIn("17D — Homologação integrada limitada", desk)
+
     def test_desk15b01_concurrent_dispose_deterministic(self):
         root = Path(__file__).resolve().parents[1]
         session = (root / "desktop" / "SentinelCore.Desktop" / "StartupSession.cs").read_text(encoding="utf-8-sig")

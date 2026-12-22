@@ -1,4 +1,4 @@
-# Estado atual — handoff 22/12/2026 (DESK-17C candidato)
+# Estado atual — handoff 22/12/2026 (DESK-17D candidato)
 
 DESK-14 completo e mergeado (14D em `f25137d`). DESK-15A candidato
 (plano somente leitura), DESK-15B+01 candidato (sessão one-shot com

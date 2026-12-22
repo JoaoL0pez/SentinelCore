@@ -64,6 +64,13 @@ identidade do catálogo completa/ambígua, cobertura efetiva com
 histórico consistente e alertas de histórico, confirmação em dois
 gestos vinculada ao escopo; ver `docs/evidencias/DESK-17C-02.md` e `docs/evidencias/DESK-17C-03.md` (nome fechado anti-caminho, cobertura sem alertas de histórico, confirmação de uso único vinculada; 17C-04: histórico vazio declara só fonte/janela/limite e 0 itens retornados, sem conclusão sobre ameaças — ver `docs/evidencias/DESK-17C-04.md`; 17C-05: retenção máxima de 5 minutos, Clear/Dispose/nova vistoria sem publicação e cobertura completa só fresca — ver `docs/evidencias/DESK-17C-05.md`).
 
-## Próximas subetapas
+## 17D — Homologação integrada limitada (candidato)
 
-- 17D: homologação integrada limitada e regressão.
+Consolidação documental/regressão do conjunto 17A+01+17B+17C+01–05,
+sem código de produção alterado e nenhum gate aberto. Checklist
+A fixtures/fontes declaradas, B gates fora, C regressão e D aceite
+em `docs/evidencias/DESK-17D.md`. Declaração limitada permitida só
+após validação Windows integral e revisão cruzada sem bloqueador:
+"vistoria somente leitura com fixtures e fontes declaradas; nenhuma
+detecção própria, remoção ou quarentena", com ressalva de retenção
+volátil de até 5 minutos. Homologação visual não executada.
