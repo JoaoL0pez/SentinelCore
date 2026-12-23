@@ -16,9 +16,9 @@ internal static class RepairPlanTests
         RepairSnapshot Snap(params RepairObservation[] obs) =>
             new(1, now, ["servicos", "processos-usuario"], obs);
         var running = Snap(
-            new("servico:Spooler", "maquina", "em-execucao", "automatico", "servicos"),
-            new("servico:Audiosrv", "maquina", "parado", "manual", "servicos"),
-            new("processo:explorer.exe", "usuario-atual", "em-execucao", "nao-aplicavel", "processos-usuario"));
+            new RepairObservation("servico:Spooler", "maquina", "em-execucao", "automatico", "servicos"),
+            new RepairObservation("servico:Audiosrv", "maquina", "parado", "manual", "servicos"),
+            new RepairObservation("processo:explorer.exe", "usuario-atual", "em-execucao", "nao-aplicavel", "processos-usuario"));
         var plan = RepairPlanBuilder.Build(running, now);
         Check(plan.SelecaoInicial.Length == 0 && !plan.Expirado, "repair initial selection empty no recommendation");
         Check(plan.Itens.Length == 3 && plan.Contagens == new RepairPlanCounts(3, 0, 0, 0),
@@ -35,10 +35,10 @@ internal static class RepairPlanTests
             && plan.Itens.Single(i => i.Identidade == "servico:Audiosrv").Aviso.Contains("dependentes"),
             "spooler and audio collateral warnings present");
         var odd = RepairPlanBuilder.Build(Snap(
-            new("servico:Spooler", "maquina", "iniciando", "automatico", "servicos"),
-            new("servico:Audiosrv", "maquina", "estranho", "manual", "servicos"),
-            new("processo:explorer.exe", "outro-usuario", "em-execucao", "nao-aplicavel", "processos-usuario"),
-            new("servico:Outro", "maquina", "em-execucao", "manual", "servicos")), now);
+            new RepairObservation("servico:Spooler", "maquina", "iniciando", "automatico", "servicos"),
+            new RepairObservation("servico:Audiosrv", "maquina", "estranho", "manual", "servicos"),
+            new RepairObservation("processo:explorer.exe", "outro-usuario", "em-execucao", "nao-aplicavel", "processos-usuario"),
+            new RepairObservation("servico:Outro", "maquina", "em-execucao", "manual", "servicos")), now);
         Check(odd.Itens.Single(i => i.Identidade == "servico:Spooler").Motivo == "estado-transitorio"
             && odd.Itens.Single(i => i.Identidade == "servico:Audiosrv").Motivo == "estado-inesperado"
             && odd.Itens.Single(i => i.Identidade == "processo:explorer.exe").Motivo == "escopo-divergente"
@@ -46,7 +46,7 @@ internal static class RepairPlanTests
             && odd.Itens.All(i => !i.Elegivel && i.AcaoProposta == "nenhuma"),
             "transitional unexpected scope ineligible explicit reasons");
         var missing = RepairPlanBuilder.Build(Snap(
-            new("servico:spooler", "maquina", "em-execucao", "automatico", "servicos")), now);
+            new RepairObservation("servico:spooler", "maquina", "em-execucao", "automatico", "servicos")), now);
         Check(missing.Itens.Single(i => i.Identidade == "servico:Spooler").Motivo == "duplicado"
             && missing.Itens.Where(i => i.Identidade != "servico:Spooler")
                 .All(i => i.Motivo == "nao-observado"),
@@ -68,13 +68,13 @@ internal static class RepairPlanTests
                 ["servico:Spooler", "processo:explorer.exe"]).Length == 2 && alias && dup && over,
             "exact identity selection limits 1 to 3 enforced");
         var stoppedShell = RepairPlanBuilder.Build(Snap(
-            new("processo:explorer.exe", "usuario-atual", "parado", "nao-aplicavel", "processos-usuario")), now);
+            new RepairObservation("processo:explorer.exe", "usuario-atual", "parado", "nao-aplicavel", "processos-usuario")), now);
         Check(stoppedShell.Itens.Single(i => i.Identidade == "processo:explorer.exe") is
             { Elegivel: true, AcaoProposta: "iniciar-shell", Reversivel: false },
             "explorer stopped start shell semantics");
         var disabled = RepairPlanBuilder.Build(Snap(
-            new("servico:Spooler", "maquina", "parado", "desabilitado", "servicos"),
-            new("servico:Audiosrv", "maquina", "em-execucao", "desabilitado", "servicos")), now);
+            new RepairObservation("servico:Spooler", "maquina", "parado", "desabilitado", "servicos"),
+            new RepairObservation("servico:Audiosrv", "maquina", "em-execucao", "desabilitado", "servicos")), now);
         bool disabledSelection = false;
         try { RepairPlanBuilder.ValidateSelection(disabled, ["servico:Spooler"]); }
         catch (ArgumentException) { disabledSelection = true; }
@@ -84,9 +84,9 @@ internal static class RepairPlanTests
                 && i.TipoInicializacao == "desabilitado") && disabledSelection,
             "disabled service never eligible stopped or running");
         var oddTypes = RepairPlanBuilder.Build(Snap(
-            new("servico:Spooler", "maquina", "parado", "desconhecido", "servicos"),
-            new("servico:Audiosrv", "maquina", "parado", "sob-demanda-x", "servicos"),
-            new("processo:explorer.exe", "usuario-atual", "em-execucao", "manual", "processos-usuario")), now);
+            new RepairObservation("servico:Spooler", "maquina", "parado", "desconhecido", "servicos"),
+            new RepairObservation("servico:Audiosrv", "maquina", "parado", "sob-demanda-x", "servicos"),
+            new RepairObservation("processo:explorer.exe", "usuario-atual", "em-execucao", "manual", "processos-usuario")), now);
         Check(oddTypes.Itens.Single(i => i.Identidade == "servico:Spooler").Motivo
                 == "tipo-inicializacao-desconhecido"
             && oddTypes.Itens.Single(i => i.Identidade == "servico:Audiosrv").Motivo
@@ -97,15 +97,15 @@ internal static class RepairPlanTests
             && oddTypes.Itens.All(i => !i.Elegivel && i.AcaoProposta == "nenhuma"),
             "unknown unexpected incompatible startup types ineligible");
         var eligibleTypes = RepairPlanBuilder.Build(Snap(
-            new("servico:Spooler", "maquina", "parado", "automatico-atrasado", "servicos"),
-            new("servico:Audiosrv", "maquina", "parado", "automatico", "servicos"),
-            new("processo:explorer.exe", "usuario-atual", "parado", "nao-aplicavel", "processos-usuario")), now);
+            new RepairObservation("servico:Spooler", "maquina", "parado", "automatico-atrasado", "servicos"),
+            new RepairObservation("servico:Audiosrv", "maquina", "parado", "automatico", "servicos"),
+            new RepairObservation("processo:explorer.exe", "usuario-atual", "parado", "nao-aplicavel", "processos-usuario")), now);
         Check(eligibleTypes.Itens.All(i => i.Elegivel)
             && eligibleTypes.Itens.Single(i => i.Identidade == "servico:Spooler").TipoInicializacao
                 == "automatico-atrasado",
             "closed eligible startup types preserved");
         var disabledExplorer = RepairPlanBuilder.Build(Snap(
-            new("processo:explorer.exe", "usuario-atual", "parado", "desabilitado", "processos-usuario")), now);
+            new RepairObservation("processo:explorer.exe", "usuario-atual", "parado", "desabilitado", "processos-usuario")), now);
         Check(disabledExplorer.Itens.Single(i => i.Identidade == "processo:explorer.exe") is
             { Elegivel: false, Motivo: "tipo-inicializacao-incompativel", AcaoProposta: "nenhuma" },
             "explorer disabled startup type incompatible ineligible");

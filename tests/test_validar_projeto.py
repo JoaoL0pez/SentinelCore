@@ -1481,12 +1481,41 @@ class ValidationTests(unittest.TestCase):
         stream = io.TextIOWrapper(buffer, encoding="cp1252")
         v.safe_print("FALHA compilação \ufffd erro", file=stream)
         stream.flush()
-        self.assertEqual(buffer.getvalue(), b"FALHA compila\xe7\xe3o ? erro\n")
+        # TextIOWrapper translates \n to \r\n on Windows; content is the proof.
+        self.assertEqual(buffer.getvalue().replace(b"\r\n", b"\n"),
+                         b"FALHA compila\xe7\xe3o ? erro\n")
         validator = (root / "tools" / "validar_projeto.py").read_text(encoding="utf-8-sig")
         self.assertIn("def safe_print(", validator)
         evidence = (root / "docs" / "evidencias" / "DESK-20-FIX2.md").read_text(encoding="utf-8-sig")
         for token in ("CS0549", "CS0509", "CS0115", "UnicodeEncodeError",
                       "cp1252", "Nenhum comportamento alterado", "Não executado"):
+            self.assertIn(token, evidence)
+
+    def test_desk20_fix3_readtests_compile_sources_and_types(self):
+        root = Path(__file__).resolve().parents[1]
+        desk = root / "desktop"
+        csproj = (desk / "SentinelCore.ReadTests"
+                  / "SentinelCore.ReadTests.csproj").read_text(encoding="utf-8-sig")
+        # CS0103/CS0246: updater test types live in Desktop sources that
+        # must be linked into ReadTests like the other pure sources.
+        for name in ("UpdateCheckFlow.cs", "UpdateFixtureSource.cs",
+                     "UpdateCheckUi.cs"):
+            self.assertIn(f'Compile Include="../SentinelCore.Desktop/{name}"', csproj)
+        repair = (desk / "SentinelCore.ReadTests"
+                  / "RepairPlanTests.cs").read_text(encoding="utf-8-sig")
+        # CS8752: single-argument Snap(new(...)) targets the params array;
+        # explicit element type everywhere removes the ambiguity.
+        self.assertNotIn('new("servico:', repair)
+        self.assertNotIn('new("processo:', repair)
+        self.assertIn('new RepairObservation("servico:Spooler"', repair)
+        startup = (desk / "SentinelCore.ReadTests"
+                   / "StartupSessionTests.cs").read_text(encoding="utf-8-sig")
+        # CS1503: Principal is a MaintenancePrincipal, not a string.
+        self.assertIn("private static readonly MaintenancePrincipal Principal = new(", startup)
+        self.assertNotIn("readonly string Principal", startup)
+        evidence = (root / "docs" / "evidencias" / "DESK-20-FIX3.md").read_text(encoding="utf-8-sig")
+        for token in ("CS0103", "CS0246", "CS8752", "CS1503", "CRLF",
+                      "Nenhum comportamento alterado", "Não executado"):
             self.assertIn(token, evidence)
 
     def test_desk20a_rights_audit_no_license_no_publication(self):

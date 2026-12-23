@@ -26,6 +26,9 @@
     <Compile Include="../SentinelCore.Desktop/UpdateTransportLab.cs" Link="UpdateTransportLab.cs" />
     <Compile Include="../SentinelCore.Desktop/UpdateManifestLab.cs" Link="UpdateManifestLab.cs" />
     <Compile Include="../SentinelCore.Desktop/UpdateHttpsCandidate.cs" Link="UpdateHttpsCandidate.cs" />
+    <Compile Include="../SentinelCore.Desktop/UpdateCheckFlow.cs" Link="UpdateCheckFlow.cs" />
+    <Compile Include="../SentinelCore.Desktop/UpdateFixtureSource.cs" Link="UpdateFixtureSource.cs" />
+    <Compile Include="../SentinelCore.Desktop/UpdateCheckUi.cs" Link="UpdateCheckUi.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenancePlanLab.cs" Link="MaintenancePlanLab.cs" />
     <ProjectReference Include="../SentinelCore.PolicyProvisioner/SentinelCore.PolicyProvisioner.csproj" ReferenceOutputAssembly="false" />
     <Compile Include="../SentinelCore.PolicyProvisioner/PolicyPublication.cs" Link="PolicyPublication.cs" />

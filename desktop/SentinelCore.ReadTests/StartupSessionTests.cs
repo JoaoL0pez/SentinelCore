@@ -62,7 +62,7 @@ internal static class StartupSessionTests
         return store;
     }
 
-    private static readonly string Principal = new("S-1-5-21-1", "S-1-5-5-0-1", 1);
+    private static readonly MaintenancePrincipal Principal = new("S-1-5-21-1", "S-1-5-5-0-1", 1);
 
     internal static void Run()
     {
