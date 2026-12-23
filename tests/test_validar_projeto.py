@@ -1522,6 +1522,25 @@ class ValidationTests(unittest.TestCase):
                         r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"):
             self.assertIsNone(re.search(pattern, evidence), pattern)
 
+    def test_desk20c_repo_package_preparation_no_publication(self):
+        root = Path(__file__).resolve().parents[1]
+        evidence = (root / "docs" / "evidencias" / "DESK-20C.md").read_text(encoding="utf-8-sig")
+        for token in ("sem publicar", "SEC-01A", "preparada, não aplicada",
+                      "Versão pública ainda não atribuída",
+                      "A. Beta não assinada", "B. Certificado OV",
+                      "C. Certificado EV", "A escolha é do mantenedor",
+                      "não** que o", "Não executado"):
+            self.assertIn(token, evidence)
+        readme = (root / "docs" / "README_BETA_RASCUNHO.md").read_text(encoding="utf-8-sig")
+        for token in ("não publicar", "Não é antivírus", "WebView2",
+                      "SmartScreen", "Não desative o SmartScreen",
+                      "sem telemetria"):
+            self.assertIn(token, readme)
+        # Draft only: root README untouched, no license/notices/contributing
+        # or security policy published by this preparation step.
+        for absent in ("LICENSE", "NOTICE", "CONTRIBUTING.md", "SECURITY.md"):
+            self.assertFalse((root / absent).exists(), absent)
+
     def test_desk15b01_concurrent_dispose_deterministic(self):
         root = Path(__file__).resolve().parents[1]
         session = (root / "desktop" / "SentinelCore.Desktop" / "StartupSession.cs").read_text(encoding="utf-8-sig")

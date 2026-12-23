@@ -1,4 +1,6 @@
-# Estado atual — handoff 22/12/2026 (DESK-20B auditoria candidata)
+# Estado atual — handoff 22/12/2026 (DESK-20C preparação candidata)
+
+DESK-20C preparação documental candidata: repositório/pacote preparados sem publicar (documentos públicos estado×ação, proteção branch/tag/CI preparada não aplicada, receita do pacote candidato, versões/suporte, CONTRIBUTING/SECURITY e notas de release rascunhados, decisão de assinatura preparada sem decidir, README beta rascunho "não publicar" em `docs/README_BETA_RASCUNHO.md`), nenhum LICENSE/NOTICE criado, sem push/publicação/release/assinatura, sem validação Windows. Ver `docs/evidencias/DESK-20C.md`.
 
 DESK-20B auditoria técnica REL-01 candidata: matriz tela×ação sem tela homologada nesta cópia, legado HTTP elevado recomendado fora do pacote público da beta, varredura da cópia local sem segredo real identificado e varredura definitiva pendente na base canônica, SBOM local com confirmações canônicas pendentes, telemetria ausente no desktop, sem código de produção/publicação/push, sem validação Windows. Ver `docs/evidencias/DESK-20B.md`.
 
