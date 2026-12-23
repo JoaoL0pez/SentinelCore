@@ -76,9 +76,9 @@ internal static class StartupSessionTests
             Console.WriteLine($"PASS: {++n:00}/17 {label}");
         }
         var plan = Plan();
-        Check(StartupSession.TryOpenProduction() is null
-            && StartupSession.ProductionState == StartupSessionState.Unavailable,
-            "production unavailable without fallback or real write");
+        Check(StartupSession.TryOpenProduction(plan, ["UserOn"]) is null
+            && StartupSession.ProductionState == StartupSessionState.Prepared,
+            "production hkcu only fake entry refused no write");
         var wrongScope = Store(); wrongScope.ScopeProof = @"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
         var missingRun = Store(); missingRun.Run.Remove("UserOn"); missingRun.Run.Add("useron");
         Check(StartupSession.PrepareFixture(plan, ["UserOn"], Principal, wrongScope) is null

@@ -70,7 +70,7 @@ internal sealed class StartupFlow : IDisposable
 
     // Producao recusada sem fallback enquanto escrita real for gate.
     internal static StartupFlow CreateProduction() =>
-        new((_, _) => StartupSession.TryOpenProduction());
+        new((plan, selection) => StartupSession.TryOpenProduction(plan, selection));
 
     internal StartupFlowState State { get; private set; } = StartupFlowState.Idle;
     internal bool IsDisposed { get { lock (gate) return disposed; } }
@@ -358,9 +358,8 @@ internal sealed class StartupFlow : IDisposable
         StartupFlowState final;
         try
         {
-#if SENTINELCORE_EXECUTOR_FIXTURE
             int lastApplied = 0;
-            result = current.ApplyFixture(presented, token, (applied, total) =>
+            result = current.Apply(presented, token, (applied, total) =>
             {
                 int monotonic = Math.Clamp(applied, lastApplied, total);
                 lastApplied = monotonic;
@@ -373,10 +372,6 @@ internal sealed class StartupFlow : IDisposable
                 StartupSessionState.Refused => StartupFlowState.Refused,
                 _ => StartupFlowState.Blocked,
             };
-#else
-            // Sem fixture nao ha superficie de escrita: producao recusada.
-            final = StartupFlowState.Unavailable;
-#endif
         }
         catch (OperationCanceledException) { final = StartupFlowState.Cancelled; }
         catch (Exception) { final = StartupFlowState.Blocked; }
@@ -417,13 +412,9 @@ internal sealed class StartupFlow : IDisposable
         StartupFlowState final;
         try
         {
-#if SENTINELCORE_EXECUTOR_FIXTURE
-            result = current.UndoFixture();
+            result = current.Undo();
             final = result.State == StartupSessionState.Completed && result.Accepted
                 ? StartupFlowState.Undone : StartupFlowState.UndoBlocked;
-#else
-            final = StartupFlowState.Unavailable;
-#endif
         }
         catch (Exception) { final = StartupFlowState.UndoBlocked; }
         StartupFlowResult flowResult;

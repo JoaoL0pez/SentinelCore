@@ -895,13 +895,13 @@ class ValidationTests(unittest.TestCase):
                          ['DESK-14C progress cancellation results: 12 tests passed.'] +
                          [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('initial selection empty no recommendation', 'user enabled eligible to disable', 'user disabled eligible to re-enable', 'unknown state ineligible explicit reason', 'machine entries ineligible explicit reason', 'partial user source ineligible', 'counts before by source and state', 'valid selection accepted', 'duplicates and ineligible selection rejected', 'selection limits 1 to 32 enforced'), 1)] +
                          ['DESK-15A startup plan: 10 tests passed.'] +
-                         [f'PASS: {i:02d}/17 {label}' for i, label in enumerate(('production unavailable without fallback or real write', 'exact identity and HKCU Run proof required', 'confirmation binds session digest principal scope and expiry', 'disable applies canonical bytes and reconciles', 'undo restores original bytes exactly', 'absence original undo deletes created value', 're-enable uses same closure apply and undo', 'divergence before apply blocks without write', 'cancellation preserves applied and reconciles', 'indeterminate readback blocks without retry', 'one-shot apply and one-shot undo refuse replay', 'empty machine and duplicate selection rejected', 'concurrent dispose idempotent and refuses later use', 'dispose in progress callback stops without further callback', 'concurrent apply and undo refused while operation running', 'dispose during running apply deterministic no callback after dispose', 'undo divergence blocks without write'), 1)] +
+                         [f'PASS: {i:02d}/17 {label}' for i, label in enumerate(('production hkcu only fake entry refused no write', 'exact identity and HKCU Run proof required', 'confirmation binds session digest principal scope and expiry', 'disable applies canonical bytes and reconciles', 'undo restores original bytes exactly', 'absence original undo deletes created value', 're-enable uses same closure apply and undo', 'divergence before apply blocks without write', 'cancellation preserves applied and reconciles', 'indeterminate readback blocks without retry', 'one-shot apply and one-shot undo refuse replay', 'empty machine and duplicate selection rejected', 'concurrent dispose idempotent and refuses later use', 'dispose in progress callback stops without further callback', 'concurrent apply and undo refused while operation running', 'dispose during running apply deterministic no callback after dispose', 'undo divergence blocks without write'), 1)] +
                          ['DESK-15B startup session fixture: 17 tests passed.'] +
                          [f'PASS: {i:02d}/18 {label}' for i, label in enumerate(('initial selection empty nothing pre-marked or prepared', 'production unavailable without confirmation panel or fallback', 'machine alias duplicate and unknown selection rejected', 'prepare and confirmation panel bound to two minutes', 'confirm gesture issues bound confirmation once', 'confirmed subset only completes with monotonic progress', 'counts before after honest entries only no performance promise', 'own undo restores bytes and counts', 'refusal means do not execute and preserves fixture', 'confirmation timeout expires without execution', 'selection change invalidates preparation and confirmation', 'cancellation partial reconciles counts and keeps undo', 'dispose idempotent seals flow deterministically', 'confirmation summary shows action and state per item', 'undo requires confirmed panel and refusal keeps undo', 'confirmed undo panel executes own undo once', 'selection change warns undo lost explicitly', 'dispose during execution deterministic reconciles no undo'), 1)] +
                          ['DESK-15C/D startup selective flow: 18 tests passed.'] +
                          [f'PASS: {i:02d}/16 {label}' for i, label in enumerate(('repair initial selection empty no recommendation', 'closed catalog three items counts reconciled', 'spooler running eligible restart', 'audio stopped eligible start not restart', 'explorer irreversible honest no exact undo', 'spooler and audio collateral warnings present', 'transitional unexpected scope ineligible explicit reasons', 'case alias duplicate and missing ineligible', 'expired snapshot ineligible session timeout', 'unconsulted source ineligible', 'exact identity selection limits 1 to 3 enforced', 'explorer stopped start shell semantics', 'disabled service never eligible stopped or running', 'unknown unexpected incompatible startup types ineligible', 'closed eligible startup types preserved', 'explorer disabled startup type incompatible ineligible'), 1)] +
                          ['DESK-16A repair plan: 16 tests passed.'] +
-                         [f'PASS: {i:02d}/15 {label}' for i, label in enumerate(('repair production unavailable without fallback or real execution', 'fixture scope and complete explorer identity required', 'dependencies and explorer identity in confirmation summary', 'unknown dependencies declared absence in confirmation', 'confirmation binds session digest principal scope expiry consumed', 'start stopped service verified undo stops it back', 'restart running service undo exact state no extra restart', 'explorer restart shell new process undo no exact honest', 'divergence before apply blocks without action', 'cancellation preserves applied and reconciles', 'indeterminate readback blocks without retry', 'one-shot apply and one-shot undo refuse replay', 'undo divergence blocks without action', 'dispose in progress callback deterministic no further callback', 'concurrent operation refused dispose during apply deterministic'), 1)] +
+                         [f'PASS: {i:02d}/15 {label}' for i, label in enumerate(('repair production closed catalog unknown refused', 'fixture scope and complete explorer identity required', 'dependencies and explorer identity in confirmation summary', 'unknown dependencies declared absence in confirmation', 'confirmation binds session digest principal scope expiry consumed', 'start stopped service verified undo stops it back', 'restart running service undo exact state no extra restart', 'explorer restart shell new process undo no exact honest', 'divergence before apply blocks without action', 'cancellation preserves applied and reconciles', 'indeterminate readback blocks without retry', 'one-shot apply and one-shot undo refuse replay', 'undo divergence blocks without action', 'dispose in progress callback deterministic no further callback', 'concurrent operation refused dispose during apply deterministic'), 1)] +
                          ['DESK-16B repair session fixture: 15 tests passed.'] +
                          [f'PASS: {i:02d}/17 {label}' for i, label in enumerate(('repair flow initial selection empty nothing pre-marked', 'central cards closed catalog opens flow others unavailable with reason', 'repair production unavailable without confirmation panel or fallback', 'ineligible alias duplicate and outside catalog selection rejected with reason', 'repair prepare and confirmation panel bound to two minutes', 'confirmation summary action state warnings dependencies per item', 'repair confirm gesture issues bound confirmation once', 'confirmed subset only completes with monotonic progress', 'result before after honest state only no resolved claim', 'repair undo requires confirmed panel and refusal keeps undo', 'confirmed undo panel restores service state exactly once', 'explorer only applied offers no exact undo honestly', 'repair refusal means do not execute and preserves fixture', 'repair confirmation timeout expires without execution', 'repair cancellation partial reconciles and keeps undo', 'repair selection change warns undo lost explicitly', 'repair dispose during execution deterministic reconciles no undo'), 1)] +
                          ['DESK-16C repair selective flow: 17 tests passed.'] +
@@ -917,10 +917,12 @@ class ValidationTests(unittest.TestCase):
                          ['DESK-18B update fixture source: 12 tests passed.'] +
                          [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('initial unknown public version unassigned no source', 'scope consent channel validity one shot retention', 'no download install button captions', 'new version described discovery authorizes nothing', 'no new version complete fact no updated claim', 'partial unavailable unknown never no new version', 'stale result discarded no conclusion', 'future result discarded hidden', 'null result unknown no conclusion', 'result source channel collection volatile declared'), 1)] +
                          ['DESK-18C update check ui: 10 tests passed.'] +
-                         [f'PASS: {i:02d}/15 {label}' for i, label in enumerate(('collector production unavailable catalog never eligible', 'fixture complete collection maps catalog eligible with details', 'stopped proven absence canonical path start semantics disabled refused', 'unknown state or startup type never eligible', 'transitional known states complete fact never eligible', 'duplicate and case alias exact identity never eligible', 'unconsulted sources discard raw rows never eligible', 'explorer other user session or noncanonical path unknown never eligible', 'explorer incomplete absence and duplicate never eligible', 'stale or future collection expired never eligible', 'wrong scope failure cancellation collect nothing unavailable', 'unknown dependencies ineligible declared excess rows source invalid', 'explorer missing start instance future start ambiguity never eligible', 'explorer absent incomplete canonical path never eligible', 'duplicate dependencies unknown never eligible'), 1)] +
+                         [f'PASS: {i:02d}/15 {label}' for i, label in enumerate(('collector production live catalog closed honest', 'fixture complete collection maps catalog eligible with details', 'stopped proven absence canonical path start semantics disabled refused', 'unknown state or startup type never eligible', 'transitional known states complete fact never eligible', 'duplicate and case alias exact identity never eligible', 'unconsulted sources discard raw rows never eligible', 'explorer other user session or noncanonical path unknown never eligible', 'explorer incomplete absence and duplicate never eligible', 'stale or future collection expired never eligible', 'wrong scope failure cancellation collect nothing unavailable', 'unknown dependencies ineligible declared excess rows source invalid', 'explorer missing start instance future start ambiguity never eligible', 'explorer absent incomplete canonical path never eligible', 'duplicate dependencies unknown never eligible'), 1)] +
                          ['DESK-21C repair state collector fixture: 15 tests passed.'] +
                          [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('eligible old temp moved to quarantine nothing deleted', 'recent and non temp files untouched', 'quarantine manifest preserved for undo', 'undo restores exact files', 'recent temp skipped on recheck', 'size divergence skipped never moved', 'path traversal selection refused', 'undo traversal session refused'), 1)] +
-                         ['DESK-24 safe cleanup quarantine: 8 tests passed.']) + "\n"
+                         ['DESK-24 safe cleanup quarantine: 8 tests passed.'] +
+                         [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('startup production hkcu scope only', 'repair production closed catalog spooler audio explorer', 'elevated helper rejects outside catalog and action', 'service action direct rejects unknown service', 'repair store unknown identity never observed', 'explorer canonical path and current user identity', 'repair cards honest uac others unavailable', 'startup principal current user bound'), 1)] +
+                         ['DESK-25 real startup repair boundaries: 8 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -1029,9 +1031,11 @@ class ValidationTests(unittest.TestCase):
         session = (desktop / "StartupSession.cs").read_text(encoding="utf-8-sig")
         for forbidden in ("SetValue", "DeleteValue", "RegistryKey", "writable"):
             self.assertNotIn(forbidden, session)
-        self.assertIn("SENTINELCORE_EXECUTOR_FIXTURE", session)
         self.assertIn("TryOpenProduction", session)
-        self.assertIn("Unavailable", session)
+        self.assertIn("StartupRegistryStore", session)
+        production = (desktop / "StartupProduction.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("Registry.CurrentUser", production)
+        self.assertNotIn("Registry.LocalMachine", production)
         for name in ("MaintenanceWindow.cs", "PageActions.cs"):
             text = (desktop / name).read_text(encoding="utf-8-sig")
             self.assertNotIn("ApplyFixture", text, name)
@@ -1051,8 +1055,7 @@ class ValidationTests(unittest.TestCase):
         flow = (desktop / "StartupFlow.cs").read_text(encoding="utf-8-sig")
         for forbidden in ("SetValue", "DeleteValue", "RegistryKey", "writable"):
             self.assertNotIn(forbidden, flow)
-        self.assertIn("SENTINELCORE_EXECUTOR_FIXTURE", flow)
-        self.assertIn("TryOpenProduction", flow)
+        self.assertIn("TryOpenProduction(plan, selection)", flow)
         self.assertIn("sem medicao de tempo", flow)
         window = (desktop / "StartupWindow.cs").read_text(encoding="utf-8-sig")
         for forbidden in ("ApplyFixture", "UndoFixture", "StartupSession", "IsSelected = true",
@@ -1115,9 +1118,9 @@ class ValidationTests(unittest.TestCase):
         for forbidden in ("ServiceController", "Process.Start", "Process.Kill", "RegistryKey",
                           "sc.exe", "net start", "net stop", "taskkill"):
             self.assertNotIn(forbidden, session)
-        for token in ("TryOpenProduction", "Unavailable", "ConfirmationSummary",
+        for token in ("TryOpenProduction", "ConfirmationSummary",
                       "dependencias nao observadas", "NoExactUndo", "WaitForOperationEnd",
-                      "Base candidata nao formalizada", "SENTINELCORE_EXECUTOR_FIXTURE"):
+                      "RepairProductionStore"):
             self.assertIn(token, session)
         evidence = (root / "docs" / "evidencias" / "DESK-16B.md").read_text(encoding="utf-8-sig")
         for token in ("Identidade Explorer completa", "Dependências",
@@ -1132,9 +1135,8 @@ class ValidationTests(unittest.TestCase):
                           "sc.exe", "net start", "net stop", "taskkill"):
             self.assertNotIn(forbidden, flow)
             self.assertNotIn(forbidden, window)
-        for token in ("CreateProduction", "Unavailable", "ConfirmationSummaryLines",
-                      "UndoSummaryLines", "UndoLostWarning", "Cards",
-                      "Base candidata nao formalizada", "SENTINELCORE_EXECUTOR_FIXTURE"):
+        for token in ("CreateProduction", "ConfirmationSummaryLines",
+                      "UndoSummaryLines", "UndoLostWarning", "Cards", "UAC"):
             self.assertIn(token, flow)
         for token in ("nao-observado", "RepairFlow.CreateProduction", "não tem Desfazer exato"):
             self.assertIn(token, window)
@@ -1159,7 +1161,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17a_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 131]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 140]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1221,7 +1223,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17c_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 90]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 99]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1459,11 +1461,10 @@ class ValidationTests(unittest.TestCase):
         self.assertNotIn("out var found", history)
         for name in ("RepairFlow.cs", "StartupFlow.cs"):
             flow = (desk / name).read_text(encoding="utf-8-sig")
-            self.assertLess(flow.index("#if SENTINELCORE_EXECUTOR_FIXTURE"),
-                            flow.index("int lastApplied = 0;"))
+            self.assertIn("int lastApplied = 0;", flow)
         for name in ("RepairSession.cs", "StartupSession.cs"):
             session = (desk / name).read_text(encoding="utf-8-sig")
-            self.assertIn("#if SENTINELCORE_EXECUTOR_FIXTURE\n    private bool undoUsed;\n#endif", session)
+            self.assertIn("private bool undoUsed;", session)
         evidence = (root / "docs" / "evidencias" / "DESK-20-FIX1.md").read_text(encoding="utf-8-sig")
         for token in ("CS0165", "CS0219", "CS0169", "nenhum comportamento alterado",
                       "Não executado"):
@@ -1648,8 +1649,8 @@ class ValidationTests(unittest.TestCase):
             "DESK-16B repair session fixture: 15 tests passed.", output)
         self.assertTrue(v.native_read_tests_ok(output, ""))
         self.assertFalse(v.native_read_tests_ok(
-            output.replace("PASS: 01/15 repair production unavailable",
-                           "PASS: 01/18 repair production unavailable"), ""))
+            output.replace("PASS: 01/15 repair production closed",
+                           "PASS: 01/18 repair production closed"), ""))
         evidence = (root / "docs" / "evidencias" / "DESK-20-FIX8.md").read_text(encoding="utf-8-sig")
         for token in ("denominador 18", "PASS: i/15", "921 casos C#",
                       "Nenhum comportamento alterado", "Não executado"):
@@ -1954,7 +1955,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 944)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 952)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -2262,7 +2263,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 944)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 952)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 
@@ -2304,7 +2305,7 @@ class ValidationTests(unittest.TestCase):
         collector = (desktop / "RepairStateCollector.cs").read_text(encoding="utf-8-sig")
         window = (desktop / "RepairWindow.cs").read_text(encoding="utf-8-sig")
         for token in ("fixture:coleta-reparos-somente-leitura",
-                      "RepairCollectionState.Unavailable", "producao-indisponivel",
+                      "RepairProductionSource", "CollectProduction",
                       "desconhecido", "nao-observado", "ProcessStartedAt",
                       "InstanceId", "ExpectedExplorerPath",
                       "dependencias-nao-observadas"):

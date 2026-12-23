@@ -57,9 +57,9 @@ internal sealed class RepairFlow : IDisposable
     internal static readonly RepairCard[] Cards =
     [
         new("spooler", "Reiniciar spooler de impressao", true,
-            "Abre o fluxo seletivo; execucao real continua bloqueada nesta versao."),
+            "Abre o fluxo seletivo com confirmacao; servico pode pedir UAC."),
         new("audio", "Reiniciar servico de audio", true,
-            "Abre o fluxo seletivo; execucao real continua bloqueada nesta versao."),
+            "Abre o fluxo seletivo com confirmacao; servico pode pedir UAC."),
         new("explorer", "Reiniciar Explorer (shell do usuario atual)", true,
             "Abre o fluxo seletivo; irreversivel quanto ao estado anterior exato, sem Desfazer exato."),
         new("defender", "Atualizar Defender", false,
@@ -100,7 +100,7 @@ internal sealed class RepairFlow : IDisposable
 
     // Producao recusada sem fallback enquanto execucao real for gate.
     internal static RepairFlow CreateProduction() =>
-        new((_, _) => RepairSession.TryOpenProduction());
+        new((plan, selection) => RepairSession.TryOpenProduction(plan, selection));
 
     internal RepairFlowState State { get; private set; } = RepairFlowState.Idle;
     internal bool IsDisposed { get { lock (gate) return disposed; } }
@@ -417,9 +417,8 @@ internal sealed class RepairFlow : IDisposable
         RepairFlowState final;
         try
         {
-#if SENTINELCORE_EXECUTOR_FIXTURE
             int lastApplied = 0;
-            result = current.ApplyFixture(presented, token, (applied, total) =>
+            result = current.Apply(presented, token, (applied, total) =>
             {
                 int monotonic = Math.Clamp(applied, lastApplied, total);
                 lastApplied = monotonic;
@@ -432,10 +431,6 @@ internal sealed class RepairFlow : IDisposable
                 RepairSessionState.Refused => RepairFlowState.Refused,
                 _ => RepairFlowState.Blocked,
             };
-#else
-            // Sem fixture nao ha superficie de execucao: producao recusada.
-            final = RepairFlowState.Unavailable;
-#endif
         }
         catch (OperationCanceledException) { final = RepairFlowState.Cancelled; }
         catch (Exception) { final = RepairFlowState.Blocked; }
@@ -478,13 +473,9 @@ internal sealed class RepairFlow : IDisposable
         RepairFlowState final;
         try
         {
-#if SENTINELCORE_EXECUTOR_FIXTURE
-            result = current.UndoFixture();
+            result = current.Undo();
             final = result.State == RepairSessionState.Completed && result.Accepted
                 ? RepairFlowState.Undone : RepairFlowState.UndoBlocked;
-#else
-            final = RepairFlowState.Unavailable;
-#endif
         }
         catch (Exception) { final = RepairFlowState.UndoBlocked; }
         RepairFlowResult flowResult;

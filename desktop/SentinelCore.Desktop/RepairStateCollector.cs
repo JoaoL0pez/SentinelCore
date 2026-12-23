@@ -51,11 +51,11 @@ internal static class RepairStateCollector
     internal const string FixtureScope = "fixture:coleta-reparos-somente-leitura";
     private const int MaxRawRows = 8;
 
-    // Producao recusada sem fallback: nenhuma fonte real, nenhuma
-    // elevacao pedida, nenhum estado inventado.
-    internal static RepairCollectionState ProductionState => RepairCollectionState.Unavailable;
+    // DESK-25: fonte real somente leitura (RepairProductionSource);
+    // nenhuma elevacao pedida na coleta, nenhum estado inventado.
+    internal static RepairCollectionState ProductionState => RepairCollectionState.Complete;
     internal static RepairCollectionResult CollectProduction(DateTimeOffset now) =>
-        Unavailable(now, "producao-indisponivel");
+        CollectFixture(new RepairProductionSource(), now);
 
     private static RepairCollectionResult Unavailable(DateTimeOffset now, string reason)
     {

@@ -65,9 +65,9 @@ internal static class RepairSessionTests
             },
         };
 
-        Check(RepairSession.TryOpenProduction() is null
-            && RepairSession.ProductionState == RepairSessionState.Unavailable,
-            "repair production unavailable without fallback or real execution");
+        Check(RepairSession.ProductionState == RepairSessionState.Prepared
+            && RepairSession.TryOpenProduction(Plan(), ["servico:Desconhecido"]) is null,
+            "repair production closed catalog unknown refused");
         var wrongScope = Store(); wrongScope.ScopeProof = "real";
         var wrongUser = Store();
         wrongUser.States["processo:explorer.exe"] =

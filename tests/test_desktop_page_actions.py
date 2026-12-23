@@ -37,7 +37,7 @@ class PageActionsTests(unittest.TestCase):
         parser = ActionsParser(); parser.feed(self.html)
         self.assertEqual(parser.actions, [
             ('dashboard','refresh',True),('diagnostico','refresh',True),('diagnostico','export',True),
-            ('diagnostico','network',True),('seguranca','integrity',True),('solucoes','maintenance',True),('solucoes','refresh',True),('solucoes','network',True),('historico','save-history',True),('historico','open-history',True),
+            ('diagnostico','network',True),('seguranca','integrity',True),('solucoes','maintenance',True),('solucoes','startup',True),('solucoes','repairs',True),('solucoes','refresh',True),('solucoes','network',True),('historico','save-history',True),('historico','open-history',True),
             ('historico','timing',True),('historico','auto-history',True),('configuracoes','monitor-off',True),
             ('configuracoes','monitor-5',True),('configuracoes','monitor-15',True)])
 
@@ -71,7 +71,7 @@ class PageActionsTests(unittest.TestCase):
     def test_closed_native_catalogue_and_source_checks(self):
         dispatch = self.actions.split('private async void OnPageAction(')[1]
         catalogue = re.findall(r'case "\\"([a-z0-9-]+)\\"" when',dispatch)
-        self.assertEqual(catalogue,['refresh','export','network','integrity','maintenance','save-history','open-history','auto-history','timing','monitor-off','monitor-5','monitor-15'])
+        self.assertEqual(catalogue,['refresh','export','network','integrity','maintenance','startup','repairs','save-history','open-history','auto-history','timing','monitor-off','monitor-5','monitor-15'])
         for term in ('args.Source, PanelUri, StringComparison.Ordinal', 'core.Source, PanelUri, StringComparison.Ordinal',
                      'ReferenceEquals(sender, core)', 'args.AdditionalObjects is { Count: > 0 }', 'default: return;', 'args.WebMessageAsJson'):
             self.assertIn(term,dispatch)

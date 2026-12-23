@@ -82,9 +82,7 @@ internal sealed class RepairSession : IDisposable
     private RepairItemOutcome[] outcomes;
     private RepairUndoOutcome[] undoOutcomes;
     private bool consumed;
-#if SENTINELCORE_EXECUTOR_FIXTURE
     private bool undoUsed;
-#endif
     private bool disposed;
     private bool operationRunning;
     private readonly ManualResetEventSlim operationEnded = new(true);
@@ -152,9 +150,12 @@ internal sealed class RepairSession : IDisposable
         operationEnded.Set();
     }
 
-    // Producao recusada sem fallback enquanto execucao real for gate.
-    internal static RepairSession? TryOpenProduction() => null;
-    internal static RepairSessionState ProductionState => RepairSessionState.Unavailable;
+    // DESK-25: producao catalogo fechado (RepairProductionStore).
+    internal static RepairSession? TryOpenProduction(RepairPlan plan,
+        IEnumerable<string> selection) =>
+        Prepare(plan, selection, RepairProduction.CurrentUserName(),
+            new RepairProductionStore());
+    internal static RepairSessionState ProductionState => RepairSessionState.Prepared;
 
     private static bool SameState(RepairFixtureState? a, RepairFixtureState b) =>
         a is not null && a.Estado == b.Estado && a.TipoInicializacao == b.TipoInicializacao
@@ -163,12 +164,11 @@ internal sealed class RepairSession : IDisposable
         && a.Usuario == b.Usuario && a.Sessao == b.Sessao
         && a.Caminho == b.Caminho && a.ProcessoId == b.ProcessoId;
 
-#if SENTINELCORE_EXECUTOR_FIXTURE
-    // Preparacao somente em fixture: prova de escopo fechado, selecao
+    // Preparacao (fixture ou producao catalogo fechado): prova de escopo fechado, selecao
     // validada pelo plano 16A (vazia/inelegivel/duplicado recusados),
     // snapshot exato conferido com o plano e identidade Explorer completa
     // (usuario = principal, sessao valida, caminho do shell, processo).
-    internal static RepairSession? PrepareFixture(RepairPlan plan, IEnumerable<string> selection,
+    internal static RepairSession? Prepare(RepairPlan plan, IEnumerable<string> selection,
         string principal, IRepairFixtureStore store, Func<DateTimeOffset>? clock = null)
     {
         if (store.ScopeProof != FixtureScope || string.IsNullOrWhiteSpace(principal)) return null;
@@ -194,7 +194,10 @@ internal sealed class RepairSession : IDisposable
         }
         return new(items, snapshot, principal, store, clock ?? (() => DateTimeOffset.UtcNow));
     }
-#endif
+
+    internal static RepairSession? PrepareFixture(RepairPlan plan, IEnumerable<string> selection,
+        string principal, IRepairFixtureStore store, Func<DateTimeOffset>? clock = null) =>
+        Prepare(plan, selection, principal, store, clock);
 
     internal RepairConfirmation Confirm(TimeSpan? validity = null)
     {
@@ -218,13 +221,12 @@ internal sealed class RepairSession : IDisposable
         }
     }
 
-#if SENTINELCORE_EXECUTOR_FIXTURE
     // Aplica somente o subconjunto confirmado, item a item, com releitura
     // previa exata (divergencia bloqueia sem agir), acao fixture
     // iniciar/reiniciar e verificacao por releitura (estado, tipo,
     // dependencias e identidade). Indeterminado interrompe sem retry;
     // cancelamento preserva aplicados e reconcilia o restante.
-    internal RepairSessionResult ApplyFixture(RepairConfirmation? confirmation,
+    internal RepairSessionResult Apply(RepairConfirmation? confirmation,
         CancellationToken token, Action<int, int>? progress = null)
     {
         if (!TryBeginOperation(out var active) || active is null)
@@ -299,7 +301,7 @@ internal sealed class RepairSession : IDisposable
     // agir. Servico que estava parado volta a parado; que ja estava em
     // execucao permanece em execucao sem novo reinicio. Explorer aplicado
     // e declarado NoExactUndo, nunca "restaurado".
-    internal RepairSessionResult UndoFixture()
+    internal RepairSessionResult Undo()
     {
         if (!TryBeginOperation(out var active) || active is null)
             return Result(false, RepairSessionState.Refused);
@@ -367,7 +369,11 @@ internal sealed class RepairSession : IDisposable
         }
         finally { EndOperation(); }
     }
-#endif
+
+    internal RepairSessionResult ApplyFixture(RepairConfirmation? confirmation,
+        CancellationToken token, Action<int, int>? progress = null) =>
+        Apply(confirmation, token, progress);
+    internal RepairSessionResult UndoFixture() => Undo();
 
     // Idempotente e thread-safe: nunca espera, nunca lanca e nao
     // interrompe o item em curso (para deterministicamente entre itens).

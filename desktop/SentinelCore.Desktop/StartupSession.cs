@@ -3,12 +3,11 @@ using System.Text;
 
 namespace SentinelCore.Desktop;
 
-// DESK-15B: sessao one-shot de inicializacao seletiva com confirmacao
-// vinculada e rollback exato SOMENTE em fixture descartavel. Producao e
-// Unavailable sem fallback: escrita real em registro e gate proibido neste
-// bloco, sem recomendacao automatica e sem promessa de desempenho. Este
-// arquivo nao contem nenhuma API de escrita em registro; a unica superficie
-// de escrita e a abstracao de fixture abaixo, compilada apenas nos testes.
+// DESK-15B/25: sessao one-shot de inicializacao seletiva com confirmacao
+// vinculada e rollback exato. DESK-25 libera producao somente HKCU
+// (StartupRegistryStore): sem recomendacao automatica e sem promessa de
+// desempenho. A escrita real vive em StartupProduction.cs; aqui so a
+// abstracao de store, usada por fixture e producao.
 internal enum StartupSessionState { Prepared, Completed, Blocked, Cancelled, Refused, Unavailable }
 internal enum StartupItemOutcome { NotStarted, Applied, Blocked, Cancelled }
 internal sealed record StartupSessionResult(bool Accepted, StartupSessionState State,
@@ -65,9 +64,7 @@ internal sealed class StartupSession : IDisposable
     private IStartupApprovalFixtureStore? store;
     private StartupItemOutcome[] outcomes;
     private bool consumed;
-#if SENTINELCORE_EXECUTOR_FIXTURE
     private bool undoUsed;
-#endif
     private bool disposed;
     private bool operationRunning;
     private readonly ManualResetEventSlim operationEnded = new(true);
@@ -118,18 +115,20 @@ internal sealed class StartupSession : IDisposable
         operationEnded.Set();
     }
 
-    // Producao recusada sem fallback enquanto escrita real for gate.
-    internal static StartupSession? TryOpenProduction() => null;
-    internal static StartupSessionState ProductionState => StartupSessionState.Unavailable;
+    // DESK-25: producao HKCU somente, principal = SID do usuario atual.
+    internal static StartupSession? TryOpenProduction(StartupPlan plan,
+        IEnumerable<string> selection) =>
+        Prepare(plan, selection, StartupRegistryStore.CurrentPrincipal(),
+            new StartupRegistryStore());
+    internal static StartupSessionState ProductionState => StartupSessionState.Prepared;
 
-#if SENTINELCORE_EXECUTOR_FIXTURE
-    // Preparacao somente em fixture: prova HKCU Run, identidade exata de
+    // Preparacao (fixture ou producao HKCU): prova HKCU Run, identidade exata de
     // cada entrada no Run, selecao validada pelo plano (vazia/inelegivel/
     // duplicado recusados) e snapshot byte a byte incluindo ausencia.
     // Ausencia original so e aceita para desabilitar item habilitado do
     // plano; reabilitar exige os bytes desabilitados presentes (mesmo
     // fechamento nos dois sentidos). Divergencia de estado recusa.
-    internal static StartupSession? PrepareFixture(StartupPlan plan, IEnumerable<string> selection,
+    internal static StartupSession? Prepare(StartupPlan plan, IEnumerable<string> selection,
         string principal, IStartupApprovalFixtureStore store, Func<DateTimeOffset>? clock = null)
     {
         if (store.ScopeProof != HkcuRunScope) return null;
@@ -153,7 +152,10 @@ internal sealed class StartupSession : IDisposable
         }
         return new(items, snapshot, principal, store, clock ?? (() => DateTimeOffset.UtcNow));
     }
-#endif
+
+    internal static StartupSession? PrepareFixture(StartupPlan plan, IEnumerable<string> selection,
+        string principal, IStartupApprovalFixtureStore store, Func<DateTimeOffset>? clock = null) =>
+        Prepare(plan, selection, principal, store, clock);
 
     internal StartupConfirmation Confirm(TimeSpan? validity = null)
     {
@@ -187,12 +189,11 @@ internal sealed class StartupSession : IDisposable
     private static bool SameBytes(byte[]? a, byte[]? b) =>
         a is null ? b is null : b is not null && a.AsSpan().SequenceEqual(b);
 
-#if SENTINELCORE_EXECUTOR_FIXTURE
     // Aplica somente o subconjunto confirmado, item a item, com releitura
     // previa (divergencia bloqueia sem escrever), escrita canonica de 12
     // bytes e releitura de verificacao. Indeterminado interrompe sem retry;
     // cancelamento preserva aplicados e reconcilia o restante.
-    internal StartupSessionResult ApplyFixture(StartupConfirmation? confirmation,
+    internal StartupSessionResult Apply(StartupConfirmation? confirmation,
         CancellationToken token, Action<int, int>? progress = null)
     {
         if (!TryBeginOperation(out var active) || active is null)
@@ -254,7 +255,7 @@ internal sealed class StartupSession : IDisposable
     // inversa, com releitura de verificacao. One-shot; sem aplicados ou
     // repetido e recusado sem tocar a fixture. Dispose concorrente para
     // entre itens com Blocked deterministico, sem novas escritas.
-    internal StartupSessionResult UndoFixture()
+    internal StartupSessionResult Undo()
     {
         if (!TryBeginOperation(out var active) || active is null)
             return new(false, StartupSessionState.Refused, SnapshotOutcomes());
@@ -293,7 +294,11 @@ internal sealed class StartupSession : IDisposable
         }
         finally { EndOperation(); }
     }
-#endif
+
+    internal StartupSessionResult ApplyFixture(StartupConfirmation? confirmation,
+        CancellationToken token, Action<int, int>? progress = null) =>
+        Apply(confirmation, token, progress);
+    internal StartupSessionResult UndoFixture() => Undo();
 
     // Idempotente e thread-safe: chamadas concorrentes/repetidas apenas
     // marcam a sessao; nunca esperam, nunca lancam e nao interrompem o

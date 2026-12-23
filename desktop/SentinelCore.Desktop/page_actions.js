@@ -2,7 +2,7 @@
 (() => {
   const bridge = window.chrome?.webview;
   if (!bridge) return;
-  const catalogue = Object.freeze({refresh:'refresh',export:'export',network:'network',integrity:'integrity',maintenance:'maintenance',
+  const catalogue = Object.freeze({refresh:'refresh',export:'export',network:'network',integrity:'integrity',maintenance:'maintenance',startup:'startup',repairs:'repairs',
     'save-history':'saveHistory','open-history':'history',timing:'timing','auto-history':'autoHistory',
     'monitor-off':'monitor','monitor-5':'monitor','monitor-15':'monitor'});
   const minutes = Object.freeze({'monitor-off':0,'monitor-5':5,'monitor-15':15});

@@ -24,7 +24,7 @@ internal sealed class RepairWindow : Window
     private static string Reason(string motivo) => motivo switch
     {
         "elegivel" => "elegível",
-        "nao-observado" => "estado não observado nesta versão (coleta de produção indisponível)",
+        "nao-observado" => "estado não observado na coleta",
         "duplicado" => "duplicado",
         "estado-desconhecido" => "estado desconhecido",
         "estado-transitorio" => "estado transitório",
@@ -46,8 +46,8 @@ internal sealed class RepairWindow : Window
         var panel = new StackPanel { Margin = new Thickness(20) };
         void Label(string text, bool heading = false) => panel.Children.Add(new TextBlock
         { Text = text, TextWrapping = TextWrapping.Wrap, FontWeight = heading ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 4, 0, 8) });
-        Label("Reparos seletivos · somente leitura nesta versão", true);
-        Label("Catálogo fechado: spooler de impressão, serviço de áudio e Explorer do usuário atual. Nada vem pré-marcado e nenhum reparo é recomendado. Reiniciar pode restabelecer; não comprova causa nem garante correção. Execução real continua bloqueada nesta versão.");
+        Label("Reparos seletivos · confirmação obrigatória", true);
+        Label("Catálogo fechado: spooler de impressão, serviço de áudio e Explorer do usuário atual. Nada vem pré-marcado e nenhum reparo é recomendado. Reiniciar pode restabelecer; não comprova causa nem garante correção. Serviços podem pedir confirmação do Windows (UAC); Explorer fecha as janelas do shell.");
         Label("Central de Soluções Rápidas", true);
         foreach (var card in RepairFlow.Cards)
             Label($"· {card.Titulo} — {card.Motivo}");
@@ -110,7 +110,7 @@ internal sealed class RepairWindow : Window
             using var source = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
             active = source; userCancelled = false;
             collect.IsEnabled = close.IsEnabled = list.IsEnabled = prepareButton.IsEnabled = false;
-            cancel.IsEnabled = true; counts.Text = "Coletando elegibilidade somente leitura…";
+            cancel.IsEnabled = true; counts.Text = "Coletando estado atual…";
             try
             {
                 // DESK-21C: producao Unavailable sem fallback e sem
@@ -179,7 +179,7 @@ internal sealed class RepairWindow : Window
             var state = await Task.Run(() => flow.Prepare(), lifetime);
             if (state == RepairFlowState.Prepared && flow.RequestConfirmation()) { flowSummary.Text = ""; ShowConfirmation(); }
             else if (state == RepairFlowState.Unavailable)
-                flowSummary.Text = "Reparo indisponível nesta versão: execução real continua bloqueada. Nenhum item foi alterado.";
+                flowSummary.Text = "Reparo indisponível: estado divergiu ou não pôde ser conferido. Nenhum item foi alterado.";
             else flowSummary.Text = "Preparação recusada. Nenhum item foi alterado.";
             prepareButton.IsEnabled = active is null && flow.State == RepairFlowState.Selected;
         };

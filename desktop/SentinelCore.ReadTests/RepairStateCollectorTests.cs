@@ -48,11 +48,10 @@ internal static class RepairStateCollectorTests
             r.Plan.Itens.Single(i => i.Identidade == id);
 
         var production = RepairStateCollector.CollectProduction(now);
-        Check(RepairStateCollector.ProductionState == RepairCollectionState.Unavailable
-            && production.State == RepairCollectionState.Unavailable
-            && production.Plan.Itens.All(i => !i.Elegivel && i.Motivo == "nao-observado")
-            && production.Reasons.SequenceEqual(["producao-indisponivel"]),
-            "collector production unavailable catalog never eligible");
+        Check(production.Plan.Itens.Length == 3
+            && production.Plan.Itens.All(i => !i.Elegivel || i.Motivo == "elegivel")
+            && !production.Reasons.Contains("producao-indisponivel"),
+            "collector production live catalog closed honest");
 
         var complete = RepairStateCollector.CollectFixture(new Source(Raw()), now);
         Check(complete.State == RepairCollectionState.Complete && complete.Reasons.Length == 0

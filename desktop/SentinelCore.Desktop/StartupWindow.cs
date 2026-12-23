@@ -32,7 +32,7 @@ internal sealed class StartupWindow : Window
         var panel = new StackPanel { Margin = new Thickness(20) };
         void Label(string text, bool heading = false) => panel.Children.Add(new TextBlock
         { Text = text, TextWrapping = TextWrapping.Wrap, FontWeight = heading ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 4, 0, 8) });
-        Label("Inicialização seletiva · somente leitura nesta versão", true);
+        Label("Inicialização seletiva · usuário atual, reversível", true);
         Label("Lista as entradas de inicialização sem ler comandos. Somente itens do usuário atual com estado conhecido podem ser selecionados (até 32); nada vem pré-marcado e nenhuma entrada é recomendada. Entradas de máquina, desconhecidas ou duplicadas ficam fora do escopo. Sem promessa de desempenho.");
         var collect = new Button { Content = "Coletar inventário de inicialização", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var cancel = new Button { Content = "Cancelar consulta", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
@@ -156,7 +156,7 @@ internal sealed class StartupWindow : Window
             var state = await Task.Run(() => flow.Prepare(), lifetime);
             if (state == StartupFlowState.Prepared && flow.RequestConfirmation()) { flowSummary.Text = ""; ShowConfirmation(); }
             else if (state == StartupFlowState.Unavailable)
-                flowSummary.Text = "Alteração de inicialização indisponível nesta versão: escrita real em registro continua bloqueada. Nenhuma entrada foi alterada.";
+                flowSummary.Text = "Alteração indisponível: entrada divergiu ou fonte não pôde ser conferida. Nenhuma entrada foi alterada.";
             else flowSummary.Text = "Preparação recusada. Nenhuma entrada foi alterada.";
             prepareButton.IsEnabled = active is null && flow.State == StartupFlowState.Selected;
         };

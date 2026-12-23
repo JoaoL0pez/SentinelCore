@@ -268,6 +268,7 @@ try
     SentinelCore.ReadTests.UpdateCheckUiTests.Run();
     SentinelCore.ReadTests.RepairStateCollectorTests.Run();
     SentinelCore.ReadTests.SafeCleanupTests.Run();
+    SentinelCore.ReadTests.RealFunctionsTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
