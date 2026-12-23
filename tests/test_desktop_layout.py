@@ -44,8 +44,11 @@ class DesktopLayoutTests(unittest.TestCase):
         block = self.html.split('/* DESK-06D1:', 1)[1].split('/* DESK-06A3:', 1)[0]
         self.assertIn('.sidebar .brand,.sidebar .side-foot {flex:none;}', block)
         self.assertIn('.sidebar nav {min-height:0;overflow-y:auto;', block)
-        self.assertIn('@media(min-width:761px) and (max-height:600px)', block)
-        self.assertIn('.sidebar .side-foot {padding-top:12px;}', block)
+        self.assertIn('@media(min-width:761px) and (max-height:640px)', block)
+        self.assertIn('.sidebar {padding:16px 10px 12px;}', block)
+        self.assertIn('.sidebar .brand {margin-bottom:14px;}', block)
+        self.assertIn('.sidebar nav button {padding:8px 10px;font-size:13px;}', block)
+        self.assertIn('.sidebar .side-foot {padding-top:8px;font-size:11px;}', block)
         self.assertIn('.side-foot,.sidebar .facets {display:none}', self.html)
         self.assertNotIn('position:fixed', block)
 
