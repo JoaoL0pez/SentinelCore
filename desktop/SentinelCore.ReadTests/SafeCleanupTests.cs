@@ -11,7 +11,7 @@ internal static class SafeCleanupTests
     {
         index++;
         if (!ok) throw new InvalidOperationException("DESK-24 failed: " + label);
-        Console.WriteLine($"PASS: {index:02d}/08 {label}");
+        Console.WriteLine($"PASS: {index:D2}/08 {label}");
     }
 
     private static TemporaryReviewRow Row(string name, long bytes, ulong id) =>
