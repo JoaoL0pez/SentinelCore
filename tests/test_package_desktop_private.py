@@ -254,3 +254,13 @@ class PortableHardeningTests(unittest.TestCase):
                      '-p:DebugType=none', '-p:DebugSymbols=false'):
             self.assertIn(flag, publish)
         self.assertIn('-p:PathMap={}=/_/sentinelcore'.format(work), publish)
+
+class VersionedBetaPackageTests(unittest.TestCase):
+    setUp = PrivatePackageTests.setUp
+    def test_versioned_manifest_and_readme(self):
+        report=p.create_archive(self.published,self.target,'v0.1.0-beta.1')
+        self.assertEqual(report['version'],'v0.1.0-beta.1')
+        with zipfile.ZipFile(self.target) as z:
+            m=json.loads(z.read(p.MANIFEST)); self.assertEqual(m['version'],'v0.1.0-beta.1'); self.assertEqual(m['status'],'beta_unsigned_public')
+            self.assertIn('v0.1.0-beta.1',z.read(p.README).decode())
+        with self.assertRaises(ValueError): p.checked_version('0.1')

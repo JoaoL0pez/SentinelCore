@@ -19,7 +19,7 @@ import re
 import sys
 import zipfile
 
-from package_desktop_private import MANIFEST, MAX_BYTES, MAX_FILES, README, WEBVIEW2, checked_path
+from package_desktop_private import MANIFEST, MAX_BYTES, MAX_FILES, README, WEBVIEW2, checked_path, checked_version
 
 INSTALLER_MANIFEST = 'MANIFESTO-INSTALADOR.json'
 SCRIPT = 'SentinelCore.iss'
@@ -54,7 +54,8 @@ FORBIDDEN = ('requires_admin', 'windows_service', 'scheduled_task', 'elevation',
              'download', 'signing', 'publishing', 'path_change', 'file_associations')
 
 
-def load_portable(zip_path):
+def load_portable(zip_path, version=None):
+    checked_version(version)
     """Verify the portable ZIP against its closed manifest; return entries."""
     zip_path = Path(zip_path)
     checked_path(zip_path)
@@ -68,7 +69,8 @@ def load_portable(zip_path):
             raise ValueError('Portable ZIP lacks generated manifest/readme')
         manifest = json.loads(archive.read(MANIFEST))
         if (manifest.get('schema') != 1
-                or manifest.get('status') != 'private_unsigned_not_for_distribution'
+                or manifest.get('status') != ('beta_unsigned_public' if version else 'private_unsigned_not_for_distribution')
+                or manifest.get('version') != version
                 or manifest.get('webview2_runtime') != WEBVIEW2
                 or manifest.get('manifest_excludes_itself') is not True):
             raise ValueError('Portable manifest declarations not accepted')
@@ -91,11 +93,12 @@ def load_portable(zip_path):
     return entries
 
 
-def installer_manifest(entries):
+def installer_manifest(entries, version=None):
+    checked_version(version)
     """Closed declaration of everything the per-user installer may do."""
     return {
         'schema': 1,
-        'status': 'candidate_unsigned_not_published',
+        'status': 'beta_unsigned_public' if version else 'candidate_unsigned_not_published',
         'scope': 'per_user_no_admin',
         'destination': DESTINATION,
         'shortcuts': [
@@ -103,7 +106,7 @@ def installer_manifest(entries):
             {'location': 'desktop', 'target': 'SentinelCore.exe', 'default': False},
         ],
         'uninstall_entry': UNINSTALL_KEY,
-        'version': None,
+        'version': version,
         'lifecycle': {
             'uninstall': 'remove_only_intact_manifest_files',
             'modified_or_non_manifest': 'preserved_and_reported',
@@ -122,7 +125,7 @@ def installer_manifest(entries):
 def render_script(manifest):
     """Deterministic Inno Setup script; lowest privileges, closed file list."""
     lines = [
-        '; SentinelCore per-user installer candidate (unsigned, not published).',
+        '; SentinelCore per-user installer {} (unsigned).'.format(manifest.get('version') or 'candidate, not published'),
         '; Generated locally from the closed installer manifest; do not edit by hand.',
         '; WebView2 Evergreen is an external prerequisite: not downloaded or verified.',
         '; Uninstall removes only manifest files; user data is preserved.',
@@ -130,14 +133,14 @@ def render_script(manifest):
         '[Setup]',
         'AppId=SentinelCore.PerUser.Candidate',
         'AppName=SentinelCore',
-        'AppVersion=candidato-nao-publicado',
+        'AppVersion=' + (manifest.get('version') or 'candidato-nao-publicado'),
         'PrivilegesRequired=lowest',
         r'DefaultDirName={localappdata}\Programs\SentinelCore',
         'DisableDirPage=yes',
         'DisableProgramGroupPage=yes',
         'UninstallDisplayName=SentinelCore',
         r'UninstallDisplayIcon={app}\SentinelCore.exe',
-        'OutputBaseFilename=SentinelCore-Setup-PerUser-CANDIDATE',
+        'OutputBaseFilename=SentinelCore-{}-Setup-PerUser'.format(manifest['version']) if manifest.get('version') else 'OutputBaseFilename=SentinelCore-Setup-PerUser-CANDIDATE',
         'Compression=lzma2',
         'SolidCompression=yes',
         'WizardStyle=modern',
@@ -163,10 +166,10 @@ def render_script(manifest):
     return '\n'.join(lines)
 
 
-def generate(zip_path, output):
+def generate(zip_path, output, version=None):
     """Write payload + closed manifest + script into a new directory only."""
-    entries = load_portable(zip_path)
-    manifest = installer_manifest(entries)
+    entries = load_portable(zip_path, version)
+    manifest = installer_manifest(entries, version)
     output = Path(output)
     if output.exists() or output.is_symlink():
         raise FileExistsError('Output directory already exists: ' + str(output))
@@ -184,8 +187,11 @@ def generate(zip_path, output):
     with (output / SCRIPT).open('x', encoding='utf-8', newline='\n') as stream:
         stream.write(render_script(manifest))
     with (output / INSTALLER_README).open('x', encoding='utf-8', newline='\n') as stream:
-        stream.write(README_TEXT)
-    return {'files': len(entries), 'destination': DESTINATION,
+        readme = README_TEXT
+        if version:
+            readme = readme.replace('instalador por usuario (candidato, nao assinado, nao publicado)', 'instalador por usuario ' + version + ' (beta publica, nao assinado)').replace('Nada foi instalado, compilado, assinado ou\npublicado pela ferramenta que gerou estes arquivos.', 'Nada foi instalado ou assinado pela ferramenta que gerou estes arquivos.')
+        stream.write(readme)
+    return {'version': version, 'files': len(entries), 'destination': DESTINATION,
             'scope': manifest['scope'], 'status': manifest['status'],
             'webview2_runtime': WEBVIEW2,
             'inventory': [name for name, _ in entries]}
@@ -195,6 +201,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--zip', help='Verified portable ZIP from DESK-19A.')
     parser.add_argument('--saida', help='New disposable output directory.')
+    parser.add_argument('--versao', help='Closed public beta version matching the ZIP manifest.')
     parser.add_argument('--gerar-local', action='store_true',
                         help='Generate the local installer definition only; never install/sign/publish.')
     args = parser.parse_args(argv)
@@ -202,7 +209,7 @@ def main(argv=None):
         print('Bloqueado: geracao local exige --gerar-local, --zip e --saida.', file=sys.stderr)
         return 2
     try:
-        report = generate(args.zip, args.saida)
+        report = generate(args.zip, args.saida, checked_version(args.versao))
         print('INSTALADOR_POR_USUARIO_CANDIDATO=' + str(Path(args.saida) / SCRIPT))
         print('ARQUIVOS=' + str(report['files']))
         return 0

@@ -17,6 +17,15 @@ from check_desktop_build import copy_sources, invoke
 from contexto_integridade import fingerprint
 
 ARCHIVE = 'SentinelCore-Portable-x64-PRIVATE.zip'
+VERSION_RE = re.compile(r'v\d+\.\d+\.\d+(-beta\.\d+)?')
+
+def checked_version(version):
+    if version is not None and not VERSION_RE.fullmatch(version):
+        raise ValueError('Version not closed: ' + str(version))
+    return version
+
+def archive_name(version=None):
+    return 'SentinelCore-{}-Portable-x64.zip'.format(version) if version else ARCHIVE
 MAX_BYTES = 512 * 1024 * 1024
 MAX_FILES = 2048
 # Preserve only known root notice names supplied by the runtime; completeness needs rights review.
@@ -134,7 +143,7 @@ def sha256_file(path):
         return sha256_stream(stream)
 
 
-def notices_text(entries):
+def notices_text(entries, version=None):
     """Deterministic third-party notices from deps.json; completeness is SEC-01A."""
     components = []
     deps = dict(entries).get('SentinelCore.deps.json', b'')
@@ -149,7 +158,7 @@ def notices_text(entries):
                 components.append('- {} ({})'.format(key, info.get('type', 'desconhecido')))
     preserved = sorted(name for name, _ in entries if name.lower() in NOTICE_NAMES)
     lines = [
-        'SentinelCore - avisos de terceiros (pacote privado, nao publicado)',
+        'SentinelCore - avisos de terceiros ({})'.format(version or 'pacote privado, nao publicado'),
         '',
         'Componentes de terceiros redistribuidos neste pacote, conforme',
         'SentinelCore.deps.json:',
@@ -162,19 +171,23 @@ def notices_text(entries):
         + (', '.join(preserved) if preserved else 'nenhum'),
         '',
         'Os textos integrais de licenca dos componentes nao estao incluidos',
-        'nesta geracao privada; a completude dos avisos e a revisao de',
+        'nesta geracao; a completude dos avisos e a revisao de',
         'direitos (SEC-01A) sao pre-requisito de qualquer distribuicao.',
-        'Este pacote nao e para distribuicao.',
+        ('Beta publica nao assinada; confira hashes na release.' if version else 'Este pacote nao e para distribuicao.'),
         '',
     ]
     return '\n'.join(lines).encode('utf-8')
 
 
-def generated_entries(items):
+def generated_entries(items, version=None):
+    checked_version(version)
     """Deterministic README/notices + closed manifest with per-file SHA-256."""
     entries = [(name, path.read_bytes()) for name, path, _ in items]
-    entries.append((README, README_TEXT.encode('utf-8')))
-    entries.append((NOTICES, notices_text(entries)))
+    readme = README_TEXT
+    if version:
+        readme = readme.replace('pacote portatil privado (nao assinado, nao publicado)', 'pacote portatil ' + version + ' (beta publica, nao assinado)').replace('nenhum dos dois autoriza distribuicao\npublica das porcoes herdadas antes da confirmacao de direitos.', 'a ressalva SEC-01A permanece registrada.')
+    entries.append((README, readme.encode('utf-8')))
+    entries.append((NOTICES, notices_text(entries, version)))
     for name in (LICENSE, NOTICE):
         source = ROOT / name
         if not source.is_file() or source.is_symlink():
@@ -182,7 +195,8 @@ def generated_entries(items):
         entries.append((name, source.read_bytes()))
     manifest = {
         'schema': 1,
-        'status': 'private_unsigned_not_for_distribution',
+        'status': 'beta_unsigned_public' if version else 'private_unsigned_not_for_distribution',
+        'version': version,
         'webview2_runtime': WEBVIEW2,
         'third_party_notices': NOTICES,
         'license': LICENSE,
@@ -196,9 +210,9 @@ def generated_entries(items):
     return sorted(entries)
 
 
-def create_archive(directory, target):
+def create_archive(directory, target, version=None):
     items = inventory(directory)
-    entries = generated_entries(items)
+    entries = generated_entries(items, version)
     if len(entries) > MAX_FILES or sum(len(d) for _, d in entries) > MAX_BYTES:
         raise ValueError('Package limit exceeded with generated files')
     # Exclusive creation, no overwrite. Caller owns a disposable output directory.
@@ -230,7 +244,7 @@ def create_archive(directory, target):
             if name != MANIFEST and (listed[name]['size'] != len(data)
                     or listed[name]['sha256'] != hashlib.sha256(data).hexdigest()):
                 raise ValueError('Manifest hash mismatch: ' + name)
-    return {'files': len(entries), 'runtime_files': len(items),
+    return {'version': version, 'status': 'beta_unsigned_public' if version else 'private_unsigned_not_for_distribution', 'files': len(entries), 'runtime_files': len(items),
             'notices': sorted(name for name, _ in entries
                               if name in {NOTICES, LICENSE, NOTICE} or name.lower() in NOTICE_NAMES),
             'uncompressed_bytes': sum(len(d) for _, d in entries),
@@ -239,7 +253,8 @@ def create_archive(directory, target):
             'inventory': [name for name, _ in entries]}
 
 
-def build_private(root, dotnet):
+def build_private(root, dotnet, version=None):
+    checked_version(version)
     root = Path(root).resolve()
     before = fingerprint(root, include_generated=True)
     with tempfile.TemporaryDirectory(prefix='sc-private-') as tmp:
@@ -259,13 +274,13 @@ def build_private(root, dotnet):
                 '-r', 'win-x64', '--self-contained', 'true', '-p:PublishSingleFile=false',
                 '-p:PublishTrimmed=false', '-p:Deterministic=true',
                 '-p:ContinuousIntegrationBuild=true', '-p:DebugType=none',
-                '-p:DebugSymbols=false', '-p:PathMap={}=/_/sentinelcore'.format(work),
+                '-p:DebugSymbols=false', '-p:PathMap={}=/_/sentinelcore'.format(work)] + (['-p:Version=' + version[1:], '-p:InformationalVersion=' + version[1:]] if version else []) + [
                 '--disable-build-servers', '--nologo', '-o', str(published)], work, 600)
-        archive = temporary / ARCHIVE
-        report = create_archive(published, archive)
+        archive = temporary / archive_name(version)
+        report = create_archive(published, archive, version)
         if fingerprint(root, include_generated=True) != before:
             raise ValueError('Source fingerprint changed during packaging')
-        report.update(status='private_unsigned_not_for_distribution', sdk=sdk, source_sha256=before,
+        report.update(sdk=sdk, source_sha256=before,
                       webview2_runtime=WEBVIEW2)
         # Only the verified ZIP and private evidence leave the disposable build.
         output = root
@@ -281,13 +296,14 @@ def build_private(root, dotnet):
             raise ValueError('Private output copy failed verification')
         with (final / 'pacote_privado.json').open('x', encoding='utf-8') as evidence:
             evidence.write(json.dumps(report, indent=2) + '\n')
-        partial.rename(final / ARCHIVE)
+        partial.rename(final / archive_name(version))
         return final, report
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--permitir-restore', action='store_true', help='Allow dotnet restore of dependencies for private build; no release upload.')
+    parser.add_argument('--versao', help='Closed public beta version, e.g. v0.1.0-beta.1.')
     args = parser.parse_args(argv)
     if not args.permitir_restore:
         print('Bloqueado: restore/publish privado exige autorizacao explicita.', file=sys.stderr)
@@ -296,8 +312,8 @@ def main(argv=None):
         print('Requer Windows e SDK .NET 10.', file=sys.stderr)
         return 2
     try:
-        final, report = build_private(ROOT, shutil.which('dotnet'))
-        print('PACOTE_PRIVADO_NAO_ASSINADO=' + str(final / ARCHIVE))
+        final, report = build_private(ROOT, shutil.which('dotnet'), checked_version(args.versao))
+        print('PACOTE_NAO_ASSINADO=' + str(final / archive_name(args.versao)))
         print('SHA256=' + report['sha256'])
         return 0
     except (OSError, ValueError, subprocess.TimeoutExpired, zipfile.BadZipFile) as exc:

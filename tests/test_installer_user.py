@@ -106,3 +106,12 @@ class PerUserInstallerTests(unittest.TestCase):
             self.assertEqual(i.main(['--zip', str(self.zip_path),
                                      '--saida', str(self.root / 'x')]), 2)
             generate.assert_not_called()
+
+class VersionedBetaInstallerTests(unittest.TestCase):
+    setUp = PerUserInstallerTests.setUp
+    def test_versioned_installer(self):
+        z=self.root/'beta.zip'; p.create_archive(self.root/'publish',z,'v0.1.0-beta.1')
+        report=i.generate(z,self.output,'v0.1.0-beta.1')
+        m=json.loads((self.output/i.INSTALLER_MANIFEST).read_text()); script=(self.output/i.SCRIPT).read_text()
+        self.assertEqual(report['version'],'v0.1.0-beta.1'); self.assertEqual(m['version'],'v0.1.0-beta.1'); self.assertEqual(m['status'],'beta_unsigned_public')
+        self.assertIn('AppVersion=v0.1.0-beta.1',script); self.assertIn('SentinelCore-v0.1.0-beta.1-Setup-PerUser',script)

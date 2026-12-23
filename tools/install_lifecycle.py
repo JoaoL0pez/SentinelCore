@@ -45,7 +45,7 @@ def load_manifest(path):
     checked_path(path)
     manifest = json.loads(path.read_text(encoding='utf-8'))
     if (manifest.get('schema') != 1
-            or manifest.get('status') != 'candidate_unsigned_not_published'
+            or manifest.get('status') not in {'candidate_unsigned_not_published', 'beta_unsigned_public'}
             or manifest.get('scope') != 'per_user_no_admin'
             or manifest.get('destination') != DESTINATION
             or manifest.get('uninstall_entry') != UNINSTALL_KEY
