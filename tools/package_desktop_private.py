@@ -23,7 +23,8 @@ MAX_FILES = 2048
 NOTICE_NAMES = {'license.txt', 'third-party-notices.txt', 'thirdpartynotices.txt'}
 MANIFEST = 'MANIFESTO.json'
 README = 'LEIA-ME.txt'
-GENERATED = {MANIFEST, README}
+NOTICES = 'AVISOS-DE-TERCEIROS.txt'
+GENERATED = {MANIFEST, README, NOTICES}
 # Closed directory classes: root, the win-x64 native runtime, culture satellites.
 ALLOWED_DIRS = {'runtimes', 'runtimes/win-x64', 'runtimes/win-x64/native'}
 CULTURE = re.compile(r'[a-z]{2,3}(-[A-Za-z]{2,4})?')
@@ -45,7 +46,8 @@ Este pacote nao e assinado (sem Authenticode): o Windows pode mostrar
 "editor desconhecido" e o SmartScreen pode alertar ou bloquear. Nao
 desative protecoes para executa-lo. O MANIFESTO.json lista cada arquivo
 com tamanho e SHA-256; conferir o hash prova integridade contra o
-manifesto, nao identidade do editor nem seguranca.
+manifesto, nao identidade do editor nem seguranca. O arquivo
+AVISOS-DE-TERCEIROS.txt lista os componentes de terceiros deste pacote.
 '''
 REQUIRED = {'SentinelCore.exe', 'SentinelCore.dll', 'SentinelCore.deps.json',
             'SentinelCore.runtimeconfig.json', 'coreclr.dll', 'hostfxr.dll',
@@ -127,14 +129,52 @@ def sha256_file(path):
         return sha256_stream(stream)
 
 
+def notices_text(entries):
+    """Deterministic third-party notices from deps.json; completeness is SEC-01A."""
+    components = []
+    deps = dict(entries).get('SentinelCore.deps.json', b'')
+    try:
+        libraries = json.loads(deps).get('libraries', {})
+    except (ValueError, AttributeError):
+        libraries = {}
+    if isinstance(libraries, dict):
+        for key in sorted(libraries):
+            info = libraries[key] if isinstance(libraries[key], dict) else {}
+            if info.get('type') != 'project':
+                components.append('- {} ({})'.format(key, info.get('type', 'desconhecido')))
+    preserved = sorted(name for name, _ in entries if name.lower() in NOTICE_NAMES)
+    lines = [
+        'SentinelCore - avisos de terceiros (pacote privado, nao publicado)',
+        '',
+        'Componentes de terceiros redistribuidos neste pacote, conforme',
+        'SentinelCore.deps.json:',
+        *(components or ['- nenhum componente declarado no deps.json']),
+        '',
+        'O Microsoft Edge WebView2 Runtime (Evergreen) NAO esta neste pacote:',
+        'e pre-requisito externo, nao baixado, instalado nem verificado.',
+        '',
+        'Arquivos de aviso originais do publish preservados neste pacote: '
+        + (', '.join(preserved) if preserved else 'nenhum'),
+        '',
+        'Os textos integrais de licenca dos componentes nao estao incluidos',
+        'nesta geracao privada; a completude dos avisos e a revisao de',
+        'direitos (SEC-01A) sao pre-requisito de qualquer distribuicao.',
+        'Este pacote nao e para distribuicao.',
+        '',
+    ]
+    return '\n'.join(lines).encode('utf-8')
+
+
 def generated_entries(items):
-    """Deterministic README + closed manifest with per-file SHA-256."""
+    """Deterministic README/notices + closed manifest with per-file SHA-256."""
     entries = [(name, path.read_bytes()) for name, path, _ in items]
     entries.append((README, README_TEXT.encode('utf-8')))
+    entries.append((NOTICES, notices_text(entries)))
     manifest = {
         'schema': 1,
         'status': 'private_unsigned_not_for_distribution',
         'webview2_runtime': WEBVIEW2,
+        'third_party_notices': NOTICES,
         'manifest_excludes_itself': True,
         'files': [{'path': name, 'size': len(data),
                    'sha256': hashlib.sha256(data).hexdigest()}
@@ -167,12 +207,16 @@ def create_archive(directory, target):
             raise ValueError('Manifest inventory is not closed')
         if manifest.get('webview2_runtime') != WEBVIEW2:
             raise ValueError('WebView2 prerequisite not declared')
+        if manifest.get('third_party_notices') != NOTICES or NOTICES not in archive.namelist():
+            raise ValueError('Third-party notices not declared')
         for name in archive.namelist():
             data = archive.read(name)
             if name != MANIFEST and (listed[name]['size'] != len(data)
                     or listed[name]['sha256'] != hashlib.sha256(data).hexdigest()):
                 raise ValueError('Manifest hash mismatch: ' + name)
     return {'files': len(entries), 'runtime_files': len(items),
+            'notices': sorted(name for name, _ in entries
+                              if name == NOTICES or name.lower() in NOTICE_NAMES),
             'uncompressed_bytes': sum(len(d) for _, d in entries),
             'zip_bytes': target.stat().st_size, 'sha256': sha256_file(target),
             'webview2_runtime': WEBVIEW2,
@@ -192,9 +236,15 @@ def build_private(root, dotnet):
         resource = work / PROJECT / 'obj/desktop-mock.html'
         resource.parent.mkdir(parents=True, exist_ok=False)
         resource.write_text(render_desktop(work), encoding='utf-8')
+        # Deterministic bytes across random temp paths (DESK-21A evidence):
+        # no debug directory/PDB path embedded in SentinelCore.dll, and any
+        # remaining source path mapped to a fixed prefix.
         invoke([dotnet, 'publish', str(PROJECT / 'SentinelCore.Desktop.csproj'), '-c', 'Release',
                 '-r', 'win-x64', '--self-contained', 'true', '-p:PublishSingleFile=false',
-                '-p:PublishTrimmed=false', '--disable-build-servers', '--nologo', '-o', str(published)], work, 600)
+                '-p:PublishTrimmed=false', '-p:Deterministic=true',
+                '-p:ContinuousIntegrationBuild=true', '-p:DebugType=none',
+                '-p:DebugSymbols=false', '-p:PathMap={}=/_/sentinelcore'.format(work),
+                '--disable-build-servers', '--nologo', '-o', str(published)], work, 600)
         archive = temporary / ARCHIVE
         report = create_archive(published, archive)
         if fingerprint(root, include_generated=True) != before:

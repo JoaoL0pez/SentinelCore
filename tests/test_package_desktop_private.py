@@ -194,3 +194,55 @@ class PortableHardeningTests(unittest.TestCase):
         (nested / 'SentinelCore.xml').write_bytes(b'<doc>fixture</doc>')
         with self.assertRaises(ValueError):
             p.inventory(self.published)
+
+    def test_deterministic_publish_and_third_party_notices(self):
+        # DESK-21-FIX2: pacote21a2 showed SentinelCore.dll differing only by
+        # PE timestamp/MVID/debug PDB path with the random sc-private-* temp
+        # dir, and notices=[] in the package. Publish must be deterministic
+        # with no debug path, and notices must be generated into the ZIP.
+        deps = {'libraries': {
+            'Microsoft.Web.WebView2/1.0.4314.35': {'type': 'package'},
+            'System.Management/10.0.15': {'type': 'package'},
+            'runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.16': {'type': 'runtimepack'},
+            'SentinelCore/1.0.0': {'type': 'project'}}}
+        (self.published / 'SentinelCore.deps.json').write_text(json.dumps(deps))
+        report = p.create_archive(self.published, self.target)
+        self.assertEqual(report['notices'], [p.NOTICES])
+        with zipfile.ZipFile(self.target) as archive:
+            notices = archive.read(p.NOTICES).decode('utf-8')
+            manifest = json.loads(archive.read(p.MANIFEST))
+        self.assertIn('Microsoft.Web.WebView2/1.0.4314.35 (package)', notices)
+        self.assertIn('System.Management/10.0.15 (package)', notices)
+        self.assertIn('runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.16', notices)
+        self.assertNotIn('SentinelCore/1.0.0', notices)
+        self.assertIn('SEC-01A', notices)
+        self.assertIn('nao e para distribuicao', notices)
+        self.assertEqual(manifest['third_party_notices'], p.NOTICES)
+        self.assertIn(p.NOTICES, {f['path'] for f in manifest['files']})
+        # Generated notices collision is refused like manifest/readme.
+        (self.published / p.NOTICES).write_bytes(b'fixture')
+        with self.assertRaises(ValueError):
+            p.inventory(self.published)
+        (self.published / p.NOTICES).unlink()
+        # Deterministic publish arguments, captured via the isolated build.
+        calls = []
+        project = self.root / p.PROJECT
+        project.mkdir(parents=True)
+        (project / 'source.cs').write_text('fixture')
+        (self.root / 'desktop/SentinelCore.Core').mkdir()
+        def invoke(command, work, timeout):
+            calls.append((command, work))
+            if command[-1] == '--version':
+                return '10.0.404'
+            published = Path(command[-1])
+            published.mkdir()
+            for name in p.REQUIRED | {'WebView2Loader.dll'}:
+                (published / name).write_bytes(name.encode())
+            return ''
+        with patch.object(p, 'invoke', side_effect=invoke), patch.object(p, 'render_desktop', return_value='<html>fixture</html>'):
+            p.build_private(self.root, 'dotnet-fixture')
+        publish, work = calls[1]
+        for flag in ('-p:Deterministic=true', '-p:ContinuousIntegrationBuild=true',
+                     '-p:DebugType=none', '-p:DebugSymbols=false'):
+            self.assertIn(flag, publish)
+        self.assertIn('-p:PathMap={}=/_/sentinelcore'.format(work), publish)
