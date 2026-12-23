@@ -1,3 +1,4 @@
+import re
 import sys
 import subprocess
 import json
@@ -1471,6 +1472,29 @@ class ValidationTests(unittest.TestCase):
             self.assertIn(token, evidence)
         self.assertFalse((root / "LICENSE").exists())
         self.assertFalse((root / "NOTICE").exists())
+
+    def test_desk20b_rel01_audit_boundaries(self):
+        root = Path(__file__).resolve().parents[1]
+        evidence = (root / "docs" / "evidencias" / "DESK-20B.md").read_text(encoding="utf-8-sig")
+        for token in ("REL-01", "nenhuma tela está homologada",
+                      "fora do pacote público da beta",
+                      "não é o histórico canônico",
+                      "varredura definitiva continua pendente na base canônica",
+                      "revogação/rotação **não se aplica**",
+                      "Microsoft.Web.WebView2 1.0.4314.35",
+                      "System.CodeDom 10.0.15",
+                      "telemetria ausente",
+                      "SmartScreen", "Não executado"):
+            self.assertIn(token, evidence)
+        # SBOM honesty: no pinned SDK/lockfile or third-party notices claimed.
+        for absent in ("global.json", "packages.lock.json", "nuget.config",
+                       "LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.txt"):
+            self.assertFalse((root / absent).exists(), absent)
+        # No secret-format literals may be recorded in the audit evidence.
+        for pattern in (r"ghp_[A-Za-z0-9]{20,}", r"AKIA[0-9A-Z]{16}",
+                        r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+                        r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"):
+            self.assertIsNone(re.search(pattern, evidence), pattern)
 
     def test_desk15b01_concurrent_dispose_deterministic(self):
         root = Path(__file__).resolve().parents[1]

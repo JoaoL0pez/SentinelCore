@@ -1,4 +1,6 @@
-# Estado atual — handoff 22/12/2026 (DESK-20A auditoria candidata)
+# Estado atual — handoff 22/12/2026 (DESK-20B auditoria candidata)
+
+DESK-20B auditoria técnica REL-01 candidata: matriz tela×ação sem tela homologada nesta cópia, legado HTTP elevado recomendado fora do pacote público da beta, varredura da cópia local sem segredo real identificado e varredura definitiva pendente na base canônica, SBOM local com confirmações canônicas pendentes, telemetria ausente no desktop, sem código de produção/publicação/push, sem validação Windows. Ver `docs/evidencias/DESK-20B.md`.
 
 DESK-20A auditoria documental candidata: matriz de direitos/licenciamento/proveniência, bloqueador SEC-01A do código herdado sem LICENSE/autorização (não publicar fonte nem binário), decisão Apache-2.0 vs GPL-3.0 preparada para o mantenedor sem escolher, nenhum LICENSE/NOTICE criado, sem publicação/push, sem validação Windows. Ver `docs/evidencias/DESK-20A.md`.
 
