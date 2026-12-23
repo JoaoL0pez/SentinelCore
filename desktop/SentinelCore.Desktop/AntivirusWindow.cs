@@ -1,0 +1,97 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using Microsoft.Win32;
+
+namespace SentinelCore.Desktop;
+
+// DESK-28: user-chosen file scan with local rules and reversible
+// quarantine. Nothing runs on open; complements Defender.
+internal sealed class AntivirusWindow : Window
+{
+    internal AntivirusWindow(Window owner, CancellationToken lifetime, bool dark)
+    {
+        Owner = owner; Title = "SentinelCore · Antivírus · Vistoria de arquivos";
+        Width = 720; Height = 640; MinWidth = 460; MinHeight = 400;
+        ShowInTaskbar = false; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        var panel = new StackPanel { Margin = new Thickness(20) };
+        void Label(string text, bool heading = false) => panel.Children.Add(new TextBlock
+        { Text = text, TextWrapping = TextWrapping.Wrap,
+          FontWeight = heading ? FontWeights.SemiBold : FontWeights.Normal,
+          Margin = new Thickness(0, 4, 0, 8) });
+        Label("Vistoria antivírus de arquivos escolhidos", true);
+        Label("Escolha arquivos para conferir SHA-256 e regras locais (executável disfarçado, extensão dupla, padrões de download/execução). Nada é executado nem enviado. Sem sinais não é garantia de arquivo limpo; o Defender continua sendo a proteção principal. Arquivo suspeito pode ir para quarentena reversível, com Desfazer.");
+        var choose = new Button { Content = "Escolher arquivos e vistoriar…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var result = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8),
+            Text = "Nenhuma vistoria feita nesta janela ainda." };
+        var quarantine = new Button { Content = "Mover sinalizados para quarentena reversível", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var undo = new Button { Content = "Desfazer quarentena", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var close = new Button { Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        panel.Children.Add(choose); panel.Children.Add(result);
+        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(close);
+        Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+
+        var flagged = new List<(string Path, AntivirusScanResult Scan)>();
+        var sessions = new List<string>();
+        choose.Click += async (_, _) =>
+        {
+            var dialog = new OpenFileDialog { Multiselect = true, Title = "Escolher arquivos para vistoriar" };
+            if (dialog.ShowDialog(this) != true) return;
+            choose.IsEnabled = false; quarantine.IsEnabled = false; flagged.Clear();
+            try
+            {
+                var lines = new List<string>();
+                foreach (var path in dialog.FileNames.Take(32))
+                {
+                    var scan = await Task.Run(() => AntivirusScan.ScanProduction(path, lifetime));
+                    if (!scan.Accepted)
+                    { lines.Add($"• {scan.Name}: indisponível ({scan.State})."); continue; }
+                    lines.Add($"• {scan.Name} — {scan.Verdict} · {scan.Bytes} bytes · SHA-256 {scan.Sha256}");
+                    foreach (var f in scan.Findings)
+                        lines.Add($"    [{f.Severity}] {f.Rule}: {f.Detail}");
+                    if (scan.Verdict != "sem-sinais") flagged.Add((path, scan));
+                }
+                result.Text = string.Join("\n", lines);
+                quarantine.IsEnabled = flagged.Count > 0;
+            }
+            catch (OperationCanceledException) { result.Text = "Vistoria cancelada."; }
+            finally { choose.IsEnabled = true; }
+        };
+        quarantine.Click += async (_, _) =>
+        {
+            if (MessageBox.Show(this,
+                    $"Mover {flagged.Count} arquivo(s) sinalizado(s) para quarentena reversível? Nada é excluído; há Desfazer.",
+                    "Confirmar quarentena", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+                return;
+            quarantine.IsEnabled = false;
+            var lines = new List<string>();
+            foreach (var (path, scan) in flagged.ToArray())
+            {
+                var moved = await Task.Run(() =>
+                    AntivirusScan.QuarantineProduction(path, scan.Sha256, lifetime));
+                lines.Add(moved.Accepted
+                    ? $"• {moved.Name}: em quarentena (sessão {moved.SessionId})."
+                    : $"• {moved.Name}: não movido ({moved.State}).");
+                if (moved.Accepted && moved.SessionId is not null) sessions.Add(moved.SessionId);
+            }
+            flagged.Clear(); result.Text = string.Join("\n", lines);
+            undo.IsEnabled = sessions.Count > 0;
+        };
+        undo.Click += async (_, _) =>
+        {
+            undo.IsEnabled = false;
+            var lines = new List<string>();
+            foreach (var session in sessions.ToArray())
+            {
+                var restored = await Task.Run(() => AntivirusScan.UndoProduction(session, lifetime));
+                lines.Add(restored.Accepted
+                    ? $"• {restored.Name}: restaurado."
+                    : $"• Sessão {session}: não restaurado ({restored.State}).");
+                if (restored.Accepted) sessions.Remove(session);
+            }
+            result.Text = string.Join("\n", lines);
+            undo.IsEnabled = sessions.Count > 0;
+        };
+        close.Click += (_, _) => Close();
+    }
+}

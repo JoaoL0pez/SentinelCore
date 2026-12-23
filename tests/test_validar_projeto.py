@@ -926,7 +926,9 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('newer official release selected', 'equal and older never selected no downgrade', 'draft ignored highest published wins', 'foreign download url refused', 'malformed asset digest refused', 'sha256sums parsed exact asset only', 'installed version manifest or beta build never dev', 'empty malformed unknown installed unavailable'), 1)] +
                          ['DESK-26 real github updater boundaries: 8 tests passed.'] +
                          [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('closed cache categories scanned old files only', 'recent executable and unlisted names never candidates', 'cache selection moved to quarantine nothing deleted', 'recent executable and personal files untouched', 'cache quarantine manifest per category preserved', 'cache undo restores exact category files', 'cache traversal selection refused', 'unknown cache category refused', 'cache size divergence skipped never moved', 'cache undo traversal session refused'), 1)] +
-                         ['DESK-27 expanded cache cleanup quarantine: 10 tests passed.']) + "\n"
+                         ['DESK-27 expanded cache cleanup quarantine: 10 tests passed.'] +
+                         [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('benign chosen file hashed no findings not clean verdict', 'mz executable disguised as document high risk', 'double extension document executable flagged', 'script download execute pattern suspected', 'financial bait name executable flagged', 'missing file unavailable never clean', 'flagged file quarantined reversible manifest preserved', 'quarantine undo restores exact file', 'hash divergence never quarantined', 'quarantine undo traversal session refused'), 1)] +
+                         ['DESK-28 antivirus scan quarantine: 10 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -1165,7 +1167,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17a_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 161]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 172]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1227,7 +1229,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17c_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 120]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 131]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1959,7 +1961,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 971)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 981)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -2267,7 +2269,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 971)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 981)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

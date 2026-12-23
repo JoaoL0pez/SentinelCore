@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- DESK-28: vistoria antivírus de arquivos escolhidos com regras locais e quarentena reversível.
+
 - DESK-27-LIMPEZA-AMPLIADA (23/12/2026): limpeza segura ampliada para categorias fechadas de cache do usuário atual (CrashDumps ≥30 dias, INetCache, D3DSCache e thumbcache/iconcache ≥7 dias), somente primeiro nível, seleção limitada (1–32 arquivos, até 64 MiB), confirmação explícita e movimento para quarentena reversível com manifesto por categoria e desfazer — nada é excluído; documentos, perfis de navegador, executáveis e subpastas fora do escopo. Seção nova na janela de manutenção. Ver `docs/evidencias/DESK-27-LIMPEZA-AMPLIADA.md`.
 - DESK-26-ATUALIZADOR (23/12/2026): atualizador real via GitHub Releases com consentimento em duas etapas (consultar releases oficiais; baixar instalador, conferir tamanho/SHA-256 contra SHA256SUMS.txt e digest do asset, e só então abrir o instalador), sem downgrade, sem token/telemetria, URL fora do repositório oficial recusada e divergência apaga o parcial sem executar; botão em Configurações. Ver `docs/evidencias/DESK-26-ATUALIZADOR.md`.
 - DESK-25-FIX1 (corretivo, 23/12/2026): dependentes em execução de spooler/áudio eram recusados pela trava de catálogo ao parar/religar; dependentes passam a vir só da enumeração SCM do serviço do catálogo com guarda de formato, erro de enumeração não vira ausência, rollback religa o que foi parado em falha e coleta WMI deduplica. Ver `docs/evidencias/DESK-25-FIX1.md`.

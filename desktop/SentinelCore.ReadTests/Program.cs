@@ -271,6 +271,7 @@ try
     SentinelCore.ReadTests.RealFunctionsTests.Run();
     SentinelCore.ReadTests.UpdateProductionTests.Run();
     SentinelCore.ReadTests.CacheCleanupTests.Run();
+    SentinelCore.ReadTests.AntivirusScanTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
