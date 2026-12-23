@@ -149,11 +149,23 @@ internal static class SecurityInspectionFlowTests
             "volatile result cleared on close dispose idempotent");
         volatileFlow.Dispose();
 
+        // Truncado coerente exige exatamente o limite de itens
+        // (HistoryConsistent): 50 itens deterministicos, distintos e
+        // ordenados do mais recente ao mais antigo dentro da janela.
+        var truncatedItems = Enumerable.Range(0, ReadDefenderHistory.Limit)
+            .Select(i => new DefenderHistoryEntry(now.AddHours(-(i + 1)),
+                $"Trojan:Win32/Exemplo{i:00}", "alta", "quarentena",
+                "quarentena", true))
+            .ToArray();
         var truncated = Flow(history: (_, _) => Task.FromResult(
-            History("parcial", [item], "limite-de-itens", truncado: true)));
+            History("parcial", truncatedItems, "limite-de-itens", truncado: true)));
         await RunConfirmed(truncated);
         var truncatedLines = string.Join("\n", SecurityInspectionPresentation.HistoryLines(truncated.Result!));
-        Check(truncatedLines.Contains("parcial") && truncatedLines.Contains("truncada no limite de 50"),
+        Check(truncated.Result!.Historico.Itens.Length == ReadDefenderHistory.Limit
+            && truncatedLines.Contains("parcial")
+            && truncatedLines.Contains("truncada no limite de 50")
+            && truncatedLines.Contains("Trojan:Win32/Exemplo00")
+            && truncatedLines.Contains("Trojan:Win32/Exemplo49"),
             "truncated history partial explicit limit");
 
         // Cobertura efetiva inclui o historico dependente: postura

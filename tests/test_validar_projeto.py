@@ -1540,6 +1540,28 @@ class ValidationTests(unittest.TestCase):
                       "Nenhum comportamento alterado", "Não executado"):
             self.assertIn(token, evidence)
 
+    def test_desk20_fix5_truncated_history_fixture_coherent(self):
+        root = Path(__file__).resolve().parents[1]
+        desk = root / "desktop"
+        # Coherence rule stays strict: truncated partial history must
+        # carry exactly the collector limit, never fewer items.
+        flow = (desk / "SentinelCore.Desktop"
+                / "SecurityInspectionFlow.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("history.Itens.Length == ReadDefenderHistory.Limit", flow)
+        tests = (desk / "SentinelCore.ReadTests"
+                 / "SecurityInspectionFlowTests.cs").read_text(encoding="utf-8-sig")
+        # Fixture: 50 deterministic distinct ordered items, no 1-item
+        # truncated snapshot left behind.
+        self.assertIn("Enumerable.Range(0, ReadDefenderHistory.Limit)", tests)
+        self.assertIn("Trojan:Win32/Exemplo{i:00}", tests)
+        self.assertIn('History("parcial", truncatedItems, "limite-de-itens", truncado: true)',
+                      tests)
+        self.assertNotIn('History("parcial", [item], "limite-de-itens"', tests)
+        evidence = (root / "docs" / "evidencias" / "DESK-20-FIX5.md").read_text(encoding="utf-8-sig")
+        for token in ("truncated history partial explicit limit", "50 itens",
+                      "Nenhum comportamento alterado", "Não executado"):
+            self.assertIn(token, evidence)
+
     def test_desk20a_rights_audit_no_license_no_publication(self):
         root = Path(__file__).resolve().parents[1]
         evidence = (root / "docs" / "evidencias" / "DESK-20A.md").read_text(encoding="utf-8-sig")
