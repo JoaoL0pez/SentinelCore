@@ -38,10 +38,13 @@ internal static class UpdateFixtureSourceTests
             "fixture uri fixa oficial paginacao terminal vazia completa");
         // 2 sem terminal vazia no teto parcial
         var noTerminal = Source(Page(Rows(25)), Page(Rows(25, 25)), Page("[]")).Collect();
-        // 25+25 atinge limite de entradas; terminal na 3a pagina completa
+        // 25+25 atinge limite de entradas; terminal na 3a pagina completa.
+        // 25+24+1 sem terminal: a pagina curta (24) seguida de pagina
+        // nao vazia e snapshot instavel, detectado antes do teto de
+        // paginas (mesma regra do caso 7); incompleto, nunca completo.
         var overPages = Source(Page(Rows(25)), Page(Rows(24, 25)), Page(Rows(1, 49))).Collect();
         Check(noTerminal.Complete
-            && overPages is { Complete: false, Reason: UpdateCheckReasons.PaginationInvalid },
+            && overPages is { Complete: false, Reason: UpdateCheckReasons.SnapshotUnstable },
             "sem pagina terminal vazia cobertura parcial nunca completa");
         // 3 limites agregados entradas e bytes
         var tooMany = Source(Page(Rows(25)), Page(Rows(25, 25)), Page(Rows(1, 50))).Collect();

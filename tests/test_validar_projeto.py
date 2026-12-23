@@ -1588,6 +1588,34 @@ class ValidationTests(unittest.TestCase):
                       "Nenhum comportamento alterado", "Não executado"):
             self.assertIn(token, evidence)
 
+    def test_desk20_fix7_no_terminal_page_unstable_fixture(self):
+        root = Path(__file__).resolve().parents[1]
+        desk = root / "desktop"
+        # Strict rule stays: a short page followed by a non-empty page
+        # is an unstable snapshot, detected before the page ceiling.
+        source = (desk / "SentinelCore.Desktop"
+                  / "UpdateFixtureSource.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("if (shortPage && rows.GetArrayLength() != 0)", source)
+        self.assertIn("return Incomplete(UpdateCheckReasons.SnapshotUnstable);",
+                      source)
+        tests = (desk / "SentinelCore.ReadTests"
+                 / "UpdateFixtureSourceTests.cs").read_text(encoding="utf-8-sig")
+        # Fixture 25+24+1 without terminal page expects the unstable
+        # reason and never complete coverage; the unreachable
+        # PaginationInvalid expectation is gone from this case.
+        self.assertIn("Page(Rows(25)), Page(Rows(24, 25)), Page(Rows(1, 49))",
+                      tests)
+        self.assertIn(
+            "overPages is { Complete: false, Reason: UpdateCheckReasons.SnapshotUnstable }",
+            tests)
+        self.assertNotIn(
+            "overPages is { Complete: false, Reason: UpdateCheckReasons.PaginationInvalid }",
+            tests)
+        evidence = (root / "docs" / "evidencias" / "DESK-20-FIX7.md").read_text(encoding="utf-8-sig")
+        for token in ("sem pagina terminal vazia", "snapshot instavel",
+                      "Nenhum comportamento alterado", "Não executado"):
+            self.assertIn(token, evidence)
+
     def test_desk20a_rights_audit_no_license_no_publication(self):
         root = Path(__file__).resolve().parents[1]
         evidence = (root / "docs" / "evidencias" / "DESK-20A.md").read_text(encoding="utf-8-sig")
