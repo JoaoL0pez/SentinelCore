@@ -16,7 +16,8 @@ class UpdatePreviewTests(unittest.TestCase):
 
     def test_rel01_preview_outside_normal_flow_and_plain_text(self):
         actions = (D/'PageActions.cs').read_text(encoding='utf-8')
-        self.assertNotIn('updates = available', actions)
+        self.assertIn('updates = available', actions)
+        self.assertIn('new UpdateRealWindow', actions)
         self.assertNotIn('new UpdateWindow', actions)
         window = (D/'UpdateWindow.cs').read_text(encoding='utf-8')
         self.assertIn('IsReadOnly = true', window)

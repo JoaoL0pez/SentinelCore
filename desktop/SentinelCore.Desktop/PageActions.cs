@@ -62,6 +62,7 @@ public partial class MainWindow
                 maintenance = available && !refreshBlocked,
                 startup = available && !refreshBlocked,
                 repairs = available && !refreshBlocked,
+                updates = available && !refreshBlocked,
                 history = available && HistoryButton.IsEnabled,
                 saveHistory = available && HistoryButton.IsEnabled && portableHistory.Count > 0,
                 timing = available && HistoryButton.IsEnabled && lastCycleTiming is not null,
@@ -125,6 +126,11 @@ public partial class MainWindow
                     bool repairsDark = await ReadModalPaletteAsync(core);
                     if (!pageActionsReady || closed || panelFailed || collecting || monitorModal || !IsActive || !ReferenceEquals(actionCore, core) || !string.Equals(core.Source, PanelUri, StringComparison.Ordinal)) return;
                     RunMonitorModal(() => new RepairWindow(this, closing.Token, repairsDark).ShowDialog());
+                    break;
+                case "\"updates\"" when !refreshBlocked:
+                    bool updatesDark = await ReadModalPaletteAsync(core);
+                    if (!pageActionsReady || closed || panelFailed || collecting || monitorModal || !IsActive || !ReferenceEquals(actionCore, core) || !string.Equals(core.Source, PanelUri, StringComparison.Ordinal)) return;
+                    RunMonitorModal(() => new UpdateRealWindow(this, updatesDark).ShowDialog());
                     break;
                 case "\"save-history\"" when HistoryButton.IsEnabled && portableHistory.Count > 0:
                     await HistoryActionAsync(false);
