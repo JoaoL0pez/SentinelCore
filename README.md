@@ -6,7 +6,7 @@ Projeto em desenvolvimento a partir de StationCare Enterprise 2.0.0. O desktop S
 
 O restante deste README descreve o painel HTTP legado e seus contratos históricos; não é um roteiro de implantação ou autorização de remediação. Consulte [identidade e compatibilidade](docs/IDENTIDADE_COMPATIBILIDADE.md), [estado atual](docs/ESTADO_ATUAL.md) e [créditos e licença pendente](AUTHORS.md).
 
-![Visão geral do painel](docs/img/01-visao-geral.png)
+![Ícone do SentinelCore](desktop/SentinelCore.Desktop/Assets/sentinelcore.png)
 
 > Versão empresarial do [Otimizador Empresarial](https://github.com/PedroJcodificador/otimizador-pc-windows), reescrita com painel interativo, correções de bugs e novos módulos. A análise técnica do projeto original está em [`docs/ANALISE_SISTEMA_ORIGINAL.md`](docs/ANALISE_SISTEMA_ORIGINAL.md).
 
@@ -45,19 +45,16 @@ Pastas criadas na primeira execução, ao lado do script: `relatorios\`, `backup
 
 ## Telas
 
-| Execução acompanhada ao vivo | Resultado do diagnóstico |
-|---|---|
-| ![Painel de atividade com log em tempo real](docs/img/02-execucao-ao-vivo.png) | ![Índice de saúde e causas prováveis](docs/img/03-diagnostico-resultado.png) |
+As capturas históricas em `docs/img/` mostram o painel legado StationCare,
+com dados de demonstração, índice de saúde e ações administrativas que não
+representam a beta SentinelCore somente leitura. Elas foram retiradas da
+apresentação deste README e ficam em quarentena documental; ver
+[marca, ícone e capturas](docs/MARCA_E_CAPTURAS.md).
 
-| Correções automáticas selecionáveis | Limpeza com simulação |
-|---|---|
-| ![Lista de correções automáticas](docs/img/04-correcoes-automaticas.png) | ![Simulação de limpeza](docs/img/05-limpeza-simulacao.png) |
-
-| Inicialização gerenciável | Configurações e agendamento |
-|---|---|
-| ![Programas na inicialização com recomendação](docs/img/06-inicializacao.png) | ![Configurações da empresa e comando de agendamento](docs/img/07-configuracoes.png) |
-
-*Prints gerados com dados de demonstração.*
+Novas capturas públicas do SentinelCore só devem ser adicionadas com dados
+sintéticos ou sanitizados, sem nome de máquina, usuário, rede, histórico ou
+estado real de segurança, e sem prometer limpeza, reparo, proteção ou ganho
+de desempenho que a beta não entrega.
 
 ## Módulos
 
