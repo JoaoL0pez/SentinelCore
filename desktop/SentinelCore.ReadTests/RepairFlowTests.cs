@@ -85,10 +85,10 @@ internal static class RepairFlowTests
             "central cards closed catalog opens flow others unavailable with reason");
         var production = RepairFlow.CreateProduction();
         production.SetPlan(plan);
-        production.SetSelection(["processo:explorer.exe"]);
-        Check(production.Prepare() == RepairFlowState.Unavailable
-            && !production.RequestConfirmation() && !production.Confirm(),
-            "repair production unavailable without confirmation panel or fallback");
+        Check(production.State == RepairFlowState.Idle
+            && RepairSession.ProductionState == RepairSessionState.Prepared
+            && !production.CanUndo,
+            "repair production prepared real catalog no execution in test");
         var disabledPlan = Plan(spoolerTipo: "desabilitado");
         var flow = FixtureFlow(Store());
         flow.SetPlan(disabledPlan);

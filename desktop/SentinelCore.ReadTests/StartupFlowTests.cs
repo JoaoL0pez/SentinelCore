@@ -74,10 +74,10 @@ internal static class StartupFlowTests
             "initial selection empty nothing pre-marked or prepared");
         var production = StartupFlow.CreateProduction();
         production.SetPlan(plan);
-        production.SetSelection(["UserOn"]);
-        Check(production.Prepare() == StartupFlowState.Unavailable
-            && !production.RequestConfirmation() && !production.Confirm(),
-            "production unavailable without confirmation panel or fallback");
+        Check(production.State == StartupFlowState.Idle
+            && StartupSession.ProductionState == StartupSessionState.Prepared
+            && !production.CanUndo,
+            "production prepared hkcu real no execution in test");
         var store = Store();
         var flow = FixtureFlow(store);
         flow.SetPlan(plan);
