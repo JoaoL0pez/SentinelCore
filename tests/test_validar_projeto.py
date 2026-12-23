@@ -1,3 +1,4 @@
+import io
 import re
 import sys
 import subprocess
@@ -1461,6 +1462,31 @@ class ValidationTests(unittest.TestCase):
         evidence = (root / "docs" / "evidencias" / "DESK-20-FIX1.md").read_text(encoding="utf-8-sig")
         for token in ("CS0165", "CS0219", "CS0169", "nenhum comportamento alterado",
                       "Não executado"):
+            self.assertIn(token, evidence)
+
+    def test_desk20_fix2_readtests_compile_and_console_encoding(self):
+        root = Path(__file__).resolve().parents[1]
+        tests = (root / "desktop" / "SentinelCore.ReadTests"
+                 / "StartupSessionTests.cs").read_text(encoding="utf-8-sig")
+        # CS0549/CS0509/CS0115: BlockingStore derives from FixtureStore and
+        # overrides WriteApproval, so the base cannot be sealed.
+        self.assertIn("private class FixtureStore : IStartupApprovalFixtureStore", tests)
+        self.assertNotIn("sealed class FixtureStore", tests)
+        self.assertIn("private sealed class BlockingStore : FixtureStore", tests)
+        self.assertIn("public virtual void WriteApproval", tests)
+        self.assertIn("public override void WriteApproval", tests)
+        # Validator console output must survive a cp1252 console carrying
+        # U+FFFD from captured subprocess output (errors="replace").
+        buffer = io.BytesIO()
+        stream = io.TextIOWrapper(buffer, encoding="cp1252")
+        v.safe_print("FALHA compilação \ufffd erro", file=stream)
+        stream.flush()
+        self.assertEqual(buffer.getvalue(), b"FALHA compila\xe7\xe3o ? erro\n")
+        validator = (root / "tools" / "validar_projeto.py").read_text(encoding="utf-8-sig")
+        self.assertIn("def safe_print(", validator)
+        evidence = (root / "docs" / "evidencias" / "DESK-20-FIX2.md").read_text(encoding="utf-8-sig")
+        for token in ("CS0549", "CS0509", "CS0115", "UnicodeEncodeError",
+                      "cp1252", "Nenhum comportamento alterado", "Não executado"):
             self.assertIn(token, evidence)
 
     def test_desk20a_rights_audit_no_license_no_publication(self):

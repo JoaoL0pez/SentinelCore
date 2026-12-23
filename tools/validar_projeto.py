@@ -68,6 +68,24 @@ def blocked(name, reason):
     return dict(id=name, status="bloqueado", motivo=reason)
 
 
+def safe_print(text="", *, file=None):
+    """Print captured output without crashing on a legacy console encoding.
+
+    Captured subprocess output is decoded with errors="replace", so it can
+    contain U+FFFD; a cp1252 Windows console cannot encode that character
+    and print() would raise UnicodeEncodeError after the report was already
+    written, masking the validation exit code. Unencodable characters are
+    shown as "?" on the console only; the JSON report keeps the full text.
+    """
+    stream = file if file is not None else sys.stdout
+    encoding = getattr(stream, "encoding", None) or "utf-8"
+    try:
+        safe = str(text).encode(encoding, errors="replace").decode(encoding, errors="replace")
+    except (LookupError, UnicodeError):
+        safe = str(text).encode("utf-8", errors="replace").decode("utf-8", errors="replace")
+    print(safe, file=stream)
+
+
 def python_tests_ok(out, err):
     text = out + "\n" + err
     return bool(re.search(r"(?m)^Ran [1-9][0-9]* tests? in ", text) and
@@ -1016,15 +1034,15 @@ def main():
         target.parent.mkdir(parents=True, exist_ok=True)
         write_report(target, result)
     except (RuntimeError, OSError) as exc:
-        print("Validacao interrompida: " + str(exc), file=sys.stderr)
+        safe_print("Validacao interrompida: " + str(exc), file=sys.stderr)
         return 2
     for step in result["etapas"]:
-        print(f'{step["status"].upper()}: {step["id"]}')
+        safe_print(f'{step["status"].upper()}: {step["id"]}')
         if step["status"] != "aprovado":
-            print(step.get("motivo") or (step.get("stdout", "") + step.get("stderr", "")).strip())
-    print("Resultado tecnico: " + result["status"])
-    print("Relatorio: relatorios/desenvolvimento/validacao.json")
-    print("Homologacao funcional: nao executada")
+            safe_print(step.get("motivo") or (step.get("stdout", "") + step.get("stderr", "")).strip())
+    safe_print("Resultado tecnico: " + result["status"])
+    safe_print("Relatorio: relatorios/desenvolvimento/validacao.json")
+    safe_print("Homologacao funcional: nao executada")
     return {"aprovado": 0, "falhou": 1, "bloqueado": 2}[result["status"]]
 
 

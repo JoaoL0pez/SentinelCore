@@ -4,7 +4,7 @@ namespace SentinelCore.ReadTests;
 
 internal static class StartupSessionTests
 {
-    private sealed class FixtureStore : IStartupApprovalFixtureStore
+    private class FixtureStore : IStartupApprovalFixtureStore
     {
         internal Dictionary<string, byte[]> Approval = new(StringComparer.Ordinal);
         internal HashSet<string> Run = new(StringComparer.Ordinal);
