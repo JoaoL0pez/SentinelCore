@@ -1510,11 +1510,33 @@ class ValidationTests(unittest.TestCase):
         self.assertIn('new RepairObservation("servico:Spooler"', repair)
         startup = (desk / "SentinelCore.ReadTests"
                    / "StartupSessionTests.cs").read_text(encoding="utf-8-sig")
-        # CS1503: Principal is a MaintenancePrincipal, not a string.
-        self.assertIn("private static readonly MaintenancePrincipal Principal = new(", startup)
-        self.assertNotIn("readonly string Principal", startup)
+        # CS1503 (FIX4): PrepareFixture takes the principal as a string
+        # (user SID); MaintenancePrincipal does not convert to it.
+        self.assertIn('private const string Principal = "S-1-5-21-1";', startup)
+        self.assertNotIn("MaintenancePrincipal Principal", startup)
         evidence = (root / "docs" / "evidencias" / "DESK-20-FIX3.md").read_text(encoding="utf-8-sig")
         for token in ("CS0103", "CS0246", "CS8752", "CS1503", "CRLF",
+                      "Nenhum comportamento alterado", "Não executado"):
+            self.assertIn(token, evidence)
+
+    def test_desk20_fix4_startup_principal_string_contract(self):
+        root = Path(__file__).resolve().parents[1]
+        desk = root / "desktop"
+        session = (desk / "SentinelCore.Desktop"
+                   / "StartupSession.cs").read_text(encoding="utf-8-sig")
+        # Real contract: fixture principal is a string, production refused.
+        self.assertIn("string principal, IStartupApprovalFixtureStore store", session)
+        tests = (desk / "SentinelCore.ReadTests"
+                 / "StartupSessionTests.cs").read_text(encoding="utf-8-sig")
+        self.assertIn('private const string Principal = "S-1-5-21-1";', tests)
+        self.assertNotIn("MaintenancePrincipal Principal", tests)
+        # All 18 PrepareFixture call sites pass the string fixture.
+        self.assertEqual(tests.count("PrepareFixture(plan,"), 18)
+        flow = (desk / "SentinelCore.ReadTests"
+                / "StartupFlowTests.cs").read_text(encoding="utf-8-sig")
+        self.assertIn('private const string Principal = "S-1-5-21-1";', flow)
+        evidence = (root / "docs" / "evidencias" / "DESK-20-FIX4.md").read_text(encoding="utf-8-sig")
+        for token in ("CS1503", "18 erros", "string principal",
                       "Nenhum comportamento alterado", "Não executado"):
             self.assertIn(token, evidence)
 

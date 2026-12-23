@@ -62,7 +62,10 @@ internal static class StartupSessionTests
         return store;
     }
 
-    private static readonly MaintenancePrincipal Principal = new("S-1-5-21-1", "S-1-5-5-0-1", 1);
+    // PrepareFixture binds the principal as a string (user SID), the same
+    // contract StartupFlowTests uses; MaintenancePrincipal is the cleanup
+    // authority identity and does not convert to it.
+    private const string Principal = "S-1-5-21-1";
 
     internal static void Run()
     {
