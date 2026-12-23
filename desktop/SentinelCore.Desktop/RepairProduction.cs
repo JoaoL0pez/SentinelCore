@@ -49,6 +49,7 @@ internal static class RepairProduction
         try
         {
             var deps = new List<string>();
+            bool known = true;
             using var searcher = new ManagementObjectSearcher(
                 "SELECT Antecedent,Dependent FROM Win32_DependentService");
             foreach (ManagementObject row in searcher.Get())
@@ -59,13 +60,19 @@ internal static class RepairProduction
                     continue;
                 var marker = "Name=\"";
                 int start = dependent.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
-                if (start < 0) continue;
+                if (start < 0) { known = false; continue; }
                 start += marker.Length;
                 int end = dependent.IndexOf('"', start);
-                if (end > start) deps.Add(dependent[start..end]);
+                if (end > start)
+                {
+                    var dep = dependent[start..end];
+                    if (!deps.Contains(dep, StringComparer.OrdinalIgnoreCase))
+                        deps.Add(dep);
+                }
+                else known = false;
             }
             deps.Sort(StringComparer.Ordinal);
-            return (deps.ToArray(), true);
+            return (deps.ToArray(), known);
         }
         catch { return ([], false); }
     }
@@ -184,6 +191,16 @@ internal static class RepairProduction
             throw new ArgumentException("Service outside closed catalog.", nameof(name));
     }
 
+    // Dependents are never named by the renderer or helper arguments:
+    // they only come from EnumDependentServices on a catalog service.
+    // This validation is a format guard for those SCM-returned names so
+    // stopping/restarting them does not trip the closed-catalog check
+    // that protects the primary service.
+    internal static bool IsValidDependentName(string? name) =>
+        !string.IsNullOrWhiteSpace(name) && name.Length <= 256
+        && name == name.Trim()
+        && name.All(c => !char.IsControl(c) && c is not ('/' or '\\' or '"'));
+
     private sealed class ServiceHandle : IDisposable
     {
         internal IntPtr Scm, Service;
@@ -194,9 +211,15 @@ internal static class RepairProduction
         }
     }
 
-    private static ServiceHandle Open(string name, uint access)
+    private static ServiceHandle Open(string name, uint access,
+        bool dependent = false)
     {
-        CheckName(name);
+        if (dependent)
+        {
+            if (!IsValidDependentName(name))
+                throw new ArgumentException("Invalid dependent service name.", nameof(name));
+        }
+        else CheckName(name);
         var scm = OpenSCManager(null, null, ScManagerConnect);
         if (scm == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
         var service = OpenService(scm, name, access);
@@ -222,12 +245,13 @@ internal static class RepairProduction
         finally { Marshal.FreeHGlobal(buffer); }
     }
 
-    private static void WaitState(string name, int wanted, int seconds = 30)
+    private static void WaitState(string name, int wanted, int seconds = 30,
+        bool dependent = false)
     {
         var deadline = DateTime.UtcNow.AddSeconds(seconds);
         while (DateTime.UtcNow < deadline)
         {
-            using var handle = Open(name, ServiceQueryStatus);
+            using var handle = Open(name, ServiceQueryStatus, dependent);
             if (StateOf(handle.Service) == wanted) return;
             Thread.Sleep(250);
         }
@@ -237,8 +261,15 @@ internal static class RepairProduction
     private static string[] RunningDependents(string name)
     {
         using var handle = Open(name, ServiceEnumerateDependents | ServiceQueryStatus);
-        EnumDependentServices(handle.Service, ServiceActive, IntPtr.Zero, 0,
-            out uint needed, out _);
+        bool ok = EnumDependentServices(handle.Service, ServiceActive,
+            IntPtr.Zero, 0, out uint needed, out _);
+        if (!ok)
+        {
+            int error = Marshal.GetLastWin32Error();
+            // 234 = ERROR_MORE_DATA (buffer sizing); anything else is a
+            // real failure and must not read as "no dependents".
+            if (error != 234) throw new Win32Exception(error);
+        }
         if (needed == 0) return [];
         var buffer = Marshal.AllocHGlobal((int)needed);
         try
@@ -251,28 +282,33 @@ internal static class RepairProduction
             for (int i = 0; i < returned; i++)
             {
                 var entry = Marshal.PtrToStructure<EnumServiceStatus>(buffer + i * stride);
-                if (!string.IsNullOrEmpty(entry.ServiceName)) names.Add(entry.ServiceName);
+                if (IsValidDependentName(entry.ServiceName)
+                    && !string.Equals(entry.ServiceName, name,
+                        StringComparison.OrdinalIgnoreCase)
+                    && !names.Contains(entry.ServiceName,
+                        StringComparer.OrdinalIgnoreCase))
+                    names.Add(entry.ServiceName);
             }
             return names.ToArray();
         }
         finally { Marshal.FreeHGlobal(buffer); }
     }
 
-    private static void StartOne(string name)
+    private static void StartOne(string name, bool dependent = false)
     {
-        using var handle = Open(name, ServiceStartAccess | ServiceQueryStatus);
+        using var handle = Open(name, ServiceStartAccess | ServiceQueryStatus, dependent);
         if (StateOf(handle.Service) == StateRunning) return;
         if (!StartService(handle.Service, 0, null))
         {
             int error = Marshal.GetLastWin32Error();
             if (error != 1056) throw new Win32Exception(error); // already running
         }
-        WaitState(name, StateRunning);
+        WaitState(name, StateRunning, dependent: dependent);
     }
 
-    private static void StopOne(string name)
+    private static void StopOne(string name, bool dependent = false)
     {
-        using var handle = Open(name, ServiceStopAccess | ServiceQueryStatus);
+        using var handle = Open(name, ServiceStopAccess | ServiceQueryStatus, dependent);
         if (StateOf(handle.Service) == StateStopped) return;
         var status = new ServiceStatus();
         if (!ControlService(handle.Service, ServiceControlStop, ref status))
@@ -280,14 +316,19 @@ internal static class RepairProduction
             int error = Marshal.GetLastWin32Error();
             if (error != 1062) throw new Win32Exception(error); // not active
         }
-        WaitState(name, StateStopped);
+        WaitState(name, StateStopped, dependent: dependent);
     }
 
     // Direct action (also the elevated helper body). Dependents that were
     // running are stopped first and restarted afterwards, in reverse.
+    // Dependents come only from SCM enumeration of the catalog service;
+    // on failure, best-effort rollback restarts what was stopped so a
+    // failed repair does not leave dependents down.
     internal static bool ServiceActionDirect(string name, string action)
     {
         CheckName(name);
+        var stoppedDependents = new List<string>();
+        bool mainStopped = false;
         try
         {
             switch (action)
@@ -296,22 +337,51 @@ internal static class RepairProduction
                     StartOne(name);
                     break;
                 case "stop":
-                    foreach (var dep in RunningDependents(name).Reverse()) StopOne(dep);
-                    StopOne(name);
-                    break;
                 case "restart":
                     var dependents = RunningDependents(name);
-                    foreach (var dep in dependents.Reverse()) StopOne(dep);
+                    foreach (var dep in dependents.Reverse())
+                    {
+                        StopOne(dep, dependent: true);
+                        stoppedDependents.Add(dep);
+                    }
                     StopOne(name);
-                    StartOne(name);
-                    foreach (var dep in dependents) StartOne(dep);
+                    mainStopped = true;
+                    if (action == "restart")
+                    {
+                        StartOne(name);
+                        mainStopped = false;
+                        foreach (var dep in dependents)
+                        {
+                            StartOne(dep, dependent: true);
+                            stoppedDependents.Remove(dep);
+                        }
+                    }
                     break;
                 default:
                     return false;
             }
             return true;
         }
-        catch (Win32Exception) { throw; }
+        catch (Exception ex) when (ex is Win32Exception or TimeoutException
+            or InvalidOperationException)
+        {
+            // Rollback only makes sense when the goal was a running main
+            // service (restart) or the main never stopped (failed stop).
+            if (action == "restart" || !mainStopped)
+            {
+                if (mainStopped)
+                {
+                    try { StartOne(name); mainStopped = false; } catch { }
+                }
+                if (!mainStopped)
+                    foreach (var dep in stoppedDependents.AsEnumerable().Reverse())
+                    {
+                        try { StartOne(dep, dependent: true); } catch { }
+                    }
+            }
+            if (ex is Win32Exception) throw;
+            return false;
+        }
         catch { return false; }
     }
 

@@ -135,7 +135,7 @@ def fnd04a_tests_ok(out, err):
 
 def native_read_tests_ok(out, err, allow_previous=False):
     lines = [line.strip() for line in out.splitlines() if line.strip()]
-    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923, 926, 942, 945, 947, 959, 966, 971, 972, 973, 988, 1001, 1012, 1025, 1028, 1037, 1046) if allow_previous else (1046,)):
+    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923, 926, 942, 945, 947, 959, 966, 971, 972, 973, 988, 1001, 1012, 1025, 1028, 1037, 1046, 1047) if allow_previous else (1047,)):
         return False
     for start, summary in ((0, "DESK-03A native: 10 tests passed."),
                            (11, "DESK-03B rules: 10 tests passed."),
@@ -850,8 +850,8 @@ def native_read_tests_ok(out, err, allow_previous=False):
     offset += 9
     if offset == len(lines):
         return allow_previous
-    labels = ('startup production hkcu scope only', 'repair production closed catalog spooler audio explorer', 'elevated helper rejects outside catalog and action', 'service action direct rejects unknown service', 'repair store unknown identity never observed', 'explorer canonical path and current user identity', 'repair cards honest uac others unavailable', 'startup principal current user bound')
-    return lines[offset:] == [f"PASS: {i:02d}/08 {label}" for i, label in enumerate(labels, 1)] + ['DESK-25 real startup repair boundaries: 8 tests passed.']
+    labels = ('startup production hkcu scope only', 'repair production closed catalog spooler audio explorer', 'elevated helper rejects outside catalog and action', 'service action direct rejects unknown service', 'repair store unknown identity never observed', 'explorer canonical path and current user identity', 'repair cards honest uac others unavailable', 'startup principal current user bound', 'dependent names scm format guard catalog still closed')
+    return lines[offset:] == [f"PASS: {i:02d}/09 {label}" for i, label in enumerate(labels, 1)] + ['DESK-25 real startup repair boundaries: 9 tests passed.']
 
 
 def git_value(root, *args):

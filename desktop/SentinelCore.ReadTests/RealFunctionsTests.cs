@@ -11,7 +11,7 @@ internal static class RealFunctionsTests
     {
         index++;
         if (!ok) throw new InvalidOperationException("DESK-25 failed: " + label);
-        Console.WriteLine($"PASS: {index:D2}/08 {label}");
+        Console.WriteLine($"PASS: {index:D2}/09 {label}");
     }
 
     internal static void Run()
@@ -45,6 +45,11 @@ internal static class RealFunctionsTests
             "repair cards honest uac others unavailable");
         Check(StartupRegistryStore.CurrentPrincipal().Length > 0,
             "startup principal current user bound");
-        Console.WriteLine("DESK-25 real startup repair boundaries: 8 tests passed.");
+        Check(RepairProduction.IsValidDependentName("PrintNotify")
+            && !RepairProduction.IsValidDependentName("")
+            && !RepairProduction.IsValidDependentName("a/b")
+            && !RepairProduction.IsValidDependentName(" Spooler"),
+            "dependent names scm format guard catalog still closed");
+        Console.WriteLine("DESK-25 real startup repair boundaries: 9 tests passed.");
     }
 }
