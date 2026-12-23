@@ -86,3 +86,13 @@ Coletor somente leitura de estado registrado como pré-requisito de
 elegibilidade real futura (sem ele, `nao-observado`); coletor não
 autoriza execução. Produção `Unavailable`; execução real segue gate
 pós-16D, item a item. Ver `docs/evidencias/DESK-16D.md`.
+
+## 21C — Coletor somente leitura (candidato, DESK-21)
+
+`RepairStateCollector.cs` fixture-first normaliza linhas declaradas
+dos serviços do catálogo e do Explorer do usuário atual para o
+snapshot 16A, sem API real, sem elevação e sem escrita; desconhecido
+nunca é elegível e cobertura `Complete`/`Partial`/`Unavailable` é
+declarada com motivos. Produção segue `Unavailable` (nenhuma fonte
+real ligada): o catálogo continua inelegível `nao-observado` na janela
+e coletor não autoriza execução. Ver `docs/evidencias/DESK-21C.md`.

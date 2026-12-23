@@ -6,8 +6,9 @@ using System.Windows.Threading;
 namespace SentinelCore.Desktop;
 
 // DESK-16C: UI seletiva honesta de reparos da Central de Solucoes
-// Rapidas. Sem coletor de estado de servicos/processo nesta versao: o
-// plano 16A nasce sem observacoes e todos os itens do catalogo fechado
+// Rapidas. DESK-21C: coletor somente leitura fixture-first existe, mas
+// producao e Unavailable sem fonte real ligada: o plano 16A nasce sem
+// observacoes e todos os itens do catalogo fechado
 // aparecem inelegiveis com motivo explicito (nao-observado), selecao
 // inicialmente vazia e nenhuma recomendacao automatica. Preparar/
 // confirmar passa pelo RepairFlow; producao e Unavailable sem fallback
@@ -23,7 +24,7 @@ internal sealed class RepairWindow : Window
     private static string Reason(string motivo) => motivo switch
     {
         "elegivel" => "elegível",
-        "nao-observado" => "estado não observado nesta versão (sem coletor)",
+        "nao-observado" => "estado não observado nesta versão (coleta de produção indisponível)",
         "duplicado" => "duplicado",
         "estado-desconhecido" => "estado desconhecido",
         "estado-transitorio" => "estado transitório",
@@ -112,12 +113,13 @@ internal sealed class RepairWindow : Window
             cancel.IsEnabled = true; counts.Text = "Coletando elegibilidade somente leitura…";
             try
             {
-                // Sem coletor de estado nesta versao: snapshot sem fontes
-                // nem observacoes torna todo o catalogo inelegivel com
-                // motivo explicito, nunca elegivel por ausencia de dados.
+                // DESK-21C: producao Unavailable sem fallback e sem
+                // elevacao; snapshot sem fontes nem observacoes torna
+                // todo o catalogo inelegivel com motivo explicito,
+                // nunca elegivel por ausencia de dados.
                 var now = DateTimeOffset.UtcNow;
-                var plan = await Task.Run(() => RepairPlanBuilder.Build(
-                    new RepairSnapshot(1, now, [], []), now), source.Token);
+                var plan = await Task.Run(
+                    () => RepairStateCollector.CollectProduction(now).Plan, source.Token);
                 source.Token.ThrowIfCancellationRequested();
                 flow.SetPlan(plan);
                 rows = plan.Itens;

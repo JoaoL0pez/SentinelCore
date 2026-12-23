@@ -916,7 +916,9 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('fixture uri fixa oficial paginacao terminal vazia completa', 'sem pagina terminal vazia cobertura parcial nunca completa', 'limites agregados entradas e bytes indisponivel', 'rate limit simulado indisponivel motivo fechado', 'redirect status midia compressao recusados sem seguir', 'tamanho declarado divergente e utf8 invalido recusados', 'snapshot instavel entre paginas indisponivel sem cobertura', 'prazo dez segundos excedido indisponivel', 'cancelamento cooperativo propaga sem publicar', 'fluxo com fonte fixture declarada nova versao completa', 'fluxo parcial rate limit nunca sem nova versao', 'pagina acima do tamanho e json invalido recusados'), 1)] +
                          ['DESK-18B update fixture source: 12 tests passed.'] +
                          [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('initial unknown public version unassigned no source', 'scope consent channel validity one shot retention', 'no download install button captions', 'new version described discovery authorizes nothing', 'no new version complete fact no updated claim', 'partial unavailable unknown never no new version', 'stale result discarded no conclusion', 'future result discarded hidden', 'null result unknown no conclusion', 'result source channel collection volatile declared'), 1)] +
-                         ['DESK-18C update check ui: 10 tests passed.']) + "\n"
+                         ['DESK-18C update check ui: 10 tests passed.'] +
+                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('collector production unavailable catalog never eligible', 'fixture complete collection maps catalog eligible with details', 'stopped proven absence start semantics disabled refused no invented path', 'unknown state or startup type never eligible', 'transitional known states complete fact never eligible', 'duplicate and case alias exact identity never eligible', 'unconsulted sources discard raw rows never eligible', 'explorer other user session or path unknown never eligible', 'explorer incomplete absence and duplicate never eligible', 'stale or future collection expired never eligible', 'wrong scope failure cancellation collect nothing unavailable', 'unknown dependencies partial declared excess rows source invalid'), 1)] +
+                         ['DESK-21C repair state collector fixture: 12 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -1154,7 +1156,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17a_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 106]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 119]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1216,7 +1218,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17c_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 65]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 78]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1948,7 +1950,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 921)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 933)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -2256,7 +2258,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 921)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 933)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 
@@ -2291,6 +2293,26 @@ class ValidationTests(unittest.TestCase):
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(output.replace("host cannot restart", "other"), ""))
         self.assertFalse(v.native_read_tests_ok("\n".join(output.splitlines()[:-1]), ""))
+
+    def test_desk21c_repair_collector_fixture_boundary(self):
+        root = Path(__file__).resolve().parents[1]
+        desktop = root / "desktop" / "SentinelCore.Desktop"
+        collector = (desktop / "RepairStateCollector.cs").read_text(encoding="utf-8-sig")
+        window = (desktop / "RepairWindow.cs").read_text(encoding="utf-8-sig")
+        for token in ("fixture:coleta-reparos-somente-leitura",
+                      "RepairCollectionState.Unavailable", "producao-indisponivel",
+                      "desconhecido", "nao-observado"):
+            self.assertIn(token, collector)
+        self.assertIn("RepairStateCollector.CollectProduction(now).Plan", window)
+        for forbidden in ("ServiceController", "ManagementObject", "Process.",
+                          "Registry", "StartService", "StopService",
+                          "RestartService", "runas", "Verb", "HttpClient"):
+            self.assertNotIn(forbidden, collector)
+        evidence = (root / "docs" / "evidencias" / "DESK-21C.md").read_text(encoding="utf-8-sig")
+        for token in ("somente leitura", "fixture-first", "Unavailable",
+                      "Desconhecido nunca", "Sem elevação",
+                      "não validada no Windows"):
+            self.assertIn(token, evidence)
 
 if __name__ == "__main__":
     unittest.main()
