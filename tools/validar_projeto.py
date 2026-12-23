@@ -791,7 +791,7 @@ def native_read_tests_ok(out, err, allow_previous=False):
     if offset == len(lines):
         return allow_previous
     labels = ('repair production unavailable without fallback or real execution', 'fixture scope and complete explorer identity required', 'dependencies and explorer identity in confirmation summary', 'unknown dependencies declared absence in confirmation', 'confirmation binds session digest principal scope expiry consumed', 'start stopped service verified undo stops it back', 'restart running service undo exact state no extra restart', 'explorer restart shell new process undo no exact honest', 'divergence before apply blocks without action', 'cancellation preserves applied and reconciles', 'indeterminate readback blocks without retry', 'one-shot apply and one-shot undo refuse replay', 'undo divergence blocks without action', 'dispose in progress callback deterministic no further callback', 'concurrent operation refused dispose during apply deterministic')
-    if lines[offset:offset+16] != [f"PASS: {i:02d}/18 {label}" for i, label in enumerate(labels, 1)] + ['DESK-16B repair session fixture: 15 tests passed.']:
+    if lines[offset:offset+16] != [f"PASS: {i:02d}/15 {label}" for i, label in enumerate(labels, 1)] + ['DESK-16B repair session fixture: 15 tests passed.']:
         return False
     offset += 16
     if offset == len(lines):
