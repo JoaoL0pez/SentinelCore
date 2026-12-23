@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Security.Principal;
 using Microsoft.Win32;
 
