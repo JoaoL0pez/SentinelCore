@@ -179,6 +179,12 @@ internal static partial class AntivirusScan
         catch { return new(false, "indisponivel", name, 0, "", "indisponivel", []); }
     }
 
+    internal static bool IsRiskOrDocumentExtension(string extension)
+    {
+        var ext = extension.ToLowerInvariant();
+        return ExecutableExtensions.Contains(ext) || DocumentExtensions.Contains(ext);
+    }
+
     internal const int MaxFolderFiles = 512;
     internal const int MaxFolderDepth = 8;
 

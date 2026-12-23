@@ -27,9 +27,10 @@ internal sealed class AntivirusWindow : Window
         var chooseFolder = new Button { Content = "Escolher pasta e varrer…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var quarantine = new Button { Content = "Mover sinalizados para quarentena reversível", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var undo = new Button { Content = "Desfazer quarentena", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var monitor = new Button { Content = "Monitorar Downloads (opcional): desligado", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var close = new Button { Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         panel.Children.Add(choose); panel.Children.Add(chooseFolder); panel.Children.Add(result);
-        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(close);
+        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(monitor); panel.Children.Add(close);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
         var flagged = new List<(string Path, AntivirusScanResult Scan)>();
@@ -124,6 +125,69 @@ internal sealed class AntivirusWindow : Window
             result.Text = string.Join("\n", lines);
             undo.IsEnabled = sessions.Count > 0;
         };
+        DownloadsWatcher? watcher = null;
+        monitor.Click += (_, _) =>
+        {
+            if (watcher is not null)
+            {
+                watcher.Dispose(); watcher = null;
+                monitor.Content = "Monitorar Downloads (opcional): desligado";
+                result.Text = "Monitoramento de Downloads desligado.";
+                return;
+            }
+            var downloads = DownloadsMonitorCore.ProductionDownloadsPath();
+            if (downloads is null)
+            {
+                result.Text = "Pasta Downloads não encontrada; monitoramento não ligado.";
+                return;
+            }
+            watcher = new DownloadsWatcher(downloads,
+                alert => Dispatcher.Invoke(() =>
+                {
+                    var findings = string.Join("\n", alert.Scan.Findings.Select(
+                        f => $"[{f.Severity}] {f.Rule}: {f.Detail}"));
+                    var answer = MessageBox.Show(this,
+                        $"Arquivo sinalizado em Downloads: {alert.Scan.Name} — {alert.Scan.Verdict}.\n{findings}\n\nMover para quarentena reversível? Nada é excluído; há Desfazer. Cancelar mantém o arquivo onde está.",
+                        "SentinelCore · Alerta em Downloads",
+                        MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+                    if (answer != MessageBoxResult.OK)
+                    {
+                        result.Text = $"Alerta em Downloads: {alert.Scan.Name} mantido no lugar por sua escolha.";
+                        return;
+                    }
+                    _ = Task.Run(() =>
+                    {
+                        var moved = AntivirusScan.QuarantineProduction(
+                            alert.Path, alert.Scan.Sha256, lifetime);
+                        Dispatcher.Invoke(() =>
+                        {
+                            result.Text = moved.Accepted
+                                ? $"• {moved.Name}: em quarentena (sessão {moved.SessionId})."
+                                : $"• {moved.Name}: não movido ({moved.State}).";
+                            if (moved.Accepted && moved.SessionId is not null)
+                            {
+                                sessions.Add(moved.SessionId);
+                                undo.IsEnabled = true;
+                            }
+                        });
+                    });
+                }),
+                error => Dispatcher.Invoke(() =>
+                {
+                    watcher?.Dispose(); watcher = null;
+                    monitor.Content = "Monitorar Downloads (opcional): desligado";
+                    result.Text = error;
+                }));
+            if (!watcher.Start())
+            {
+                watcher.Dispose(); watcher = null;
+                result.Text = "Não foi possível monitorar Downloads; nada foi ligado.";
+                return;
+            }
+            monitor.Content = "Monitorar Downloads (opcional): ligado — clique para desligar";
+            result.Text = "Monitorando novos arquivos em Downloads enquanto esta janela estiver aberta. Arquivo sinalizado gera alerta; quarentena só com sua confirmação.";
+        };
+        Closed += (_, _) => watcher?.Dispose();
         close.Click += (_, _) => Close();
     }
 }

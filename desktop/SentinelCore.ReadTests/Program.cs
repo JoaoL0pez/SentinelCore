@@ -273,6 +273,7 @@ try
     SentinelCore.ReadTests.CacheCleanupTests.Run();
     SentinelCore.ReadTests.AntivirusScanTests.Run();
     SentinelCore.ReadTests.AntivirusFolderTests.Run();
+    SentinelCore.ReadTests.DownloadsMonitorTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
