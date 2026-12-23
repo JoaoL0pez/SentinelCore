@@ -43,6 +43,7 @@
     <Compile Include="../SentinelCore.Desktop/MaintenanceBoundReview.cs" Link="MaintenanceBoundReview.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenanceCleanupSession.cs" Link="MaintenanceCleanupSession.cs" />
     <Compile Include="../SentinelCore.Desktop/SafeCleanup.cs" Link="SafeCleanup.cs" />
+    <Compile Include="../SentinelCore.Desktop/CacheCleanup.cs" Link="CacheCleanup.cs" />
     <Compile Include="../SentinelCore.Desktop/StartupProduction.cs" Link="StartupProduction.cs" />
     <Compile Include="../SentinelCore.Desktop/RepairProduction.cs" Link="RepairProduction.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenanceCleanupFlow.cs" Link="MaintenanceCleanupFlow.cs" />

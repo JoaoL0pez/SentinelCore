@@ -202,6 +202,104 @@ internal sealed class MaintenanceWindow : Window
             if (active is not null) { e.Cancel = true; pendingClose = true; userCancelled = true; cancel.IsEnabled = false; active.Cancel(); if (checkingPhysical) physicalSummary.Text = "Cancelamento solicitado; feche após a consulta terminar."; else output.Text = "Cancelamento solicitado; feche após a consulta terminar."; }
         };
         close.Click += (_, _) => Close();
+
+        // DESK-27: expanded cache cleanup, closed categories, quarantine.
+        Label("Limpeza ampliada · caches do usuário reversíveis", true);
+        Label("Categorias fechadas do usuário atual: relatórios de falha antigos (30 dias), cache de internet, cache de shaders DirectX e cache de miniaturas/ícones (7 dias), somente primeiro nível. Nada é excluído: arquivos selecionados vão para a quarentena com desfazer. Documentos, perfis de navegador e executáveis ficam fora.");
+        var cacheScanButton = new Button { Content = "Analisar caches do usuário", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,3,0,3) };
+        var cacheList = new ListBox { SelectionMode = SelectionMode.Multiple, MaxHeight = 180, MinHeight = 60, Visibility = Visibility.Collapsed };
+        var cacheSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,4,0,8) };
+        var cacheCleanButton = new Button { Content = "Mover caches selecionados para quarentena (reversível)", IsEnabled = false, Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,3,0,3) };
+        var cacheUndoButton = new Button { Content = "Desfazer última limpeza de caches", IsEnabled = false, Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,3,0,3) };
+        panel.Children.Add(cacheScanButton); panel.Children.Add(cacheList);
+        panel.Children.Add(cacheSummary); panel.Children.Add(cacheCleanButton); panel.Children.Add(cacheUndoButton);
+        CacheCandidate[] cacheCandidates = [];
+        string? lastCacheQuarantine = null;
+        CacheCandidate[] SelectedCache() => cacheList.SelectedItems.Cast<ListBoxItem>().Select(i => (int)i.Tag)
+            .Where(i => i >= 0 && i < cacheCandidates.Length).Select(i => cacheCandidates[i]).ToArray();
+        cacheList.SelectionChanged += (_, _) =>
+        {
+            var sel = SelectedCache();
+            cacheCleanButton.IsEnabled = active is null && sel.Length is >= 1 and <= CacheCleanup.MaxFiles &&
+                sel.Sum(s => s.Bytes) <= CacheCleanup.MaxBytes;
+            cacheSummary.Text = $"Selecionados: {sel.Length} · {Bytes(sel.Sum(s => s.Bytes))}. Limite por sessão: {CacheCleanup.MaxFiles} arquivos, até 64 MiB.";
+        };
+        cacheScanButton.Click += async (_, _) =>
+        {
+            if (active is not null || lifetime.IsCancellationRequested) return;
+            using var source = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+            active = source; source.CancelAfter(TimeSpan.FromSeconds(30));
+            cacheScanButton.IsEnabled = false; cacheSummary.Text = "Analisando caches locais…";
+            try
+            {
+                var result = await Task.Run(() => CacheCleanup.ScanProduction(source.Token), source.Token);
+                cacheCandidates = result.Candidates;
+                cacheList.Items.Clear();
+                for (int i = 0; i < cacheCandidates.Length; i++)
+                {
+                    var c = cacheCandidates[i];
+                    var label = CacheCleanup.Category(c.CategoryId)?.Label ?? c.CategoryId;
+                    cacheList.Items.Add(new ListBoxItem { Tag = i, Content = new TextBlock { TextWrapping = TextWrapping.Wrap,
+                        Text = $"{i+1}. {label} · {c.Name} · {Bytes(c.Bytes)}" } });
+                }
+                cacheList.Visibility = cacheCandidates.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+                cacheSummary.Text = result.Accepted
+                    ? $"{cacheCandidates.Length} candidato(s) antigo(s) observado(s), {Bytes(cacheCandidates.Sum(c => c.Bytes))} no total." +
+                      (result.UnavailableCategories.Length > 0 ? $" Categorias indisponíveis: {result.UnavailableCategories.Length}." : "") +
+                      " Selecione para mover à quarentena; nada é excluído."
+                    : "Análise de caches indisponível.";
+            }
+            catch (OperationCanceledException) { cacheSummary.Text = "Análise de caches cancelada ou prazo atingido."; }
+            catch (Exception) { cacheSummary.Text = "Análise de caches indisponível."; }
+            finally { active = null; cacheScanButton.IsEnabled = true; }
+        };
+        cacheCleanButton.Click += async (_, _) =>
+        {
+            var selection = SelectedCache();
+            if (active is not null || selection.Length == 0) return;
+            var confirm = MessageBox.Show(this,
+                $"Mover {selection.Length} arquivo(s) de cache antigo(s) ({Bytes(selection.Sum(s => s.Bytes))}) para a quarentena do SentinelCore?\n\nNada é excluído de forma permanente: você poderá desfazer.",
+                "Confirmar limpeza de caches reversível", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.OK) return;
+            using var source = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+            active = source; source.CancelAfter(TimeSpan.FromSeconds(60));
+            cacheCleanButton.IsEnabled = cacheList.IsEnabled = false;
+            cacheSummary.Text = "Movendo caches para quarentena…";
+            try
+            {
+                var result = await Task.Run(() => CacheCleanup.ExecuteProduction(selection, source.Token), source.Token);
+                lastCacheQuarantine = result.QuarantineId;
+                cacheUndoButton.IsEnabled = result.Moved.Length > 0 && lastCacheQuarantine is not null;
+                cacheSummary.Text = result.Accepted
+                    ? $"Limpeza de caches {result.State}: {result.Moved.Length} movido(s) ({Bytes(result.MovedBytes)}), {result.Skipped.Length} ignorado(s). Nada foi excluído; use Desfazer para restaurar."
+                    : "Limpeza de caches indisponível ou recusada. Nenhum arquivo foi movido.";
+                if (result.Moved.Length > 0) { cacheCandidates = []; cacheList.Items.Clear(); cacheList.Visibility = Visibility.Collapsed; }
+            }
+            catch (OperationCanceledException) { cacheSummary.Text = "Limpeza de caches cancelada ou prazo atingido."; }
+            catch (Exception) { cacheSummary.Text = "Limpeza de caches indisponível."; }
+            finally { active = null; cacheList.IsEnabled = true; }
+        };
+        cacheUndoButton.Click += async (_, _) =>
+        {
+            if (active is not null || lastCacheQuarantine is null) return;
+            using var source = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+            active = source; source.CancelAfter(TimeSpan.FromSeconds(60));
+            cacheUndoButton.IsEnabled = false; cacheSummary.Text = "Restaurando caches…";
+            try
+            {
+                var session = lastCacheQuarantine;
+                var result = await Task.Run(() => CacheCleanup.UndoProduction(session, source.Token), source.Token);
+                cacheSummary.Text = result.Accepted
+                    ? $"Desfazer {result.State}: {result.Restored.Length} restaurado(s), {result.Skipped.Length} ignorado(s)."
+                    : "Desfazer indisponível.";
+                if (result.Accepted && result.Skipped.Length == 0) lastCacheQuarantine = null;
+                cacheUndoButton.IsEnabled = lastCacheQuarantine is not null;
+            }
+            catch (OperationCanceledException) { cacheSummary.Text = "Desfazer cancelado ou prazo atingido."; cacheUndoButton.IsEnabled = true; }
+            catch (Exception) { cacheSummary.Text = "Desfazer indisponível."; cacheUndoButton.IsEnabled = true; }
+            finally { active = null; }
+        };
+
         Label("Otimização · orientações de desempenho", true);
         Label(report is null ? "Sem coleta concluída disponível. As métricas permanecem desconhecidas." :
             "Base: último diagnóstico consolidado em " + report.ConsolidadoUtc.ToLocalTime().ToString("g", CultureInfo.GetCultureInfo("pt-BR")) + ". Amostra anterior, não medição contínua. Energia e política não consultadas nesta janela.");
@@ -225,7 +323,8 @@ internal sealed class MaintenanceWindow : Window
             output.Background = new SolidColorBrush(Color.FromRgb(29,47,65)); output.Foreground = Foreground;
             user.Foreground = windows.Foreground = expanded.Foreground = Foreground;
             reviewList.Background = output.Background; reviewList.Foreground = Foreground;
-            if (owner.TryFindResource("ToolbarButtonStyle") is Style style) foreach (var button in new[] { analyze, cancel, close, reviewButton, physicalButton, cleanButton, undoButton, inspectionButton }) button.Style = style;
+            cacheList.Background = output.Background; cacheList.Foreground = Foreground;
+            if (owner.TryFindResource("ToolbarButtonStyle") is Style style) foreach (var button in new[] { analyze, cancel, close, reviewButton, physicalButton, cleanButton, undoButton, inspectionButton, cacheScanButton, cacheCleanButton, cacheUndoButton }) button.Style = style;
         }
     }
 }
