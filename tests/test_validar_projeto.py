@@ -1462,6 +1462,16 @@ class ValidationTests(unittest.TestCase):
                       "Não executado"):
             self.assertIn(token, evidence)
 
+    def test_desk20a_rights_audit_no_license_no_publication(self):
+        root = Path(__file__).resolve().parents[1]
+        evidence = (root / "docs" / "evidencias" / "DESK-20A.md").read_text(encoding="utf-8-sig")
+        for token in ("SEC-01A", "Apache-2.0", "GPL-3.0", "gate do mantenedor",
+                      "LICENSE/NOTICE criados", "não publicar fonte nem binário",
+                      "Sem proveniência registrada", "não verificada"):
+            self.assertIn(token, evidence)
+        self.assertFalse((root / "LICENSE").exists())
+        self.assertFalse((root / "NOTICE").exists())
+
     def test_desk15b01_concurrent_dispose_deterministic(self):
         root = Path(__file__).resolve().parents[1]
         session = (root / "desktop" / "SentinelCore.Desktop" / "StartupSession.cs").read_text(encoding="utf-8-sig")
