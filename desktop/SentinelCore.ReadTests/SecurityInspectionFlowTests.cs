@@ -207,18 +207,35 @@ internal static class SecurityInspectionFlowTests
             && gatedCalls == 0 && gated.Result is null,
             "unconfirmed expired wrong scope confirmation collects nothing");
 
+        // Acao desconhecida: o coletor real marca a fonte parcial
+        // (linhas-invalidas-ou-catalogo-parcial) e mantem o item;
+        // consultada com item nao totalmente conhecido e snapshot
+        // impossivel e seria rebaixado a inconsistente sem exibicao.
         var activeItem = new DefenderHistoryEntry(now.AddDays(-1),
             "Trojan:Win32/Exemplo", "alta", "detectada", "desconhecida", false);
-        var active = Flow(history: (_, _) => Task.FromResult(History(itens: [activeItem])));
+        var active = Flow(history: (_, _) => Task.FromResult(
+            History("parcial", [activeItem],
+                "linhas-invalidas-ou-catalogo-parcial")));
         await RunConfirmed(active);
         var activeAlerts = string.Join("\n",
             SecurityInspectionPresentation.AlertLines(active.Result!));
         var activeSummary = string.Join("\n",
             SecurityInspectionPresentation.SummaryLines(active.Result!));
-        Check(activeAlerts.Contains("Trojan:Win32/Exemplo")
+        var activeHistory = string.Join("\n",
+            SecurityInspectionPresentation.HistoryLines(active.Result!));
+        Check(active.Result!.Historico.FonteEstado == "parcial"
+            && active.Result.Historico.Motivo
+                == "linhas-invalidas-ou-catalogo-parcial"
+            && activeAlerts.Contains("Trojan:Win32/Exemplo")
+            && activeAlerts.Contains("Historico do Defender parcial")
             && activeAlerts.Contains("Seguranca do Windows")
             && !activeAlerts.Contains("Nenhum alerta")
-            && activeSummary.Contains("1 alerta(s) de historico")
+            && activeHistory.Contains("acao anterior nao informada")
+            && activeHistory.Contains("sucesso nao confirmado")
+            // Item ativo/desconhecido + fonte parcial nao confirmada.
+            && activeSummary.Contains("historico parcial")
+            && activeSummary.Contains("2 alerta(s) de historico")
+            && SecurityInspectionPresentation.HistoryAlertCount(active.Result!) == 2
             && SecurityInspectionPresentation.EffectiveCoverage(active.Result!) == "parcial",
             "active history detection alerts summary coverage never complete unknown action");
 

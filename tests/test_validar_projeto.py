@@ -1562,6 +1562,32 @@ class ValidationTests(unittest.TestCase):
                       "Nenhum comportamento alterado", "Não executado"):
             self.assertIn(token, evidence)
 
+    def test_desk20_fix6_active_unknown_action_partial_fixture(self):
+        root = Path(__file__).resolve().parents[1]
+        desk = root / "desktop"
+        # Collector contract stays strict: unknown action marks the
+        # source partial, and consulted requires fully known items.
+        collector = (desk / "SentinelCore.Desktop"
+                     / "ReadDefenderHistory.cs").read_text(encoding="utf-8-sig")
+        self.assertIn('acao == "desconhecida"', collector)
+        self.assertIn('"linhas-invalidas-ou-catalogo-parcial"', collector)
+        flow = (desk / "SentinelCore.Desktop"
+                / "SecurityInspectionFlow.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("history.Itens.All(HistoryItemKnown)", flow)
+        tests = (desk / "SentinelCore.ReadTests"
+                 / "SecurityInspectionFlowTests.cs").read_text(encoding="utf-8-sig")
+        # Fixture declares the partial source the collector produces;
+        # no impossible consulted snapshot with unknown action remains.
+        self.assertIn('History("parcial", [activeItem],', tests)
+        self.assertIn('"linhas-invalidas-ou-catalogo-parcial")', tests)
+        self.assertNotIn("History(itens: [activeItem])", tests)
+        self.assertIn('activeSummary.Contains("2 alerta(s) de historico")', tests)
+        evidence = (root / "docs" / "evidencias" / "DESK-20-FIX6.md").read_text(encoding="utf-8-sig")
+        for token in ("active history detection", "acao desconhecida",
+                      "2 alerta(s) de historico",
+                      "Nenhum comportamento alterado", "Não executado"):
+            self.assertIn(token, evidence)
+
     def test_desk20a_rights_audit_no_license_no_publication(self):
         root = Path(__file__).resolve().parents[1]
         evidence = (root / "docs" / "evidencias" / "DESK-20A.md").read_text(encoding="utf-8-sig")
