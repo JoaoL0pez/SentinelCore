@@ -1,0 +1,26 @@
+# DESK-31: SignPath preparation only. Manual dispatch, disabled until the
+# maintainer (Dev) is approved by SignPath Foundation and configures the
+# organization/project/policy slugs and the SIGNPATH_API_TOKEN secret.
+# Nothing is submitted automatically; do not add push/tag triggers.
+name: SignPath (manual, prepared)
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_url:
+        description: "URL of the unsigned artifact to sign (after SignPath approval)"
+        required: true
+permissions:
+  contents: read
+jobs:
+  sign:
+    runs-on: windows-latest
+    steps:
+      - name: Guard - approval required
+        run: |
+          Write-Host "Prepared only: requires SignPath Foundation approval,"
+          Write-Host "organization/project/policy configuration by Dev,"
+          Write-Host "and SIGNPATH_API_TOKEN secret. Not submitting."
+          exit 1
+      # After approval, replace the guard with signpath/github-action-submit-signing-request
+      # using organization-id, project-slug, signing-policy-slug and
+      # artifact-configuration-slug configured by the maintainer.

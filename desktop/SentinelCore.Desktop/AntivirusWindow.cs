@@ -28,9 +28,10 @@ internal sealed class AntivirusWindow : Window
         var quarantine = new Button { Content = "Mover sinalizados para quarentena reversível", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var undo = new Button { Content = "Desfazer quarentena", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var monitor = new Button { Content = "Monitorar Downloads (opcional): desligado", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var active = new Button { Content = "Processos ativos sinalizados…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var close = new Button { Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         panel.Children.Add(choose); panel.Children.Add(chooseFolder); panel.Children.Add(result);
-        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(monitor); panel.Children.Add(close);
+        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(monitor); panel.Children.Add(close);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
         var flagged = new List<(string Path, AntivirusScanResult Scan)>();
@@ -124,6 +125,35 @@ internal sealed class AntivirusWindow : Window
             }
             result.Text = string.Join("\n", lines);
             undo.IsEnabled = sessions.Count > 0;
+        };
+
+        active.Click += async (_, _) =>
+        {
+            active.IsEnabled = false;
+            try
+            {
+                var flaggedProcesses = await Task.Run(() =>
+                    ActiveProcessQuarantine.ListFlaggedProduction(lifetime));
+                if (flaggedProcesses.Length == 0)
+                { result.Text = "Nenhum processo ativo sinalizado pelas regras locais; isso não é garantia de sistema limpo."; return; }
+                foreach (var proc in flaggedProcesses)
+                {
+                    var answer = MessageBox.Show(this,
+                        $"Processo ativo sinalizado: {proc.Name} (PID {proc.Pid}) — {proc.Scan.Verdict}.\n{proc.Path}\n\nEncerrar somente este processo escolhido e mover o executável para quarentena reversível? Nada é excluído; há Desfazer. Cancelar mantém o processo rodando.",
+                        "Confirmar quarentena de processo ativo",
+                        MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+                    if (answer != MessageBoxResult.OK) continue;
+                    var moved = await Task.Run(() =>
+                        ActiveProcessQuarantine.QuarantineChosenProduction(proc, true, lifetime));
+                    result.Text = moved.Accepted
+                        ? $"• {moved.Name}: encerrado e em quarentena (sessão {moved.SessionId})."
+                        : $"• {moved.Name}: não removido ({moved.State}).";
+                    if (moved.Accepted && moved.SessionId is not null)
+                    { sessions.Add(moved.SessionId); undo.IsEnabled = true; }
+                }
+            }
+            catch (OperationCanceledException) { result.Text = "Vistoria de processos cancelada."; }
+            finally { active.IsEnabled = true; }
         };
         DownloadsWatcher? watcher = null;
         monitor.Click += (_, _) =>

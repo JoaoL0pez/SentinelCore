@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- DESK-31: SignPath preparado (não enviado) e quarentena consentida de processo ativo escolhido.
+
 - DESK-30: monitoramento em tempo real opcional da pasta Downloads (desligado por padrão, só primeiro nível, downloads parciais ignorados), alerta ao sinalizar e quarentena reversível somente com consentimento. Ver `docs/evidencias/DESK-30-DOWNLOADS.md`.
 
 - DESK-29: varredura antivírus de pasta escolhida (limitada, truncamento declarado) e assinaturas locais SHA-256 mantidas pelo usuário, quarentena reversível.

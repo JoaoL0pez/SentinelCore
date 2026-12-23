@@ -46,6 +46,7 @@
     <Compile Include="../SentinelCore.Desktop/CacheCleanup.cs" Link="CacheCleanup.cs" />
     <Compile Include="../SentinelCore.Desktop/AntivirusScan.cs" Link="AntivirusScan.cs" />
     <Compile Include="../SentinelCore.Desktop/DownloadsMonitor.cs" Link="DownloadsMonitor.cs" />
+    <Compile Include="../SentinelCore.Desktop/ActiveProcessQuarantine.cs" Link="ActiveProcessQuarantine.cs" />
     <Compile Include="../SentinelCore.Desktop/StartupProduction.cs" Link="StartupProduction.cs" />
     <Compile Include="../SentinelCore.Desktop/RepairProduction.cs" Link="RepairProduction.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenanceCleanupFlow.cs" Link="MaintenanceCleanupFlow.cs" />
