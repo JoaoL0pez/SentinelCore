@@ -31,7 +31,7 @@ internal sealed class MaintenanceWindow : Window
         var panel = new StackPanel { Margin = new Thickness(20) };
         void Label(string text, bool heading = false) => panel.Children.Add(new TextBlock
         { Text = text, TextWrapping = TextWrapping.Wrap, FontWeight = heading ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0,4,0,8) });
-        Label("Limpeza inteligente · análise somente leitura", true);
+        Label("Limpeza inteligente · temporários antigos reversíveis", true);
         Label("Estima o tamanho lógico de arquivos .tmp e .temp com criação e modificação há pelo menos 7 dias, nas pastas conhecidas. Por padrão, somente o primeiro nível; a opção ampliada permite até dois níveis de subpastas. Pastas protegidas são ignoradas. Não lê conteúdo, não exclui e não garante espaço recuperável.");
         var user = new CheckBox { Content = "Temporários do usuário atual", IsChecked = true, Margin = new Thickness(0,3,0,3) };
         var windows = new CheckBox { Content = "Temporários do Windows", Margin = new Thickness(0,3,0,8) };
@@ -55,8 +55,14 @@ internal sealed class MaintenanceWindow : Window
         var physicalButton = new Button { Content = "Conferir identidade física da seleção", IsEnabled = false, Padding = new Thickness(10,6,10,6) };
         var physicalSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,4,0,8) };
         reviewPanel.Children.Add(physicalButton); reviewPanel.Children.Add(physicalSummary);
-        // REL-01: preparation/confirmation/execution stages are outside
-        // the normal beta flow; analysis/review/physical identity remain.
+        // DESK-24: real cleanup, narrow and reversible. Only physically
+        // rechecked current-user Temp .tmp/.temp >=7 days, moved to
+        // quarantine (never deleted), with undo. Everything else stays out.
+        var cleanButton = new Button { Content = "Mover selecionados para quarentena (reversível)", IsEnabled = false, Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,3,0,3) };
+        var undoButton = new Button { Content = "Desfazer última limpeza", IsEnabled = false, Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,3,0,3) };
+        var cleanSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,4,0,8) };
+        reviewPanel.Children.Add(cleanButton); reviewPanel.Children.Add(undoButton); reviewPanel.Children.Add(cleanSummary);
+        string? lastQuarantine = null;
         CancellationTokenSource? active = null;
         bool userCancelled = false, checkingPhysical = false, pendingClose = false;
         TemporaryReviewRow[] reviewRows = [];
@@ -73,7 +79,7 @@ internal sealed class MaintenanceWindow : Window
         {
             var indices = reviewList.SelectedItems.Cast<ListBoxItem>().Select(i => (int)i.Tag).Where(i => i >= 0 && i < reviewRows.Length).ToArray();
             selectedSummary.Text = $"Selecionados para revisão: {indices.Length} · " + Bytes(indices.Sum(i => reviewRows[i].LogicalBytes)) + ". Nenhuma autorização de limpeza.";
-            physicalSummary.Text = ""; physicalButton.IsEnabled = active is null && MaintenancePhysicalSelection.Eligible(SelectedRows());
+            physicalSummary.Text = ""; physicalButton.IsEnabled = active is null && MaintenancePhysicalSelection.Eligible(SelectedRows()); cleanButton.IsEnabled = physicalButton.IsEnabled;
         };
         reviewButton.Click += (_, _) =>
         {
@@ -108,6 +114,52 @@ internal sealed class MaintenanceWindow : Window
             catch (OperationCanceledException) { physicalSummary.Text = "Conferência cancelada ou prazo atingido. Nenhum resultado publicado."; }
             catch (Exception) { physicalSummary.Text = "Conferência indisponível."; }
             finally { active = null; checkingPhysical = false; user.IsEnabled = windows.IsEnabled = expanded.IsEnabled = close.IsEnabled = reviewList.IsEnabled = true; analyze.IsEnabled = user.IsChecked == true || windows.IsChecked == true; cancel.IsEnabled = false; physicalButton.IsEnabled = MaintenancePhysicalSelection.Eligible(SelectedRows()); if (pendingClose) { pendingClose = false; Close(); } }
+        };
+        cleanButton.Click += async (_, _) =>
+        {
+            var selection = SelectedRows();
+            if (active is not null || !MaintenancePhysicalSelection.Eligible(selection)) return;
+            var confirm = MessageBox.Show(this,
+                $"Mover {selection.Length} arquivo(s) temporário(s) antigo(s) ({Bytes(selection.Sum(r => r.LogicalBytes))}) para a quarentena do SentinelCore?\n\nNada é excluído de forma permanente: você poderá desfazer. Somente temporários do usuário atual com pelo menos 7 dias.",
+                "Confirmar limpeza reversível", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.OK) return;
+            using var source = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+            active = source; source.CancelAfter(TimeSpan.FromSeconds(60));
+            cleanButton.IsEnabled = physicalButton.IsEnabled = reviewList.IsEnabled = false;
+            cleanSummary.Text = "Movendo para quarentena…";
+            try
+            {
+                var result = await Task.Run(() => SafeCleanup.ExecuteProduction(selection, source.Token), source.Token);
+                lastQuarantine = result.QuarantineId;
+                undoButton.IsEnabled = result.Moved.Length > 0 && lastQuarantine is not null;
+                cleanSummary.Text = result.Accepted
+                    ? $"Limpeza {result.State}: {result.Moved.Length} movido(s) ({Bytes(result.MovedBytes)}), {result.Skipped.Length} ignorado(s). Nada foi excluído; use Desfazer para restaurar."
+                    : "Limpeza indisponível ou recusada. Nenhum arquivo foi movido.";
+                if (result.Moved.Length > 0) ClearReview();
+            }
+            catch (OperationCanceledException) { cleanSummary.Text = "Limpeza cancelada ou prazo atingido."; }
+            catch (Exception) { cleanSummary.Text = "Limpeza indisponível."; }
+            finally { active = null; reviewList.IsEnabled = true; cleanButton.IsEnabled = MaintenancePhysicalSelection.Eligible(SelectedRows()); physicalButton.IsEnabled = cleanButton.IsEnabled; }
+        };
+        undoButton.Click += async (_, _) =>
+        {
+            if (active is not null || lastQuarantine is null) return;
+            using var source = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+            active = source; source.CancelAfter(TimeSpan.FromSeconds(60));
+            undoButton.IsEnabled = false; cleanSummary.Text = "Restaurando arquivos…";
+            try
+            {
+                var session = lastQuarantine;
+                var result = await Task.Run(() => SafeCleanup.UndoProduction(session, source.Token), source.Token);
+                cleanSummary.Text = result.Accepted
+                    ? $"Desfazer {result.State}: {result.Restored.Length} restaurado(s), {result.Skipped.Length} ignorado(s)."
+                    : "Desfazer indisponível.";
+                if (result.Accepted && result.Skipped.Length == 0) lastQuarantine = null;
+                undoButton.IsEnabled = lastQuarantine is not null;
+            }
+            catch (OperationCanceledException) { cleanSummary.Text = "Desfazer cancelado ou prazo atingido."; undoButton.IsEnabled = true; }
+            catch (Exception) { cleanSummary.Text = "Desfazer indisponível."; undoButton.IsEnabled = true; }
+            finally { active = null; }
         };
         void SelectionChanged(object sender, RoutedEventArgs args)
         {
@@ -173,7 +225,7 @@ internal sealed class MaintenanceWindow : Window
             output.Background = new SolidColorBrush(Color.FromRgb(29,47,65)); output.Foreground = Foreground;
             user.Foreground = windows.Foreground = expanded.Foreground = Foreground;
             reviewList.Background = output.Background; reviewList.Foreground = Foreground;
-            if (owner.TryFindResource("ToolbarButtonStyle") is Style style) foreach (var button in new[] { analyze, cancel, close, reviewButton, physicalButton, inspectionButton }) button.Style = style;
+            if (owner.TryFindResource("ToolbarButtonStyle") is Style style) foreach (var button in new[] { analyze, cancel, close, reviewButton, physicalButton, cleanButton, undoButton, inspectionButton }) button.Style = style;
         }
     }
 }

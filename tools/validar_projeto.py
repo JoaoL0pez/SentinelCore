@@ -135,7 +135,7 @@ def fnd04a_tests_ok(out, err):
 
 def native_read_tests_ok(out, err, allow_previous=False):
     lines = [line.strip() for line in out.splitlines() if line.strip()]
-    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923, 926, 942, 945, 947, 959, 966, 971, 972, 973, 988, 1001, 1012, 1025, 1028) if allow_previous else (1028,)):
+    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923, 926, 942, 945, 947, 959, 966, 971, 972, 973, 988, 1001, 1012, 1025, 1028, 1037) if allow_previous else (1037,)):
         return False
     for start, summary in ((0, "DESK-03A native: 10 tests passed."),
                            (11, "DESK-03B rules: 10 tests passed."),
@@ -839,7 +839,13 @@ def native_read_tests_ok(out, err, allow_previous=False):
     if offset == len(lines):
         return allow_previous
     labels = ('collector production unavailable catalog never eligible', 'fixture complete collection maps catalog eligible with details', 'stopped proven absence canonical path start semantics disabled refused', 'unknown state or startup type never eligible', 'transitional known states complete fact never eligible', 'duplicate and case alias exact identity never eligible', 'unconsulted sources discard raw rows never eligible', 'explorer other user session or noncanonical path unknown never eligible', 'explorer incomplete absence and duplicate never eligible', 'stale or future collection expired never eligible', 'wrong scope failure cancellation collect nothing unavailable', 'unknown dependencies ineligible declared excess rows source invalid', 'explorer missing start instance future start ambiguity never eligible', 'explorer absent incomplete canonical path never eligible', 'duplicate dependencies unknown never eligible')
-    return lines[offset:] == [f"PASS: {i:02d}/15 {label}" for i, label in enumerate(labels, 1)] + ['DESK-21C repair state collector fixture: 15 tests passed.']
+    if lines[offset:offset+16] != [f"PASS: {i:02d}/15 {label}" for i, label in enumerate(labels, 1)] + ['DESK-21C repair state collector fixture: 15 tests passed.']:
+        return False
+    offset += 16
+    if offset == len(lines):
+        return allow_previous
+    labels = ('eligible old temp moved to quarantine nothing deleted', 'recent and non temp files untouched', 'quarantine manifest preserved for undo', 'undo restores exact files', 'recent temp skipped on recheck', 'size divergence skipped never moved', 'path traversal selection refused', 'undo traversal session refused')
+    return lines[offset:] == [f"PASS: {i:02d}/08 {label}" for i, label in enumerate(labels, 1)] + ['DESK-24 safe cleanup quarantine: 8 tests passed.']
 
 
 def git_value(root, *args):
@@ -1009,7 +1015,7 @@ def report_counts(result):
             elif name == "desktop_read_tests":
                 group = "C#"
                 if native_read_tests_ok(step.get("stdout", ""), step.get("stderr", ""), allow_previous=True):
-                    count = sum(int(n) for n in re.findall(r"(?m)^(?:DESK-[^\r\n]+|FND-07A Defender|SVC-01B monitoring lab|SVC-01C host lifecycle lab|SVC-01D/E process lifecycle lab|SVC-03A/B service read identity lab|SVC-03C/05I/01F service composition lab|SVC-01G/02H dedicated service lab|SVC-05J physical checkpoint fixture|SVC-02A machine metric rules|SVC-02B machine collector lab|SVC-05A monitoring history lab|SVC-06A monitoring policy|SVC-02C monitoring session lab|SVC-05B monitoring archive lab|SVC-06B monitoring settings lab|SVC-05C monitoring checkpoint lab|SVC-02D monitoring recovery lab|SVC-06C monitoring policy limits|SVC-02E machine provider|SVC-02F provider composition lab|SVC-05E checkpoint publication lab|PROT-03B signature primitive lab|PROT-04C/D file integrity|PROT-04E/F file signature|PROT-04G/H signer details|PROT-04I/J/K/L catalog foundation|PROT-04J/L local icons|PROT-04K/L bounded resolution and hash|PROT-04M-A batch planning|PROT-04M-B batch execution|UPD-01A/B release catalogue|UPD-02 transport lab|UPD-03 manifest lab|UPD-02B HTTPS candidate|UPD-03B trust checkpoint lab|SVC-05G/H storage recovery lab): ([0-9]+) tests passed\.$", step["stdout"]))
+                    count = sum(int(n) for n in re.findall(r"(?m)^(?:DESK-[^\r\n]+|FND-07A Defender|SVC-01B monitoring lab|SVC-01C host lifecycle lab|SVC-01D/E process lifecycle lab|SVC-03A/B service read identity lab|SVC-03C/05I/01F service composition lab|SVC-01G/02H dedicated service lab|SVC-05J physical checkpoint fixture|SVC-02A machine metric rules|SVC-02B machine collector lab|SVC-05A monitoring history lab|SVC-06A monitoring policy|SVC-02C monitoring session lab|SVC-05B monitoring archive lab|SVC-06B monitoring settings lab|SVC-05C monitoring checkpoint lab|SVC-02D monitoring recovery lab|SVC-06C monitoring policy limits|SVC-02E machine provider|SVC-02F provider composition lab|SVC-05E checkpoint publication lab|PROT-03B signature primitive lab|PROT-04C/D file integrity|PROT-04E/F file signature|PROT-04G/H signer details|PROT-04I/J/K/L catalog foundation|PROT-04J/L local icons|PROT-04K/L bounded resolution and hash|PROT-04M-A batch planning|PROT-04M-B batch execution|UPD-01A/B release catalogue|UPD-02 transport lab|UPD-03 manifest lab|UPD-02B HTTPS candidate|UPD-03B trust checkpoint lab|SVC-05G/H storage recovery lab|DESK-24 safe cleanup quarantine): ([0-9]+) tests passed\.$", step["stdout"]))
             if group is not None:
                 if count is None:
                     counts[group] = None
