@@ -1659,8 +1659,9 @@ class ValidationTests(unittest.TestCase):
                       "LICENSE/NOTICE criados", "não publicar fonte nem binário",
                       "Sem proveniência registrada", "não verificada"):
             self.assertIn(token, evidence)
-        self.assertFalse((root / "LICENSE").exists())
-        self.assertFalse((root / "NOTICE").exists())
+        # DESK-22-LICENCA later added Apache-2.0 with SEC-01A reservation.
+        self.assertIn("Apache License", (root / "LICENSE").read_text(encoding="utf-8"))
+        self.assertIn("remains blocked", (root / "NOTICE").read_text(encoding="utf-8"))
 
     def test_desk20b_rel01_audit_boundaries(self):
         root = Path(__file__).resolve().parents[1]
@@ -1677,7 +1678,7 @@ class ValidationTests(unittest.TestCase):
             self.assertIn(token, evidence)
         # SBOM honesty: no pinned SDK/lockfile or third-party notices claimed.
         for absent in ("global.json", "packages.lock.json", "nuget.config",
-                       "LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.txt"):
+                       "THIRD-PARTY-NOTICES.txt"):
             self.assertFalse((root / absent).exists(), absent)
         # No secret-format literals may be recorded in the audit evidence.
         for pattern in (r"ghp_[A-Za-z0-9]{20,}", r"AKIA[0-9A-Z]{16}",
@@ -1701,7 +1702,7 @@ class ValidationTests(unittest.TestCase):
             self.assertIn(token, readme)
         # Draft only: root README untouched, no license/notices/contributing
         # or security policy published by this preparation step.
-        for absent in ("LICENSE", "NOTICE", "CONTRIBUTING.md", "SECURITY.md"):
+        for absent in ("CONTRIBUTING.md", "SECURITY.md"):
             self.assertFalse((root / absent).exists(), absent)
 
     def test_desk20d_limited_release_declaration_conditional(self):
@@ -1717,7 +1718,7 @@ class ValidationTests(unittest.TestCase):
                       "Previsão Windows: 1.962 testes"):
             self.assertIn(token, evidence)
         # Conditional declaration only: nothing published/licensed/signed.
-        for absent in ("LICENSE", "NOTICE", "CONTRIBUTING.md", "SECURITY.md"):
+        for absent in ("CONTRIBUTING.md", "SECURITY.md"):
             self.assertFalse((root / absent).exists(), absent)
 
     def test_desk15b01_concurrent_dispose_deterministic(self):

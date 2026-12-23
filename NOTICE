@@ -1,0 +1,29 @@
+SentinelCore
+Copyright 2026 João Victor Lopes and SentinelCore contributors
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+Attribution and inherited-code reservation
+------------------------------------------
+
+SentinelCore evolved from work attributed in AUTHORS.md to:
+- Otimizador Empresarial — PedroJcodificador
+- StationCare Enterprise — Davi de Souza Freitas
+
+This NOTICE records attribution and the maintainer's choice of
+Apache-2.0 for contributions the maintainer has the right to license.
+It does not transfer, waive, or relicense any third-party or inherited
+rights. No license file or written authorization from the earlier
+projects was supplied with the inherited material. Public distribution
+of inherited portions remains blocked until their original license or
+written authorization is confirmed, or those portions are replaced.
