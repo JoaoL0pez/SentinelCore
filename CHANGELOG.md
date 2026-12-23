@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- DESK-29: varredura antivírus de pasta escolhida (limitada, truncamento declarado) e assinaturas locais SHA-256 mantidas pelo usuário, quarentena reversível.
+
 - DESK-28: vistoria antivírus de arquivos escolhidos com regras locais e quarentena reversível.
 
 - DESK-27-LIMPEZA-AMPLIADA (23/12/2026): limpeza segura ampliada para categorias fechadas de cache do usuário atual (CrashDumps ≥30 dias, INetCache, D3DSCache e thumbcache/iconcache ≥7 dias), somente primeiro nível, seleção limitada (1–32 arquivos, até 64 MiB), confirmação explícita e movimento para quarentena reversível com manifesto por categoria e desfazer — nada é excluído; documentos, perfis de navegador, executáveis e subpastas fora do escopo. Seção nova na janela de manutenção. Ver `docs/evidencias/DESK-27-LIMPEZA-AMPLIADA.md`.

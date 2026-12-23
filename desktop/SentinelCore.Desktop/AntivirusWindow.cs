@@ -24,10 +24,11 @@ internal sealed class AntivirusWindow : Window
         var choose = new Button { Content = "Escolher arquivos e vistoriar…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var result = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8),
             Text = "Nenhuma vistoria feita nesta janela ainda." };
+        var chooseFolder = new Button { Content = "Escolher pasta e varrer…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var quarantine = new Button { Content = "Mover sinalizados para quarentena reversível", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var undo = new Button { Content = "Desfazer quarentena", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var close = new Button { Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
-        panel.Children.Add(choose); panel.Children.Add(result);
+        panel.Children.Add(choose); panel.Children.Add(chooseFolder); panel.Children.Add(result);
         panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(close);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
@@ -56,6 +57,37 @@ internal sealed class AntivirusWindow : Window
             }
             catch (OperationCanceledException) { result.Text = "Vistoria cancelada."; }
             finally { choose.IsEnabled = true; }
+        };
+        chooseFolder.Click += async (_, _) =>
+        {
+            var dialog = new OpenFolderDialog { Title = "Escolher pasta para varrer" };
+            if (dialog.ShowDialog(this) != true) return;
+            choose.IsEnabled = false; chooseFolder.IsEnabled = false;
+            quarantine.IsEnabled = false; flagged.Clear();
+            try
+            {
+                var folder = await Task.Run(() =>
+                    AntivirusScan.ScanFolderProduction(dialog.FolderName, lifetime));
+                var lines = new List<string>
+                {
+                    $"Varredura de pasta: {folder.Scanned} arquivo(s) vistoriado(s), " +
+                    $"{folder.Skipped} ignorado(s), {folder.SignatureCount} assinatura(s) local(is)" +
+                    (folder.Truncated ? ", limite atingido (resultado parcial)." : ".")
+                };
+                foreach (var (path, scan) in folder.Flagged)
+                {
+                    lines.Add($"• {scan.Name} — {scan.Verdict} · SHA-256 {scan.Sha256}");
+                    foreach (var f in scan.Findings)
+                        lines.Add($"    [{f.Severity}] {f.Rule}: {f.Detail}");
+                    flagged.Add((path, scan));
+                }
+                if (folder.Flagged.Length == 0)
+                    lines.Add("Nenhum sinal nas regras/assinaturas locais; isso não é garantia de pasta limpa.");
+                result.Text = string.Join("\n", lines);
+                quarantine.IsEnabled = flagged.Count > 0;
+            }
+            catch (OperationCanceledException) { result.Text = "Varredura cancelada."; }
+            finally { choose.IsEnabled = true; chooseFolder.IsEnabled = true; }
         };
         quarantine.Click += async (_, _) =>
         {

@@ -16,6 +16,10 @@ internal sealed record AntivirusScanResult(bool Accepted, string State, string N
 internal sealed record AntivirusQuarantineResult(bool Accepted, string State,
     string? SessionId, string Name);
 internal sealed record AntivirusUndoResult(bool Accepted, string State, string Name);
+internal sealed record AntivirusSignature(string Sha256, string Name, string Severity);
+internal sealed record AntivirusFolderResult(bool Accepted, string State, int Scanned,
+    int Skipped, bool Truncated, int SignatureCount,
+    (string Path, AntivirusScanResult Scan)[] Flagged);
 
 internal static partial class AntivirusScan
 {
@@ -49,10 +53,56 @@ internal static partial class AntivirusScan
         catch { return null; }
     }
 
-    internal static AntivirusScanResult ScanProduction(string path, CancellationToken token) =>
-        Scan(path, token);
+    internal static AntivirusSignature[] EmbeddedSignatures =>
+        [new(EicarSha256, "EICAR-Test-File", "alto")];
 
-    internal static AntivirusScanResult Scan(string path, CancellationToken token)
+    // Local signatures: user-maintained JSON in app data, never downloaded.
+    // Format: [{"sha256":"<64 hex>","name":"...","severity":"alto|suspeito"}]
+    internal static AntivirusSignature[] LoadLocalSignatures(string? path)
+    {
+        try
+        {
+            if (path is null || !File.Exists(path)) return EmbeddedSignatures;
+            var info = new FileInfo(path);
+            if (info.Length > (4 << 20)) return EmbeddedSignatures;
+            using var doc = JsonDocument.Parse(File.ReadAllText(path));
+            if (doc.RootElement.ValueKind != JsonValueKind.Array) return EmbeddedSignatures;
+            var list = new List<AntivirusSignature>(EmbeddedSignatures);
+            foreach (var item in doc.RootElement.EnumerateArray().Take(10000))
+            {
+                var hash = item.GetProperty("sha256").GetString() ?? "";
+                var name = item.GetProperty("name").GetString() ?? "";
+                var severity = item.TryGetProperty("severity", out var sev)
+                    ? sev.GetString() ?? "alto" : "alto";
+                if (hash.Length == 64 && hash.All(Uri.IsHexDigit) &&
+                    name.Length is > 0 and <= 80 && severity is "alto" or "suspeito")
+                    list.Add(new(hash.ToLowerInvariant(), name, severity));
+            }
+            return list.ToArray();
+        }
+        catch { return EmbeddedSignatures; }
+    }
+
+    internal static string? ProductionSignaturesPath()
+    {
+        try
+        {
+            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
+                Environment.SpecialFolderOption.DoNotVerify);
+            return string.IsNullOrEmpty(local) ? null
+                : Path.Combine(local, "SentinelCore", "assinaturas.json");
+        }
+        catch { return null; }
+    }
+
+    internal static AntivirusScanResult ScanProduction(string path, CancellationToken token) =>
+        Scan(path, LoadLocalSignatures(ProductionSignaturesPath()), token);
+
+    internal static AntivirusScanResult Scan(string path, CancellationToken token) =>
+        Scan(path, EmbeddedSignatures, token);
+
+    internal static AntivirusScanResult Scan(string path,
+        AntivirusSignature[] signatures, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var name = Path.GetFileName(path);
@@ -83,9 +133,10 @@ internal static partial class AntivirusScan
             var ext = Path.GetExtension(name).ToLowerInvariant();
             var lower = name.ToLowerInvariant();
 
-            if (sha == EicarSha256)
-                findings.Add(new("hash-teste-eicar", "alto",
-                    "Hash do arquivo de teste EICAR (teste da indústria, não é malware real)."));
+            foreach (var signature in signatures)
+                if (sha == signature.Sha256)
+                    findings.Add(new("assinatura-local", signature.Severity,
+                        "Hash confere com assinatura local: " + signature.Name));
 
             bool mz = head.Length >= 2 && head[0] == (byte)'M' && head[1] == (byte)'Z';
             if (mz && DocumentExtensions.Contains(ext))
@@ -126,6 +177,70 @@ internal static partial class AntivirusScan
         }
         catch (OperationCanceledException) { throw; }
         catch { return new(false, "indisponivel", name, 0, "", "indisponivel", []); }
+    }
+
+    internal const int MaxFolderFiles = 512;
+    internal const int MaxFolderDepth = 8;
+
+    internal static AntivirusFolderResult ScanFolderProduction(string root, CancellationToken token) =>
+        ScanFolder(root, LoadLocalSignatures(ProductionSignaturesPath()), token);
+
+    // Bounded recursive scan of a user-chosen folder: risk/document
+    // extensions only, reparse points skipped, truncation declared.
+    internal static AntivirusFolderResult ScanFolder(string root,
+        AntivirusSignature[] signatures, CancellationToken token)
+    {
+        var flagged = new List<(string, AntivirusScanResult)>();
+        int scanned = 0, skipped = 0;
+        bool truncated = false;
+        try
+        {
+            var rootInfo = new DirectoryInfo(root);
+            if (!rootInfo.Exists ||
+                (rootInfo.Attributes & FileAttributes.ReparsePoint) != 0)
+                return new(false, "indisponivel", 0, 0, false, signatures.Length, []);
+            var stack = new Stack<(string Dir, int Depth)>();
+            stack.Push((rootInfo.FullName, 0));
+            while (stack.Count > 0)
+            {
+                token.ThrowIfCancellationRequested();
+                var (dir, depth) = stack.Pop();
+                IEnumerable<string> entries;
+                try { entries = Directory.EnumerateFileSystemEntries(dir); }
+                catch { skipped++; continue; }
+                foreach (var entry in entries)
+                {
+                    token.ThrowIfCancellationRequested();
+                    try
+                    {
+                        var attrs = File.GetAttributes(entry);
+                        if ((attrs & FileAttributes.ReparsePoint) != 0) { skipped++; continue; }
+                        if ((attrs & FileAttributes.Directory) != 0)
+                        {
+                            if (depth < MaxFolderDepth) stack.Push((entry, depth + 1));
+                            else skipped++;
+                            continue;
+                        }
+                        var ext = Path.GetExtension(entry).ToLowerInvariant();
+                        if (!ExecutableExtensions.Contains(ext) &&
+                            !DocumentExtensions.Contains(ext)) { skipped++; continue; }
+                        if (scanned >= MaxFolderFiles) { truncated = true; continue; }
+                        var scan = Scan(entry, signatures, token);
+                        scanned++;
+                        if (scan.Accepted && scan.Verdict != "sem-sinais")
+                            flagged.Add((entry, scan));
+                        else if (!scan.Accepted) skipped++;
+                    }
+                    catch (OperationCanceledException) { throw; }
+                    catch { skipped++; }
+                }
+            }
+            return new(true, truncated ? "truncado" : "concluido", scanned, skipped,
+                truncated, signatures.Length, flagged.ToArray());
+        }
+        catch (OperationCanceledException) { throw; }
+        catch { return new(false, "indisponivel", scanned, skipped, truncated,
+            signatures.Length, flagged.ToArray()); }
     }
 
     private static double Entropy(byte[] data)
