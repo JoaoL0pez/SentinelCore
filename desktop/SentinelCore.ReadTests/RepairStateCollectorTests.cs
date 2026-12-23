@@ -25,20 +25,25 @@ internal static class RepairStateCollectorTests
         void Check(bool ok, string label)
         {
             if (!ok) throw new Exception("FAIL: " + label);
-            Console.WriteLine($"PASS: {++n:00}/12 {label}");
+            Console.WriteLine($"PASS: {++n:00}/15 {label}");
         }
         var now = DateTimeOffset.UtcNow;
         RepairRawService Svc(string name, string? state = "Running", string? mode = "Auto",
             bool? delayed = false, string[]? deps = null, bool depsKnown = true) =>
             new(name, state, mode, delayed, deps ?? [], depsKnown);
+        RepairRawExplorer Exp(string user = "S-1-5-21-1", int session = 1,
+            string? path = @"C:\Windows\explorer.exe", int? pid = 4242,
+            DateTimeOffset? started = null, string? instance = "explorer-instance-1") =>
+            new(user, session, path, pid, started ?? now.AddMinutes(-30), instance);
         RepairRawCollection Raw(RepairRawService[]? services = null,
             RepairRawExplorer[]? explorers = null, bool svcConsulted = true,
             bool expConsulted = true, bool searchComplete = true,
-            DateTimeOffset? captured = null) =>
+            DateTimeOffset? captured = null,
+            string? expectedPath = @"C:\Windows\explorer.exe") =>
             new(captured ?? now, svcConsulted, expConsulted, searchComplete,
-                "S-1-5-21-1", 1,
+                "S-1-5-21-1", 1, expectedPath,
                 services ?? [Svc("Spooler", deps: ["RPCSS"]), Svc("Audiosrv", "Stopped", "Manual")],
-                explorers ?? [new("S-1-5-21-1", 1, @"C:\Windows\explorer.exe", 4242)]);
+                explorers ?? [Exp()]);
         RepairPlanItem Item(RepairCollectionResult r, string id) =>
             r.Plan.Itens.Single(i => i.Identidade == id);
 
@@ -57,7 +62,11 @@ internal static class RepairStateCollectorTests
             && complete.Details.Single(d => d.Identidade == "servico:Spooler")
                 .Dependencias.SequenceEqual(["RPCSS"])
             && complete.Details.Single(d => d.Identidade == "processo:explorer.exe")
-                is { Usuario: "S-1-5-21-1", Sessao: 1, ProcessoId: 4242 },
+                is { Usuario: "S-1-5-21-1", Sessao: 1, ProcessoId: 4242,
+                    Caminho: @"C:\Windows\explorer.exe",
+                    Instancia: "explorer-instance-1" }
+            && complete.Details.Single(d => d.Identidade == "processo:explorer.exe")
+                .ProcessoInicio == now.AddMinutes(-30),
             "fixture complete collection maps catalog eligible with details");
 
         var stopped = RepairStateCollector.CollectFixture(new Source(Raw(
@@ -69,10 +78,11 @@ internal static class RepairStateCollectorTests
                 { Elegivel: false, Motivo: "tipo-inicializacao-desabilitado" }
             && Item(stopped, "processo:explorer.exe") is
                 { Elegivel: true, AcaoProposta: "iniciar-shell" }
-            && stopped.State == RepairCollectionState.Partial
-            && stopped.Reasons.Contains("explorer-caminho-nao-observado")
-            && stopped.Details.Single(d => d.Identidade == "processo:explorer.exe").Caminho == "",
-            "stopped proven absence start semantics disabled refused no invented path");
+            && stopped.State == RepairCollectionState.Complete
+            && stopped.Details.Single(d => d.Identidade == "processo:explorer.exe")
+                is { Caminho: @"C:\Windows\explorer.exe", ProcessoId: 0,
+                    ProcessoInicio: null, Instancia: "" },
+            "stopped proven absence canonical path start semantics disabled refused");
 
         var unknown = RepairStateCollector.CollectFixture(new Source(Raw(
             services: [Svc("Spooler", "Weird", "Auto", null), Svc("Audiosrv", null, "Boot")])), now);
@@ -105,19 +115,18 @@ internal static class RepairStateCollectorTests
             "unconsulted sources discard raw rows never eligible");
 
         var foreign = RepairStateCollector.CollectFixture(new Source(Raw(
-            explorers: [new("S-1-5-21-2", 1, @"C:\Windows\explorer.exe", 7),
-                        new("S-1-5-21-1", 2, @"C:\Windows\explorer.exe", 8),
-                        new("S-1-5-21-1", 1, @"C:\Temp\explorer.exe.bak", 9)])), now);
+            explorers: [Exp("S-1-5-21-2", 1, pid: 7),
+                        Exp(session: 2, pid: 8),
+                        Exp(path: @"C:\Temp\explorer.exe", pid: 9)])), now);
         Check(foreign.State == RepairCollectionState.Partial
             && Item(foreign, "processo:explorer.exe") is
                 { Elegivel: false, EstadoAtual: "desconhecido", Motivo: "estado-desconhecido" },
-            "explorer other user session or path unknown never eligible");
+            "explorer other user session or noncanonical path unknown never eligible");
 
         var incomplete = RepairStateCollector.CollectFixture(new Source(Raw(
             explorers: [], searchComplete: false)), now);
         var dupExplorer = RepairStateCollector.CollectFixture(new Source(Raw(
-            explorers: [new("S-1-5-21-1", 1, @"C:\Windows\explorer.exe", 7),
-                        new("S-1-5-21-1", 1, @"C:\Windows\explorer.exe", 8)])), now);
+            explorers: [Exp(pid: 7), Exp(pid: 8, instance: "explorer-instance-2")])), now);
         Check(Item(incomplete, "processo:explorer.exe").Elegivel == false
             && Item(dupExplorer, "processo:explorer.exe") is
                 { Elegivel: false, Motivo: "duplicado" },
@@ -153,6 +162,10 @@ internal static class RepairStateCollectorTests
         var excess = RepairStateCollector.CollectFixture(new Source(Raw(
             services: Enumerable.Range(0, 9).Select(_ => Svc("Spooler")).ToArray())), now);
         Check(depsUnknown.State == RepairCollectionState.Partial
+            && Item(depsUnknown, "servico:Spooler") is
+                { Elegivel: false, AcaoProposta: "nenhuma",
+                    Motivo: "dependencias-nao-observadas" }
+            && depsUnknown.Plan.Contagens.Elegiveis == 2
             && depsUnknown.Reasons.Contains("dependencias-nao-observadas")
             && depsUnknown.Details.Single(d => d.Identidade == "servico:Spooler")
                 is { DependenciasConhecidas: false, Dependencias.Length: 0 }
@@ -160,7 +173,41 @@ internal static class RepairStateCollectorTests
             && excess.Reasons.Contains("servicos-linhas-invalidas")
             && excess.Plan.Itens.Where(i => i.Identidade != "processo:explorer.exe")
                 .All(i => !i.Elegivel && i.Motivo == "nao-observado"),
-            "unknown dependencies partial declared excess rows source invalid");
-        Console.WriteLine("DESK-21C repair state collector fixture: 12 tests passed.");
+            "unknown dependencies ineligible declared excess rows source invalid");
+        var incompleteIdentity = new[]
+        {
+            RepairStateCollector.CollectFixture(new Source(Raw(
+                explorers: [Exp(started: null) with { ProcessStartedAt = null }])), now),
+            RepairStateCollector.CollectFixture(new Source(Raw(
+                explorers: [Exp(instance: null)])), now),
+            RepairStateCollector.CollectFixture(new Source(Raw(
+                explorers: [Exp(started: now.AddMinutes(1))])), now),
+            RepairStateCollector.CollectFixture(new Source(Raw(
+                explorers: [Exp(), Exp(pid: 99, instance: null)])), now),
+        };
+        Check(incompleteIdentity.All(r => r.State == RepairCollectionState.Partial
+                && !Item(r, "processo:explorer.exe").Elegivel),
+            "explorer missing start instance future start ambiguity never eligible");
+
+        var absentNoCanonical = RepairStateCollector.CollectFixture(new Source(Raw(
+            explorers: [], expectedPath: null)), now);
+        var absentRelative = RepairStateCollector.CollectFixture(new Source(Raw(
+            explorers: [], expectedPath: @"Windows\explorer.exe")), now);
+        var presentWrongCanonical = RepairStateCollector.CollectFixture(new Source(Raw(
+            explorers: [Exp(path: @"D:\Windows\explorer.exe")])), now);
+        Check(new[] { absentNoCanonical, absentRelative, presentWrongCanonical }
+                .All(r => !Item(r, "processo:explorer.exe").Elegivel
+                    && Item(r, "processo:explorer.exe").AcaoProposta == "nenhuma"),
+            "explorer absent incomplete canonical path never eligible");
+
+        var depsDuplicate = RepairStateCollector.CollectFixture(new Source(Raw(
+            services: [Svc("Spooler", deps: ["RPCSS", "rpcss"]),
+                       Svc("Audiosrv", "Stopped", "Manual")])), now);
+        Check(Item(depsDuplicate, "servico:Spooler") is
+                { Elegivel: false, Motivo: "dependencias-nao-observadas" }
+            && depsDuplicate.Details.Single(d => d.Identidade == "servico:Spooler")
+                .DependenciasConhecidas == false,
+            "duplicate dependencies unknown never eligible");
+        Console.WriteLine("DESK-21C repair state collector fixture: 15 tests passed.");
     }
 }

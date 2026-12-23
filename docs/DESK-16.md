@@ -96,3 +96,9 @@ nunca é elegível e cobertura `Complete`/`Partial`/`Unavailable` é
 declarada com motivos. Produção segue `Unavailable` (nenhuma fonte
 real ligada): o catálogo continua inelegível `nao-observado` na janela
 e coletor não autoriza execução. Ver `docs/evidencias/DESK-21C.md`.
+
+Corretivo 21C-01 (revisão cruzada): identidade Explorer exige
+usuário/sessão/PID/início/instância e igualdade com o caminho canônico
+esperado declarado; dependências desconhecidas/duplicadas e ausência
+sem caminho canônico completo são inelegíveis. Ver
+`docs/evidencias/DESK-21C-01.md`.
