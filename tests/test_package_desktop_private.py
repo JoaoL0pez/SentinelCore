@@ -141,6 +141,8 @@ class PortableHardeningTests(unittest.TestCase):
         report = p.create_archive(self.published, self.target)
         with zipfile.ZipFile(self.target) as archive:
             manifest = json.loads(archive.read(p.MANIFEST))
+            license_text = archive.read(p.LICENSE)
+            notice_text = archive.read(p.NOTICE)
             readme = archive.read(p.README).decode('utf-8')
             self.assertEqual({f['path'] for f in manifest['files']},
                              set(archive.namelist()) - {p.MANIFEST})
@@ -207,10 +209,12 @@ class PortableHardeningTests(unittest.TestCase):
             'SentinelCore/1.0.0': {'type': 'project'}}}
         (self.published / 'SentinelCore.deps.json').write_text(json.dumps(deps))
         report = p.create_archive(self.published, self.target)
-        self.assertEqual(report['notices'], [p.NOTICES])
+        self.assertEqual(report['notices'], [p.NOTICES, p.LICENSE, p.NOTICE])
         with zipfile.ZipFile(self.target) as archive:
             notices = archive.read(p.NOTICES).decode('utf-8')
             manifest = json.loads(archive.read(p.MANIFEST))
+            license_text = archive.read(p.LICENSE)
+            notice_text = archive.read(p.NOTICE)
         self.assertIn('Microsoft.Web.WebView2/1.0.4314.35 (package)', notices)
         self.assertIn('System.Management/10.0.15 (package)', notices)
         self.assertIn('runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.16', notices)
@@ -219,6 +223,10 @@ class PortableHardeningTests(unittest.TestCase):
         self.assertIn('nao e para distribuicao', notices)
         self.assertEqual(manifest['third_party_notices'], p.NOTICES)
         self.assertIn(p.NOTICES, {f['path'] for f in manifest['files']})
+        self.assertEqual(manifest['license'], p.LICENSE)
+        self.assertEqual(manifest['notice'], p.NOTICE)
+        self.assertIn(b'Apache License', license_text)
+        self.assertIn(b'Public distribution', notice_text)
         # Generated notices collision is refused like manifest/readme.
         (self.published / p.NOTICES).write_bytes(b'fixture')
         with self.assertRaises(ValueError):

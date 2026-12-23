@@ -24,7 +24,9 @@ NOTICE_NAMES = {'license.txt', 'third-party-notices.txt', 'thirdpartynotices.txt
 MANIFEST = 'MANIFESTO.json'
 README = 'LEIA-ME.txt'
 NOTICES = 'AVISOS-DE-TERCEIROS.txt'
-GENERATED = {MANIFEST, README, NOTICES}
+LICENSE = 'LICENSE'
+NOTICE = 'NOTICE'
+GENERATED = {MANIFEST, README, NOTICES, LICENSE, NOTICE}
 # Closed directory classes: root, the win-x64 native runtime, culture satellites.
 ALLOWED_DIRS = {'runtimes', 'runtimes/win-x64', 'runtimes/win-x64/native'}
 CULTURE = re.compile(r'[a-z]{2,3}(-[A-Za-z]{2,4})?')
@@ -48,6 +50,9 @@ desative protecoes para executa-lo. O MANIFESTO.json lista cada arquivo
 com tamanho e SHA-256; conferir o hash prova integridade contra o
 manifesto, nao identidade do editor nem seguranca. O arquivo
 AVISOS-DE-TERCEIROS.txt lista os componentes de terceiros deste pacote.
+LICENSE contem a Apache-2.0 adotada e NOTICE a atribuicao e a ressalva
+de direitos herdados (SEC-01A); nenhum dos dois autoriza distribuicao
+publica das porcoes herdadas antes da confirmacao de direitos.
 '''
 REQUIRED = {'SentinelCore.exe', 'SentinelCore.dll', 'SentinelCore.deps.json',
             'SentinelCore.runtimeconfig.json', 'coreclr.dll', 'hostfxr.dll',
@@ -170,11 +175,18 @@ def generated_entries(items):
     entries = [(name, path.read_bytes()) for name, path, _ in items]
     entries.append((README, README_TEXT.encode('utf-8')))
     entries.append((NOTICES, notices_text(entries)))
+    for name in (LICENSE, NOTICE):
+        source = ROOT / name
+        if not source.is_file() or source.is_symlink():
+            raise ValueError('Required package legal file missing: ' + name)
+        entries.append((name, source.read_bytes()))
     manifest = {
         'schema': 1,
         'status': 'private_unsigned_not_for_distribution',
         'webview2_runtime': WEBVIEW2,
         'third_party_notices': NOTICES,
+        'license': LICENSE,
+        'notice': NOTICE,
         'manifest_excludes_itself': True,
         'files': [{'path': name, 'size': len(data),
                    'sha256': hashlib.sha256(data).hexdigest()}
@@ -209,6 +221,10 @@ def create_archive(directory, target):
             raise ValueError('WebView2 prerequisite not declared')
         if manifest.get('third_party_notices') != NOTICES or NOTICES not in archive.namelist():
             raise ValueError('Third-party notices not declared')
+        if manifest.get('license') != LICENSE or LICENSE not in archive.namelist():
+            raise ValueError('License not declared')
+        if manifest.get('notice') != NOTICE or NOTICE not in archive.namelist():
+            raise ValueError('Notice not declared')
         for name in archive.namelist():
             data = archive.read(name)
             if name != MANIFEST and (listed[name]['size'] != len(data)
@@ -216,7 +232,7 @@ def create_archive(directory, target):
                 raise ValueError('Manifest hash mismatch: ' + name)
     return {'files': len(entries), 'runtime_files': len(items),
             'notices': sorted(name for name, _ in entries
-                              if name == NOTICES or name.lower() in NOTICE_NAMES),
+                              if name in {NOTICES, LICENSE, NOTICE} or name.lower() in NOTICE_NAMES),
             'uncompressed_bytes': sum(len(d) for _, d in entries),
             'zip_bytes': target.stat().st_size, 'sha256': sha256_file(target),
             'webview2_runtime': WEBVIEW2,
