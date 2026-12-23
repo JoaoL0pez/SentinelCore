@@ -1541,6 +1541,22 @@ class ValidationTests(unittest.TestCase):
         for absent in ("LICENSE", "NOTICE", "CONTRIBUTING.md", "SECURITY.md"):
             self.assertFalse((root / absent).exists(), absent)
 
+    def test_desk20d_limited_release_declaration_conditional(self):
+        root = Path(__file__).resolve().parents[1]
+        evidence = (root / "docs" / "evidencias" / "DESK-20D.md").read_text(encoding="utf-8-sig")
+        for token in ("SEC-01A", "Checklist beta open source",
+                      "Jornada em Windows limpo sem SDK",
+                      "**não executada**",
+                      "beta\npública de diagnóstico e vistoria somente leitura",
+                      "somente após** validação Windows",
+                      "auditoria e preparação de release documentais candidatas, não",
+                      "sem prometer recolher cópias já distribuídas",
+                      "Previsão Windows: 1.962 testes"):
+            self.assertIn(token, evidence)
+        # Conditional declaration only: nothing published/licensed/signed.
+        for absent in ("LICENSE", "NOTICE", "CONTRIBUTING.md", "SECURITY.md"):
+            self.assertFalse((root / absent).exists(), absent)
+
     def test_desk15b01_concurrent_dispose_deterministic(self):
         root = Path(__file__).resolve().parents[1]
         session = (root / "desktop" / "SentinelCore.Desktop" / "StartupSession.cs").read_text(encoding="utf-8-sig")

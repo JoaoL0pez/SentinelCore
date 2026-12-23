@@ -1,4 +1,6 @@
-# Estado atual — handoff 22/12/2026 (DESK-20C preparação candidata)
+# Estado atual — handoff 22/12/2026 (DESK-20D homologação limitada candidata)
+
+DESK-20D candidato: homologação limitada documental/regressão do DESK-20, checklist beta open source com estado honesto (SEC-01A, licença, validação Windows, jornada em Windows limpo e publicação pendentes), declaração máxima condicionada a validação integral + revisão sem bloqueador + jornada executada + checklist fechado + autorização expressa, jornada/visual não executadas, sem publicar/assinar/licenciar. Ver `docs/evidencias/DESK-20D.md`.
 
 DESK-20C preparação documental candidata: repositório/pacote preparados sem publicar (documentos públicos estado×ação, proteção branch/tag/CI preparada não aplicada, receita do pacote candidato, versões/suporte, CONTRIBUTING/SECURITY e notas de release rascunhados, decisão de assinatura preparada sem decidir, README beta rascunho "não publicar" em `docs/README_BETA_RASCUNHO.md`), nenhum LICENSE/NOTICE criado, sem push/publicação/release/assinatura, sem validação Windows. Ver `docs/evidencias/DESK-20C.md`.
 

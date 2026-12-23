@@ -38,6 +38,7 @@ Metodologia aprovada pelo mantenedor: blocos funcionais maiores e coerentes, ent
 | DESK-19D | P0 | Homologação integrada limitada e regressão | Checklist A–D, declaração limitada gerado/testado localmente não assinado não publicado, execução real Windows e visual não executadas | Candidato; validação Windows e revisão cruzada pendentes |
 | DESK-20B | P0 | Auditoria técnica de release (REL-01) | Matriz tela×ação, legado elevado fora do pacote beta recomendado, varredura cópia local sem valores e definitiva pendente canônica, SBOM local pendente confirmação, privacidade/textos honestos | Candidato; validação Windows e revisão cruzada pendentes |
 | DESK-20C | P0 | Preparação do repositório/pacote (sem publicar) | Documentos públicos, proteção preparada não aplicada, receita pacote candidato, assinatura preparada sem decidir, README beta rascunho não publicar | Candidato; validação Windows e revisão cruzada pendentes |
+| DESK-20D | P0 | Homologação limitada de auditoria/release | Checklist A–D e beta open source com estado honesto, declaração máxima condicionada a validação/revisão/jornada/checklist/autorização, jornada Windows limpo e visual não executadas | Candidato; validação Windows e revisão cruzada pendentes |
 
 | ID | Prioridade | Entrega | Aceitação | Estado |
 |---|---|---|---|---|
