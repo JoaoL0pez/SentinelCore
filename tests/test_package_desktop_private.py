@@ -173,3 +173,24 @@ class PortableHardeningTests(unittest.TestCase):
         (self.published / p.MANIFEST).write_bytes(b'{}')
         with self.assertRaises(ValueError):
             p.inventory(self.published)
+
+    def test_omits_paired_documentation_xml_but_refuses_arbitrary_xml(self):
+        # DESK-21-FIX1: publish emits package XML documentation beside its DLL
+        # (e.g. Microsoft.Web.WebView2.Core.xml); omit only that closed class.
+        for name in ('Microsoft.Web.WebView2.Core.xml', 'Microsoft.Web.WebView2.Wpf.xml',
+                     'System.Management.xml'):
+            (self.published / name).write_bytes(b'<doc>fixture</doc>')
+        report = p.create_archive(self.published, self.target)
+        self.assertFalse(any(name.endswith('.xml') for name in report['inventory']))
+        with zipfile.ZipFile(self.target) as archive:
+            self.assertFalse(any(name.endswith('.xml') for name in archive.namelist()))
+        arbitrary = self.published / 'private.xml'
+        arbitrary.write_bytes(b'<doc>fixture</doc>')
+        with self.assertRaises(ValueError):
+            p.inventory(self.published)
+        arbitrary.unlink()
+        nested = self.published / 'pt-BR'
+        nested.mkdir()
+        (nested / 'SentinelCore.xml').write_bytes(b'<doc>fixture</doc>')
+        with self.assertRaises(ValueError):
+            p.inventory(self.published)

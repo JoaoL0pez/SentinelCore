@@ -90,6 +90,9 @@ def inventory(directory):
                 raise ValueError('Unexpected package entry: ' + relative.as_posix())
             if path.suffix.lower() == '.pdb':
                 continue  # omit development symbols from the candidate
+            if (path.suffix.lower() == '.xml' and len(relative.parts) == 1
+                    and path.with_suffix('.dll').is_file()):
+                continue  # omit package XML documentation paired with an included DLL
             if relative.as_posix() in GENERATED:
                 raise ValueError('Generated package file supplied by publish tree: ' + relative.as_posix())
             notice = len(relative.parts) == 1 and name.lower() in NOTICE_NAMES
