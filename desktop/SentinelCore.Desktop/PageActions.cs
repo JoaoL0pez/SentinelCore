@@ -59,9 +59,7 @@ public partial class MainWindow
                 export = available && ExportReportButton.IsEnabled && report is not null,
                 network = available && NetworkToolsButton.IsEnabled,
                 integrity = available && !refreshBlocked,
-                updates = available && !refreshBlocked,
                 maintenance = available && !refreshBlocked,
-                repairs = available && !refreshBlocked,
                 history = available && HistoryButton.IsEnabled,
                 saveHistory = available && HistoryButton.IsEnabled && portableHistory.Count > 0,
                 timing = available && HistoryButton.IsEnabled && lastCycleTiming is not null,
@@ -115,16 +113,6 @@ public partial class MainWindow
                     bool maintenanceDark = await ReadModalPaletteAsync(core);
                     if (!pageActionsReady || closed || panelFailed || collecting || monitorModal || !IsActive || !ReferenceEquals(actionCore, core) || !string.Equals(core.Source, PanelUri, StringComparison.Ordinal)) return;
                     RunMonitorModal(() => new MaintenanceWindow(this, closing.Token, maintenanceDark, report).ShowDialog());
-                    break;
-                case "\"repairs\"" when !refreshBlocked:
-                    bool repairsDark = await ReadModalPaletteAsync(core);
-                    if (!pageActionsReady || closed || panelFailed || collecting || monitorModal || !IsActive || !ReferenceEquals(actionCore, core) || !string.Equals(core.Source, PanelUri, StringComparison.Ordinal)) return;
-                    RunMonitorModal(() => new RepairWindow(this, closing.Token, repairsDark).ShowDialog());
-                    break;
-                case "\"updates\"" when !refreshBlocked:
-                    bool updateDark = await ReadModalPaletteAsync(core);
-                    if (!pageActionsReady || closed || panelFailed || collecting || monitorModal || !IsActive || !ReferenceEquals(actionCore, core) || !string.Equals(core.Source, PanelUri, StringComparison.Ordinal)) return;
-                    RunMonitorModal(() => new UpdateWindow(this, updateDark).ShowDialog());
                     break;
                 case "\"save-history\"" when HistoryButton.IsEnabled && portableHistory.Count > 0:
                     await HistoryActionAsync(false);

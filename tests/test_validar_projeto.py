@@ -957,7 +957,8 @@ class ValidationTests(unittest.TestCase):
             self.assertNotIn("SessionId", text, name)
         window = (desktop / "MaintenanceWindow.cs").read_text(encoding="utf-8-sig")
         self.assertNotIn("IsSelected = true", window)
-        self.assertIn("Execução de limpeza indisponível nesta versão", window)
+        self.assertNotIn("Preparar limpeza da seleção", window)
+        self.assertNotIn("Confirmar limpeza destes itens", window)
         self.assertIn("Nenhum arquivo foi excluído", window)
 
     def test_desk14b_ram_elevated_report_compatibility(self):
@@ -990,8 +991,8 @@ class ValidationTests(unittest.TestCase):
         self.assertIn("Reconciles", progress)
         self.assertIn("parcial", progress)
         window = (desktop / "MaintenanceWindow.cs").read_text(encoding="utf-8-sig")
-        self.assertIn("ProgressBar", window)
-        self.assertIn("Deactivated", window)
+        self.assertNotIn("ProgressBar", window)
+        self.assertNotIn("Deactivated", window)
         self.assertIn("pendingClose", window)
 
     def test_desk15a_ledgers(self):

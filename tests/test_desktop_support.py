@@ -39,16 +39,21 @@ class SupportTests(unittest.TestCase):
         self.cards = parser.cards
         self.controls = [button for _, buttons in self.cards for button in buttons]
 
-    def test_eleven_cards_and_closed_native_intents(self):
-        self.assertEqual(len(self.cards), 11)
+    def test_four_readonly_cards_and_closed_native_intents(self):
+        self.assertEqual(len(self.cards), 4)
         self.assertTrue(all(len(buttons) == 1 for _, buttons in self.cards))
-        self.assertEqual([b['data-native-action'] for b in self.controls if 'data-native-action' in b], ['refresh', 'repairs', 'repairs', 'repairs', 'network'])
+        self.assertEqual([b['data-native-action'] for b in self.controls if 'data-native-action' in b], ['refresh', 'network'])
         self.assertTrue(all('disabled' in b for b in self.controls if 'data-native-action' in b))
         self.assertIn('O alvo e o início do teste dependem de confirmação no diálogo nativo.', self.html)
 
-    def test_remaining_four_unavailable_cards(self):
-        self.assertEqual(sum('disabled' in b and 'data-native-action' not in b for b in self.controls), 4)
+    def test_rel01_unavailable_and_fixture_flows_absent(self):
+        self.assertEqual(sum('disabled' in b and 'data-native-action' not in b for b in self.controls), 0)
+        for absent in ('Reiniciar spooler','Reiniciar serviço de áudio','Reiniciar Explorer','Atualizar Defender','Limpar cache DNS','Verificar Windows Update','Verificar horário','Planejado','Atualizações do aplicativo'):
+            self.assertNotIn(absent, self.html)
         self.assertIn('nenhuma remediação real foi habilitada', self.html)
+        maintenance = (D / 'MaintenanceWindow.cs').read_text(encoding='utf-8-sig')
+        for absent in ('Preparar limpeza da seleção','Confirmar limpeza destes itens','Inicialização seletiva (somente leitura)','reparos seletivos (somente leitura)'):
+            self.assertNotIn(absent, maintenance)
 
     def test_local_shortcuts_are_navigation_only(self):
         self.assertEqual([b['data-local-page'] for b in self.controls if 'data-local-page' in b], ['seguranca','diagnostico'])

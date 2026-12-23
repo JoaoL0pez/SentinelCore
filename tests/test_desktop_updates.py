@@ -14,10 +14,10 @@ class UpdatePreviewTests(unittest.TestCase):
         self.assertIn('Nenhum arquivo será baixado', sources[1])
         self.assertIn('versão disponível é desconhecida', sources[1])
 
-    def test_fixed_native_action_and_plain_text(self):
+    def test_rel01_preview_outside_normal_flow_and_plain_text(self):
         actions = (D/'PageActions.cs').read_text(encoding='utf-8')
-        self.assertIn('updates = available && !refreshBlocked', actions)
-        self.assertIn('RunMonitorModal(() => new UpdateWindow(this, updateDark).ShowDialog());', actions)
+        self.assertNotIn('updates = available', actions)
+        self.assertNotIn('new UpdateWindow', actions)
         window = (D/'UpdateWindow.cs').read_text(encoding='utf-8')
         self.assertIn('IsReadOnly = true', window)
         self.assertIn('!SystemParameters.HighContrast', window)

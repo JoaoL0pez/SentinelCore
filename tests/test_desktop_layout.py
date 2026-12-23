@@ -70,8 +70,8 @@ class DesktopLayoutTests(unittest.TestCase):
         actions = [b for b in self.parser.buttons if 'data-page' not in b and 'data-filter' not in b and 'data-rule-filter' not in b and 'data-visual-preference' not in b]
         shortcuts = [b for b in actions if 'data-local-page' in b]
         self.assertEqual([b['data-local-page'] for b in shortcuts], ['seguranca','diagnostico'])
-        self.assertEqual(len([b for b in actions if 'data-native-action' not in b and 'data-local-page' not in b]), 4)
-        self.assertEqual(len([b for b in actions if 'data-native-action' in b]), 19)
+        self.assertEqual(len([b for b in actions if 'data-native-action' not in b and 'data-local-page' not in b]), 0)
+        self.assertEqual(len([b for b in actions if 'data-native-action' in b]), 15)
         self.assertTrue(all('disabled' in b for b in actions if 'data-local-page' not in b))
         self.assertTrue(all('disabled' not in b for b in shortcuts))
 
