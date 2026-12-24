@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- DESK-34: navegação segura de URLs — conferir link colado com análise local (sem rede, sem enviar a URL): marca imitada, credenciais na URL, IP local, encurtador, punycode/homógrafo, download executável e esquema não-web bloqueado; abrir no navegador só com confirmação mostrando o destino real; sem sinais não é garantia de site seguro. Ver `docs/evidencias/DESK-34-NAVEGACAO-SEGURA.md`.
+
 - DESK-33: proteção ransomware opcional para pastas escolhidas — backup versionado local com manifesto SHA-256, retenção limitada aos snapshots próprios, verificação de alterações suspeitas (nota de resgate, extensões típicas, alteração em massa) e restauração somente com confirmação preservando arquivos atuais diferentes; backup no mesmo computador não garante recuperação. Ver `docs/evidencias/DESK-33-RANSOMWARE-BACKUP.md`.
 
 - DESK-32: regras locais tipo YARA (textos literais any/all/mínimo, JSON do usuário nunca baixado) e varredura agendada semanal opcional de Downloads somente com relatório local, sem quarentena/exclusão/execução automática. Ver `docs/evidencias/DESK-32-REGRAS-AGENDADA.md`.

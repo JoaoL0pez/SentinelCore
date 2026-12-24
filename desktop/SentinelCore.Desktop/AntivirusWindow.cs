@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -33,9 +34,13 @@ internal sealed class AntivirusWindow : Window
         var ransomwareBackup = new Button { Content = "Proteção ransomware: escolher pasta e criar backup versionado…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var ransomwareCheck = new Button { Content = "Proteção ransomware: verificar alterações suspeitas da pasta…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var ransomwareRestore = new Button { Content = "Proteção ransomware: restaurar último backup da pasta…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var urlBox = new TextBox { Margin = new Thickness(0, 3, 0, 3),
+            ToolTip = "Cole um link recebido para conferir antes de abrir" };
+        var urlCheck = new Button { Content = "Navegação segura: conferir link colado…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var urlOpen = new Button { Content = "Abrir link conferido no navegador…", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var close = new Button { Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         panel.Children.Add(choose); panel.Children.Add(chooseFolder); panel.Children.Add(result);
-        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(ransomwareBackup); panel.Children.Add(ransomwareCheck); panel.Children.Add(ransomwareRestore); panel.Children.Add(close);
+        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(ransomwareBackup); panel.Children.Add(ransomwareCheck); panel.Children.Add(ransomwareRestore); panel.Children.Add(urlBox); panel.Children.Add(urlCheck); panel.Children.Add(urlOpen); panel.Children.Add(close);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
         var flagged = new List<(string Path, AntivirusScanResult Scan)>();
@@ -309,6 +314,31 @@ internal sealed class AntivirusWindow : Window
             }
             catch (OperationCanceledException) { result.Text = "Restauração cancelada."; }
             finally { ransomwareRestore.IsEnabled = true; }
+        };
+                SafeUrlResult? lastUrl = null; string lastUrlText = "";
+        urlCheck.Click += (_, _) =>
+        {
+            lastUrlText = urlBox.Text.Trim();
+            lastUrl = SafeUrl.Analyze(lastUrlText);
+            result.Text = SafeUrl.Describe(lastUrl);
+            urlOpen.IsEnabled = lastUrl.CanOpen;
+        };
+        urlBox.TextChanged += (_, _) => { urlOpen.IsEnabled = false; lastUrl = null; };
+        urlOpen.Click += (_, _) =>
+        {
+            if (lastUrl is not { CanOpen: true }) return;
+            var warn = lastUrl.Verdict == "alto-risco"
+                ? "\n\nALTO RISCO pelos sinais acima. Abrir mesmo assim pode expor senha e dados."
+                : lastUrl.Verdict == "suspeito"
+                ? "\n\nHá sinais suspeitos acima; confira o domínio letra a letra."
+                : "\n\nSem sinais não é garantia de site seguro.";
+            if (MessageBox.Show(this,
+                    $"Abrir no navegador o destino real {lastUrl.Scheme}://{lastUrl.Host}?{warn}",
+                    "Confirmar abertura de link", MessageBoxButton.OKCancel,
+                    MessageBoxImage.Warning) != MessageBoxResult.OK) return;
+            var target = lastUrlText.Contains("://") ? lastUrlText : "https://" + lastUrlText;
+            try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); }
+            catch { result.Text = "Não foi possível abrir o navegador; o link não foi aberto."; }
         };
         Closed += (_, _) => watcher?.Dispose();
         close.Click += (_, _) => Close();
