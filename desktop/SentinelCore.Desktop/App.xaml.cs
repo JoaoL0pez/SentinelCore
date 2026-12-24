@@ -27,6 +27,27 @@ public partial class App : Application
             Shutdown(0);
             return;
         }
+        if (e.Args.Length == 1 && e.Args[0] == RealtimeMonitor.AgentFlag)
+        {
+            // DESK-38 per-user real-time agent: no UI window, no elevation.
+            // Flagged files alert and ask consent before reversible
+            // quarantine; cancelling keeps the file where it is.
+            using var agentIdentity = WindowsIdentity.GetCurrent();
+            if (new WindowsPrincipal(agentIdentity).IsInRole(WindowsBuiltInRole.Administrator))
+            { Shutdown(1); return; }
+            RealtimeAgent.Run(alert =>
+            {
+                var findings = string.Join("\n", alert.Findings);
+                var answer = MessageBox.Show(
+                    $"Arquivo sinalizado pelo monitoramento em tempo real: {alert.Name} — {alert.Verdict}.\n{alert.Path}\n{findings}\n\nMover para quarentena reversível? Nada é excluído; há Desfazer na janela do antivírus. Cancelar mantém o arquivo onde está.",
+                    "SentinelCore · Alerta em tempo real",
+                    MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+                if (answer == MessageBoxResult.OK)
+                    AntivirusScan.QuarantineProduction(alert.Path, alert.Sha256, default);
+            });
+            Shutdown(0);
+            return;
+        }
         using var identity = WindowsIdentity.GetCurrent();
         if (new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
         {

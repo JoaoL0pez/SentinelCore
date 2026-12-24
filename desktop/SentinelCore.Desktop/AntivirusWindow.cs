@@ -30,6 +30,7 @@ internal sealed class AntivirusWindow : Window
         var cancelScan = new Button { Content = "Cancelar varredura do sistema", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var quarantine = new Button { Content = "Mover sinalizados para quarentena reversível", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var undo = new Button { Content = "Desfazer quarentena", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var realtime = new Button { Content = "Tempo real em todo o sistema (opcional): alternar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var monitor = new Button { Content = "Monitorar Downloads (opcional): desligado", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var active = new Button { Content = "Processos ativos sinalizados…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var schedule = new Button { Content = "Varredura agendada semanal de Downloads (opcional): alternar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
@@ -48,7 +49,7 @@ internal sealed class AntivirusWindow : Window
         var emailFile = new Button { Content = "Proteção de e-mail: escolher arquivo .eml e analisar anexos…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var close = new Button { Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         panel.Children.Add(choose); panel.Children.Add(chooseFolder); panel.Children.Add(systemScan); panel.Children.Add(cancelScan); panel.Children.Add(result);
-        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(ransomwareBackup); panel.Children.Add(ransomwareCheck); panel.Children.Add(ransomwareRestore); panel.Children.Add(urlBox); panel.Children.Add(urlCheck); panel.Children.Add(urlOpen); panel.Children.Add(emailBox); panel.Children.Add(emailCheck); panel.Children.Add(emailFile); panel.Children.Add(close);
+        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(realtime); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(ransomwareBackup); panel.Children.Add(ransomwareCheck); panel.Children.Add(ransomwareRestore); panel.Children.Add(urlBox); panel.Children.Add(urlCheck); panel.Children.Add(urlOpen); panel.Children.Add(emailBox); panel.Children.Add(emailCheck); panel.Children.Add(emailFile); panel.Children.Add(close);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
         var flagged = new List<(string Path, AntivirusScanResult Scan)>();
@@ -291,6 +292,41 @@ internal sealed class AntivirusWindow : Window
             }
             monitor.Content = "Monitorar Downloads (opcional): ligado — clique para desligar";
             result.Text = "Monitorando novos arquivos em Downloads enquanto esta janela estiver aberta. Arquivo sinalizado gera alerta; quarentena só com sua confirmação.";
+        };
+        void RefreshRealtime()
+        {
+            bool on = RealtimeMonitor.IsEnabledProduction();
+            realtime.Content = on
+                ? "Tempo real em todo o sistema (opcional): ligado — clique para desligar"
+                : "Tempo real em todo o sistema (opcional): desligado — clique para ligar";
+        }
+        RefreshRealtime();
+        realtime.Click += async (_, _) =>
+        {
+            bool enable = !RealtimeMonitor.IsEnabledProduction();
+            var roots = string.Join(", ", AntivirusScan.ProductionSystemRoots());
+            if (MessageBox.Show(this,
+                    enable
+                        ? $"Ligar o monitoramento em tempo real opcional nas unidades locais fixas ({roots})? Um agente do seu usuário (sem administrador) observa arquivos novos/alterados e alerta os sinalizados; quarentena só com sua confirmação, nada é excluído ou enviado. Limites: não intercepta execução (um arquivo pode executar antes da vistoria), não cobre áreas sem seu acesso, outros usuários nem mídia removível/rede; sem alerta não é garantia de limpo e o Defender continua principal. Ele inicia no logon até você desligar aqui."
+                        : "Desligar o monitoramento em tempo real? A tarefa de logon é removida e o agente encerra.",
+                    "Tempo real opcional", MessageBoxButton.OKCancel,
+                    MessageBoxImage.Question) != MessageBoxResult.OK) return;
+            realtime.IsEnabled = false;
+            var ok = await Task.Run(() => RealtimeMonitor.SetEnabledProduction(enable));
+            realtime.IsEnabled = true;
+            RefreshRealtime();
+            if (!ok) { result.Text = "Não foi possível alterar o tempo real; nada foi presumido."; return; }
+            if (enable)
+            {
+                result.Text = "Tempo real ligado: agente do usuário observando as unidades locais fixas. Arquivo sinalizado gera alerta; quarentena só com sua confirmação.";
+            }
+            else
+            {
+                var status = RealtimeMonitor.LoadStatus(RealtimeMonitor.ProductionStatusPath());
+                var alerts = RealtimeMonitor.LoadAlerts(RealtimeMonitor.ProductionAlertsPath());
+                result.Text = "Tempo real desligado." + (status is null ? "" :
+                    $" Último status: {status.Scanned} vistoriado(s), {status.Flagged} sinalizado(s), cobertura parcial: {(status.PartialCoverage ? "sim" : "não")}. Alertas registrados: {alerts.Length}.");
+            }
         };
         schedule.Click += async (_, _) =>
         {
