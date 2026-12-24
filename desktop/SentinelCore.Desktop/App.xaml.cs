@@ -21,7 +21,7 @@ public partial class App : Application
             var report = AntivirusRulesSchedule.ProductionReportPath();
             if (config is { Enabled: true } && report is not null)
                 AntivirusRulesSchedule.RunScheduledScan(config.Folder, report,
-                    AntivirusScan.LoadLocalSignatures(AntivirusScan.ProductionSignaturesPath()),
+                    AntivirusScan.LoadAllProductionSignatures().Items,
                     AntivirusRulesSchedule.LoadLocalRules(AntivirusRulesSchedule.ProductionRulesPath()),
                     default);
             Shutdown(0);

@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- DESK-39: feed de assinaturas atualizado somente por gesto — botão na janela do antivírus baixa, após confirmação com a origem oficial declarada, o `assinaturas/feed.json` do repositório (HTTPS, sem redirecionamento, host/URL exatos, tamanho e cada entrada validados; feed inválido ou mais antigo recusado mantendo o local), guarda a cópia local nos dados do usuário com status visível e combina as assinaturas às embutidas e às do usuário em todas as vistorias; nada é baixado ao abrir ou em segundo plano e nenhum dado é enviado. Feed não assinado digitalmente; sem assinatura correspondente não é garantia de limpo. Ver `docs/evidencias/DESK-39-FEED-ASSINATURAS.md`.
+
 - DESK-38: monitoramento em tempo real opcional em todo o sistema — agente do usuário sem elevação (tarefa de logon), desligado por padrão e ligado só com confirmação, unidades locais fixas acessíveis, fila limitada com descarte declarado, alerta e registro local de sinalizados, quarentena reversível só com consentimento separado; não intercepta execução e sem alerta não é garantia de limpo. Ver `docs/evidencias/DESK-38-TEMPO-REAL.md`.
 
 - DESK-37: varredura completa do sistema escolhida pelo usuário, com limites declarados — unidades locais fixas prontas, até 5.000 arquivos de risco/documento, profundidade 16, 200.000 entradas e 2 GiB vistoriados, progresso e cancelamento, truncamento declarado como resultado parcial, quarentena reversível só com confirmação separada; sem sinais não é garantia de sistema limpo. Ver `docs/evidencias/DESK-37-VARREDURA-SISTEMA.md`.

@@ -318,8 +318,7 @@ internal static class RealtimeAgent
                 catch { partial = true; }
             }
             WriteStatus(true);
-            var signatures = AntivirusScan.LoadLocalSignatures(
-                AntivirusScan.ProductionSignaturesPath());
+            var signatures = AntivirusScan.LoadAllProductionSignatures().Items;
             var rules = AntivirusRulesSchedule.LoadLocalRules(
                 AntivirusRulesSchedule.ProductionRulesPath());
             var lastStatus = DateTimeOffset.UtcNow;

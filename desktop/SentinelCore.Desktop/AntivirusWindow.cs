@@ -47,9 +47,12 @@ internal sealed class AntivirusWindow : Window
             ToolTip = "Cole o e-mail recebido (cabeçalhos e corpo) para conferir localmente" };
         var emailCheck = new Button { Content = "Proteção de e-mail: conferir e-mail colado…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var emailFile = new Button { Content = "Proteção de e-mail: escolher arquivo .eml e analisar anexos…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var feedUpdate = new Button { Content = "Feed de assinaturas: atualizar agora (só por gesto)…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var feedStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8),
+            Text = SignatureFeed.DescribeStatus(SignatureFeed.LoadStatus(SignatureFeed.ProductionFeedPath())) };
         var close = new Button { Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         panel.Children.Add(choose); panel.Children.Add(chooseFolder); panel.Children.Add(systemScan); panel.Children.Add(cancelScan); panel.Children.Add(result);
-        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(realtime); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(ransomwareBackup); panel.Children.Add(ransomwareCheck); panel.Children.Add(ransomwareRestore); panel.Children.Add(urlBox); panel.Children.Add(urlCheck); panel.Children.Add(urlOpen); panel.Children.Add(emailBox); panel.Children.Add(emailCheck); panel.Children.Add(emailFile); panel.Children.Add(close);
+        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(realtime); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(ransomwareBackup); panel.Children.Add(ransomwareCheck); panel.Children.Add(ransomwareRestore); panel.Children.Add(urlBox); panel.Children.Add(urlCheck); panel.Children.Add(urlOpen); panel.Children.Add(emailBox); panel.Children.Add(emailCheck); panel.Children.Add(emailFile); panel.Children.Add(feedUpdate); panel.Children.Add(feedStatus); panel.Children.Add(close);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
         var flagged = new List<(string Path, AntivirusScanResult Scan)>();
@@ -465,6 +468,29 @@ internal sealed class AntivirusWindow : Window
             catch (OperationCanceledException) { result.Text = "Análise de e-mail cancelada."; }
             catch { result.Text = "Não foi possível ler o arquivo; nada foi aberto nem presumido."; }
             finally { emailFile.IsEnabled = true; }
+        };
+        feedUpdate.Click += async (_, _) =>
+        {
+            if (MessageBox.Show(this,
+                    "Baixar o feed de assinaturas da origem oficial?\n\n" +
+                    SignatureFeed.FeedUrl + "\n\n" +
+                    "Só acontece agora, pelo seu clique: nada é baixado ao abrir, em segundo plano ou por agendamento, e nenhum arquivo, hash ou dado pessoal é enviado — a requisição só baixa o feed. " +
+                    "O feed é dado validado (formato, tamanho e cada assinatura), nunca código; feed inválido ou mais antigo é recusado e o feed local anterior é mantido. " +
+                    "Ele não é assinado digitalmente: a confiança é o HTTPS e o repositório oficial do projeto. " +
+                    "Sem assinatura correspondente não é garantia de arquivo limpo; o Defender continua sendo a proteção principal.",
+                    "Atualizar feed de assinaturas",
+                    MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+            feedUpdate.IsEnabled = false;
+            try
+            {
+                result.Text = "Baixando e conferindo o feed de assinaturas…";
+                var updated = await SignatureFeed.UpdateProductionAsync(lifetime);
+                result.Text = updated.Detail;
+                feedStatus.Text = SignatureFeed.DescribeStatus(
+                    SignatureFeed.LoadStatus(SignatureFeed.ProductionFeedPath()));
+            }
+            catch (OperationCanceledException) { result.Text = "Atualização do feed cancelada; o feed local anterior foi mantido."; }
+            finally { feedUpdate.IsEnabled = true; }
         };
         Closed += (_, _) => watcher?.Dispose();
         close.Click += (_, _) => Close();

@@ -70,8 +70,7 @@ internal static class DownloadsMonitorCore
 
     internal static DownloadsAlert? EvaluateProduction(string root, string path,
         CancellationToken token) => Evaluate(root, path,
-            AntivirusScan.LoadLocalSignatures(
-                AntivirusScan.ProductionSignaturesPath()), token);
+            AntivirusScan.LoadAllProductionSignatures().Items, token);
 }
 
 // Thin FileSystemWatcher wrapper: top level only, debounced so a file

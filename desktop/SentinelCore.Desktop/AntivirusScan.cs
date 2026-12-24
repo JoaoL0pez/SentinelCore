@@ -60,7 +60,8 @@ internal static partial class AntivirusScan
     internal static AntivirusSignature[] EmbeddedSignatures =>
         [new(EicarSha256, "EICAR-Test-File", "alto")];
 
-    // Local signatures: user-maintained JSON in app data, never downloaded.
+    // Local signatures: user-maintained JSON in app data (the feed is
+    // separate, DESK-39, and only updates by explicit gesture).
     // Format: [{"sha256":"<64 hex>","name":"...","severity":"alto|suspeito"}]
     internal static AntivirusSignature[] LoadLocalSignatures(string? path) =>
         LoadLocalSignaturesWithWarning(path).Items;
@@ -104,12 +105,25 @@ internal static partial class AntivirusScan
         catch { return null; }
     }
 
+    // DESK-39: embedded + user assinaturas.json + local signature feed
+    // (updated only by gesture), merged and deduplicated by hash.
+    internal static (AntivirusSignature[] Items, string[] Warnings)
+        LoadAllProductionSignatures()
+    {
+        var user = LoadLocalSignaturesWithWarning(ProductionSignaturesPath());
+        var feed = SignatureFeed.LoadFeedSignatures(SignatureFeed.ProductionFeedPath());
+        var warnings = new[] { user.Warning, feed.Warning }
+            .Where(w => w is not null).Cast<string>().ToArray();
+        return (SignatureFeed.Merge(user.Items, feed.Items), warnings);
+    }
+
     internal static AntivirusScanResult ScanProduction(string path, CancellationToken token)
     {
-        var sig = LoadLocalSignaturesWithWarning(ProductionSignaturesPath());
+        var sig = LoadAllProductionSignatures();
         var rules = AntivirusRulesSchedule.LoadLocalRulesWithWarning(AntivirusRulesSchedule.ProductionRulesPath());
         return Scan(path, sig.Items, rules.Items, token,
-            new[] { sig.Warning, rules.Warning }.Where(w => w is not null).Cast<string>().ToArray());
+            sig.Warnings.Concat(new[] { rules.Warning }
+                .Where(w => w is not null).Cast<string>()).ToArray());
     }
 
     internal static AntivirusScanResult Scan(string path, CancellationToken token) =>
@@ -216,10 +230,11 @@ internal static partial class AntivirusScan
 
     internal static AntivirusFolderResult ScanFolderProduction(string root, CancellationToken token)
     {
-        var sig = LoadLocalSignaturesWithWarning(ProductionSignaturesPath());
+        var sig = LoadAllProductionSignatures();
         var rules = AntivirusRulesSchedule.LoadLocalRulesWithWarning(AntivirusRulesSchedule.ProductionRulesPath());
         return ScanFolder(root, sig.Items, rules.Items, token,
-            new[] { sig.Warning, rules.Warning }.Where(w => w is not null).Cast<string>().ToArray());
+            sig.Warnings.Concat(new[] { rules.Warning }
+                .Where(w => w is not null).Cast<string>()).ToArray());
     }
 
     // Bounded recursive scan of a user-chosen folder: risk/document
@@ -265,10 +280,10 @@ internal static partial class AntivirusScan
     internal static AntivirusSystemResult ScanSystemProduction(
         CancellationToken token, Action<int, int>? progress = null)
     {
-        var sig = LoadLocalSignaturesWithWarning(ProductionSignaturesPath());
+        var sig = LoadAllProductionSignatures();
         var rules = AntivirusRulesSchedule.LoadLocalRulesWithWarning(AntivirusRulesSchedule.ProductionRulesPath());
-        var warnings = new[] { sig.Warning, rules.Warning }
-            .Where(w => w is not null).Cast<string>().ToArray();
+        var warnings = sig.Warnings.Concat(new[] { rules.Warning }
+            .Where(w => w is not null).Cast<string>()).ToArray();
         string[] excluded = [];
         try
         {

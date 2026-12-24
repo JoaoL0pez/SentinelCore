@@ -282,6 +282,7 @@ try
     SentinelCore.ReadTests.EmailGuardTests.Run();
     SentinelCore.ReadTests.AntivirusSystemTests.Run();
     SentinelCore.ReadTests.RealtimeMonitorTests.Run();
+    SentinelCore.ReadTests.SignatureFeedTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
