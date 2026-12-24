@@ -20,6 +20,10 @@ internal sealed record AntivirusSignature(string Sha256, string Name, string Sev
 internal sealed record AntivirusFolderResult(bool Accepted, string State, int Scanned,
     int Skipped, bool Truncated, int SignatureCount,
     (string Path, AntivirusScanResult Scan)[] Flagged);
+internal sealed record AntivirusSystemResult(bool Accepted, string State, string[] Roots,
+    int Scanned, int Skipped, int Entries, long BytesScanned, bool Truncated,
+    int SignatureCount, int FlaggedOverflow,
+    (string Path, AntivirusScanResult Scan)[] Flagged);
 
 internal static partial class AntivirusScan
 {
@@ -232,57 +236,176 @@ internal static partial class AntivirusScan
         AntivirusSignature[] signatures, AntivirusRule[] rules, CancellationToken token,
         string[] configWarnings)
     {
-        var flagged = new List<(string, AntivirusScanResult)>();
-        int scanned = 0, skipped = 0;
-        bool truncated = false;
+        var r = ScanRoots([root], signatures, rules, token, configWarnings,
+            MaxFolderFiles, MaxFolderDepth, int.MaxValue, long.MaxValue, [], null);
+        return new(r.Accepted, r.State, r.Scanned, r.Skipped, r.Truncated,
+            r.SignatureCount, r.Flagged);
+    }
+
+    // DESK-37: user-chosen full-system scan over fixed local drives, bounded
+    // by files/depth/entries/bytes; truncation is always declared partial.
+    internal const int MaxSystemFiles = 5000;
+    internal const int MaxSystemDepth = 16;
+    internal const int MaxSystemEntries = 200000;
+    internal const long MaxSystemBytes = 2L << 30;
+    internal const int MaxFlaggedStored = 256;
+
+    internal static string[] ProductionSystemRoots()
+    {
         try
         {
-            var rootInfo = new DirectoryInfo(root);
-            if (!rootInfo.Exists ||
-                (rootInfo.Attributes & FileAttributes.ReparsePoint) != 0)
-                return new(false, "indisponivel", 0, 0, false, signatures.Length, []);
+            return DriveInfo.GetDrives()
+                .Where(d => d.DriveType == DriveType.Fixed && d.IsReady)
+                .Select(d => d.RootDirectory.FullName)
+                .OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+        catch { return []; }
+    }
+
+    internal static AntivirusSystemResult ScanSystemProduction(
+        CancellationToken token, Action<int, int>? progress = null)
+    {
+        var sig = LoadLocalSignaturesWithWarning(ProductionSignaturesPath());
+        var rules = AntivirusRulesSchedule.LoadLocalRulesWithWarning(AntivirusRulesSchedule.ProductionRulesPath());
+        var warnings = new[] { sig.Warning, rules.Warning }
+            .Where(w => w is not null).Cast<string>().ToArray();
+        string[] excluded = [];
+        try
+        {
+            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
+                Environment.SpecialFolderOption.DoNotVerify);
+            if (!string.IsNullOrEmpty(local))
+                excluded = [Path.Combine(local, "SentinelCore")];
+        }
+        catch { }
+        return ScanSystem(ProductionSystemRoots(), sig.Items, rules.Items, token,
+            warnings, excluded, progress);
+    }
+
+    internal static AntivirusSystemResult ScanSystem(string[] roots,
+        AntivirusSignature[] signatures, CancellationToken token) =>
+        ScanSystem(roots, signatures, AntivirusRulesSchedule.EmbeddedRules, token, [], [], null);
+
+    internal static AntivirusSystemResult ScanSystem(string[] roots,
+        AntivirusSignature[] signatures, AntivirusRule[] rules, CancellationToken token,
+        string[] configWarnings, string[] excludedRoots, Action<int, int>? progress) =>
+        ScanRoots(roots, signatures, rules, token, configWarnings,
+            MaxSystemFiles, MaxSystemDepth, MaxSystemEntries, MaxSystemBytes,
+            excludedRoots, progress);
+
+    // Testable bounded core with explicit limits.
+    internal static AntivirusSystemResult ScanRoots(string[] roots,
+        AntivirusSignature[] signatures, AntivirusRule[] rules, CancellationToken token,
+        string[] configWarnings, int maxFiles, int maxDepth, int maxEntries,
+        long maxBytes, string[] excludedRoots, Action<int, int>? progress)
+    {
+        var flagged = new List<(string, AntivirusScanResult)>();
+        int scanned = 0, skipped = 0, entries = 0, overflow = 0, validRoots = 0;
+        long bytesScanned = 0;
+        bool truncated = false;
+        var excluded = excludedRoots.Select(NormalizeDir)
+            .Where(x => x.Length > 0).ToArray();
+        var valid = new List<string>();
+        try
+        {
             var stack = new Stack<(string Dir, int Depth)>();
-            stack.Push((rootInfo.FullName, 0));
-            while (stack.Count > 0)
+            foreach (var root in roots.OrderByDescending(x => x, StringComparer.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    var info = new DirectoryInfo(root);
+                    if (!info.Exists || (info.Attributes & FileAttributes.ReparsePoint) != 0)
+                    { skipped++; continue; }
+                    valid.Add(info.FullName); validRoots++;
+                    stack.Push((info.FullName, 0));
+                }
+                catch { skipped++; }
+            }
+            if (validRoots == 0)
+                return new(false, "indisponivel", [], 0, skipped, 0, 0, false,
+                    signatures.Length, 0, []);
+            while (stack.Count > 0 && !truncated)
             {
                 token.ThrowIfCancellationRequested();
                 var (dir, depth) = stack.Pop();
-                IEnumerable<string> entries;
-                try { entries = Directory.EnumerateFileSystemEntries(dir); }
+                string[] children;
+                try { children = Directory.EnumerateFileSystemEntries(dir)
+                    .OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray(); }
                 catch { skipped++; continue; }
-                foreach (var entry in entries)
+                // Push directories in reverse so traversal is deterministic.
+                var dirs = new List<string>();
+                foreach (var entry in children)
                 {
                     token.ThrowIfCancellationRequested();
+                    if (++entries > maxEntries) { truncated = true; break; }
                     try
                     {
                         var attrs = File.GetAttributes(entry);
                         if ((attrs & FileAttributes.ReparsePoint) != 0) { skipped++; continue; }
                         if ((attrs & FileAttributes.Directory) != 0)
                         {
-                            if (depth < MaxFolderDepth) stack.Push((entry, depth + 1));
-                            else skipped++;
+                            var name = Path.GetFileName(entry);
+                            if (depth == 0 && name is "$Recycle.Bin" or
+                                "System Volume Information" or "Recovery")
+                            { skipped++; continue; }
+                            if (IsExcluded(entry, excluded)) { skipped++; continue; }
+                            if (depth < maxDepth) dirs.Add(entry);
+                            else { skipped++; truncated = true; }
                             continue;
                         }
+                        if (IsExcluded(entry, excluded)) { skipped++; continue; }
                         var ext = Path.GetExtension(entry).ToLowerInvariant();
                         if (!ExecutableExtensions.Contains(ext) &&
                             !DocumentExtensions.Contains(ext)) { skipped++; continue; }
-                        if (scanned >= MaxFolderFiles) { truncated = true; continue; }
+                        if (scanned >= maxFiles) { truncated = true; skipped++; continue; }
+                        long length = new FileInfo(entry).Length;
+                        if (length > maxBytes - bytesScanned)
+                        { truncated = true; skipped++; continue; }
                         var scan = Scan(entry, signatures, rules, token, configWarnings);
-                        scanned++;
-                        if (scan.Accepted && scan.Verdict != "sem-sinais")
-                            flagged.Add((entry, scan));
-                        else if (!scan.Accepted) skipped++;
+                        scanned++; bytesScanned += length;
+                        if (progress is not null && scanned % 100 == 0)
+                            progress(scanned, flagged.Count + overflow);
+                        if (!scan.Accepted) skipped++;
+                        else if (scan.Verdict != "sem-sinais")
+                        {
+                            if (flagged.Count < MaxFlaggedStored) flagged.Add((entry, scan));
+                            else overflow++;
+                        }
                     }
                     catch (OperationCanceledException) { throw; }
                     catch { skipped++; }
                 }
+                for (int i = dirs.Count - 1; i >= 0; i--)
+                    stack.Push((dirs[i], depth + 1));
             }
-            return new(true, truncated ? "truncado" : "concluido", scanned, skipped,
-                truncated, signatures.Length, flagged.ToArray());
+            progress?.Invoke(scanned, flagged.Count + overflow);
+            return new(true, truncated ? "truncado" : "concluido",
+                valid.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray(),
+                scanned, skipped, entries, bytesScanned, truncated,
+                signatures.Length, overflow, flagged.ToArray());
         }
         catch (OperationCanceledException) { throw; }
-        catch { return new(false, "indisponivel", scanned, skipped, truncated,
-            signatures.Length, flagged.ToArray()); }
+        catch
+        {
+            return new(false, "indisponivel", valid.ToArray(), scanned, skipped,
+                entries, bytesScanned, truncated, signatures.Length, overflow,
+                flagged.ToArray());
+        }
+    }
+
+    private static string NormalizeDir(string path)
+    {
+        try { return Path.GetFullPath(path).TrimEnd(
+            Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar); }
+        catch { return ""; }
+    }
+
+    private static bool IsExcluded(string path, string[] excluded)
+    {
+        var full = NormalizeDir(path);
+        return excluded.Any(x => full.Equals(x, StringComparison.OrdinalIgnoreCase) ||
+            full.StartsWith(x + Path.DirectorySeparatorChar,
+                StringComparison.OrdinalIgnoreCase));
     }
 
     private static double Entropy(byte[] data)

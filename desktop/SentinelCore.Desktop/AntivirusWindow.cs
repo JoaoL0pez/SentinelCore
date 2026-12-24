@@ -26,6 +26,8 @@ internal sealed class AntivirusWindow : Window
         var result = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8),
             Text = "Nenhuma vistoria feita nesta janela ainda." };
         var chooseFolder = new Button { Content = "Escolher pasta e varrer…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var systemScan = new Button { Content = "Varredura completa do sistema (escolhida, com limites)…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var cancelScan = new Button { Content = "Cancelar varredura do sistema", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var quarantine = new Button { Content = "Mover sinalizados para quarentena reversível", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var undo = new Button { Content = "Desfazer quarentena", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var monitor = new Button { Content = "Monitorar Downloads (opcional): desligado", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
@@ -45,7 +47,7 @@ internal sealed class AntivirusWindow : Window
         var emailCheck = new Button { Content = "Proteção de e-mail: conferir e-mail colado…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var emailFile = new Button { Content = "Proteção de e-mail: escolher arquivo .eml e analisar anexos…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var close = new Button { Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
-        panel.Children.Add(choose); panel.Children.Add(chooseFolder); panel.Children.Add(result);
+        panel.Children.Add(choose); panel.Children.Add(chooseFolder); panel.Children.Add(systemScan); panel.Children.Add(cancelScan); panel.Children.Add(result);
         panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(ransomwareBackup); panel.Children.Add(ransomwareCheck); panel.Children.Add(ransomwareRestore); panel.Children.Add(urlBox); panel.Children.Add(urlCheck); panel.Children.Add(urlOpen); panel.Children.Add(emailBox); panel.Children.Add(emailCheck); panel.Children.Add(emailFile); panel.Children.Add(close);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
@@ -105,6 +107,64 @@ internal sealed class AntivirusWindow : Window
             }
             catch (OperationCanceledException) { result.Text = "Varredura cancelada."; }
             finally { choose.IsEnabled = true; chooseFolder.IsEnabled = true; }
+        };
+
+        CancellationTokenSource? systemCts = null;
+        cancelScan.Click += (_, _) => systemCts?.Cancel();
+        systemScan.Click += async (_, _) =>
+        {
+            var roots = AntivirusScan.ProductionSystemRoots();
+            if (roots.Length == 0)
+            { result.Text = "Nenhuma unidade local fixa pronta encontrada; varredura não iniciada."; return; }
+            if (MessageBox.Show(this,
+                    $"Varrer o sistema nas unidades locais fixas ({string.Join(", ", roots)})?\n\n" +
+                    $"Limites: até {AntivirusScan.MaxSystemFiles} arquivos de risco/documento, " +
+                    $"profundidade {AntivirusScan.MaxSystemDepth}, {AntivirusScan.MaxSystemEntries} entradas e " +
+                    $"{AntivirusScan.MaxSystemBytes >> 30} GiB vistoriados. Links/junções, Lixeira, " +
+                    "System Volume Information, Recovery e os dados do SentinelCore (quarentena/backup) são ignorados. " +
+                    "Se um limite for atingido, o resultado é parcial e isso será declarado. " +
+                    "Nada é executado, enviado, excluído ou movido; quarentena só depois, com sua confirmação. " +
+                    "Sem sinais não é garantia de sistema limpo; o Defender continua sendo a proteção principal.",
+                    "Confirmar varredura completa do sistema",
+                    MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+            choose.IsEnabled = false; chooseFolder.IsEnabled = false;
+            systemScan.IsEnabled = false; quarantine.IsEnabled = false; flagged.Clear();
+            systemCts = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+            cancelScan.IsEnabled = true;
+            try
+            {
+                var system = await Task.Run(() => AntivirusScan.ScanSystemProduction(
+                    systemCts.Token,
+                    (scanned, found) => Dispatcher.Invoke(() =>
+                        result.Text = $"Varrendo o sistema… {scanned} arquivo(s) vistoriado(s), {found} sinalizado(s) até agora.")));
+                var lines = new List<string>
+                {
+                    $"Varredura do sistema ({string.Join(", ", system.Roots)}): " +
+                    $"{system.Scanned} arquivo(s) vistoriado(s), {system.Skipped} ignorado(s), " +
+                    $"{system.Entries} entrada(s) percorrida(s), {system.BytesScanned} bytes, " +
+                    $"{system.SignatureCount} assinatura(s) local(is)" +
+                    (system.Truncated ? " — LIMITE ATINGIDO: resultado PARCIAL, não cobre todo o sistema." : ".")
+                };
+                foreach (var (path, scan) in system.Flagged)
+                {
+                    lines.Add($"• {path} — {scan.Verdict} · SHA-256 {scan.Sha256}");
+                    foreach (var f in scan.Findings)
+                        lines.Add($"    [{f.Severity}] {f.Rule}: {f.Detail}");
+                    flagged.Add((path, scan));
+                }
+                if (system.FlaggedOverflow > 0)
+                    lines.Add($"Mais {system.FlaggedOverflow} arquivo(s) sinalizado(s) além dos {AntivirusScan.MaxFlaggedStored} listados; trate pelo Defender e repita por pastas.");
+                if (system.Flagged.Length == 0 && system.FlaggedOverflow == 0)
+                    lines.Add("Nenhum sinal nas regras/assinaturas locais; isso não é garantia de sistema limpo.");
+                result.Text = string.Join("\n", lines);
+                quarantine.IsEnabled = flagged.Count > 0;
+            }
+            catch (OperationCanceledException) { result.Text = "Varredura do sistema cancelada; resultado parcial não foi presumido como completo."; }
+            finally
+            {
+                cancelScan.IsEnabled = false; systemCts.Dispose(); systemCts = null;
+                choose.IsEnabled = true; chooseFolder.IsEnabled = true; systemScan.IsEnabled = true;
+            }
         };
         quarantine.Click += async (_, _) =>
         {

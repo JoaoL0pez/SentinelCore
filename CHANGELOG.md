@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- DESK-37: varredura completa do sistema escolhida pelo usuário, com limites declarados — unidades locais fixas prontas, até 5.000 arquivos de risco/documento, profundidade 16, 200.000 entradas e 2 GiB vistoriados, progresso e cancelamento, truncamento declarado como resultado parcial, quarentena reversível só com confirmação separada; sem sinais não é garantia de sistema limpo. Ver `docs/evidencias/DESK-37-VARREDURA-SISTEMA.md`.
+
 - DESK-36: proteção de e-mail e anexos com análise local — colar e-mail ou escolher `.eml`: Reply-To/Return-Path divergentes, nome de remetente imitando marca, SPF/DKIM/DMARC falhos, isca/pedido de senha, links embutidos pelas regras DESK-34 e anexos por nome/tipo (executável, extensão dupla, macros, HTML, compactado); nada é enviado, link não é acessado e anexo não é aberto/extraído; sem sinais não é garantia. Ver `docs/evidencias/DESK-36-EMAIL-ANEXOS.md`.
 
 - DESK-35: correções da revisão cruzada — URL com credenciais ou IP local/privado (faixas completas IPv4/IPv6) não é mais aberta nem após confirmação; `assinaturas.json`/`regras.json` inválidos geram aviso visível na vistoria em vez de cair silenciosamente para o padrão. Ver `docs/evidencias/DESK-35-REVISAO.md`.

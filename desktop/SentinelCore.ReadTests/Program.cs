@@ -280,6 +280,7 @@ try
     SentinelCore.ReadTests.SafeUrlTests.Run();
     SentinelCore.ReadTests.ReviewFixesTests.Run();
     SentinelCore.ReadTests.EmailGuardTests.Run();
+    SentinelCore.ReadTests.AntivirusSystemTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
