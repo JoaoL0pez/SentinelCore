@@ -14,6 +14,19 @@ public partial class App : Application
             Shutdown(RepairProduction.RunElevatedHelper(e.Args) ? 0 : 1);
             return;
         }
+        if (e.Args.Length == 1 && e.Args[0] == AntivirusRulesSchedule.ScheduledFlag)
+        {
+            var config = AntivirusRulesSchedule.LoadConfig(
+                AntivirusRulesSchedule.ProductionSchedulePath());
+            var report = AntivirusRulesSchedule.ProductionReportPath();
+            if (config is { Enabled: true } && report is not null)
+                AntivirusRulesSchedule.RunScheduledScan(config.Folder, report,
+                    AntivirusScan.LoadLocalSignatures(AntivirusScan.ProductionSignaturesPath()),
+                    AntivirusRulesSchedule.LoadLocalRules(AntivirusRulesSchedule.ProductionRulesPath()),
+                    default);
+            Shutdown(0);
+            return;
+        }
         using var identity = WindowsIdentity.GetCurrent();
         if (new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
         {

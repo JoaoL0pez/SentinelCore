@@ -29,9 +29,10 @@ internal sealed class AntivirusWindow : Window
         var undo = new Button { Content = "Desfazer quarentena", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var monitor = new Button { Content = "Monitorar Downloads (opcional): desligado", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var active = new Button { Content = "Processos ativos sinalizados…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var schedule = new Button { Content = "Varredura agendada semanal de Downloads (opcional): alternar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var close = new Button { Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         panel.Children.Add(choose); panel.Children.Add(chooseFolder); panel.Children.Add(result);
-        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(monitor); panel.Children.Add(close);
+        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(close);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
         var flagged = new List<(string Path, AntivirusScanResult Scan)>();
@@ -216,6 +217,29 @@ internal sealed class AntivirusWindow : Window
             }
             monitor.Content = "Monitorar Downloads (opcional): ligado — clique para desligar";
             result.Text = "Monitorando novos arquivos em Downloads enquanto esta janela estiver aberta. Arquivo sinalizado gera alerta; quarentena só com sua confirmação.";
+        };
+        schedule.Click += async (_, _) =>
+        {
+            var current = AntivirusRulesSchedule.LoadConfig(
+                AntivirusRulesSchedule.ProductionSchedulePath());
+            var downloads = DownloadsMonitorCore.ProductionDownloadsPath();
+            if (downloads is null) { result.Text = "Pasta Downloads não encontrada; agendamento não alterado."; return; }
+            bool enable = current is not { Enabled: true };
+            var config = new ScheduledScanConfig(enable, downloads, DayOfWeek.Monday, 9, 0);
+            if (MessageBox.Show(this,
+                    enable
+                        ? "Agendar varredura semanal de Downloads (segunda, 09:00)? Ela só gera relatório local; nunca quarentena, exclui ou executa arquivos."
+                        : "Remover a varredura agendada semanal?",
+                    "Varredura agendada opcional", MessageBoxButton.OKCancel,
+                    MessageBoxImage.Question) != MessageBoxResult.OK) return;
+            schedule.IsEnabled = false;
+            var ok = await Task.Run(() =>
+                AntivirusRulesSchedule.SetScheduledProduction(enable, config));
+            schedule.IsEnabled = true;
+            result.Text = ok
+                ? enable ? $"Varredura semanal agendada. Próxima: {AntivirusRulesSchedule.NextRun(config, DateTimeOffset.Now):g}. Somente relatório local."
+                         : "Varredura agendada removida."
+                : "Não foi possível alterar o agendamento; nada foi presumido.";
         };
         Closed += (_, _) => watcher?.Dispose();
         close.Click += (_, _) => Close();

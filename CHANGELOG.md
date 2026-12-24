@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- DESK-32: regras locais tipo YARA (textos literais any/all/mínimo, JSON do usuário nunca baixado) e varredura agendada semanal opcional de Downloads somente com relatório local, sem quarentena/exclusão/execução automática. Ver `docs/evidencias/DESK-32-REGRAS-AGENDADA.md`.
+
 - DESK-31: SignPath preparado (não enviado) e quarentena consentida de processo ativo escolhido.
 
 - DESK-30: monitoramento em tempo real opcional da pasta Downloads (desligado por padrão, só primeiro nível, downloads parciais ignorados), alerta ao sinalizar e quarentena reversível somente com consentimento. Ver `docs/evidencias/DESK-30-DOWNLOADS.md`.

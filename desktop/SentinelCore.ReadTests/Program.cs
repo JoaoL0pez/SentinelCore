@@ -275,6 +275,7 @@ try
     SentinelCore.ReadTests.AntivirusFolderTests.Run();
     SentinelCore.ReadTests.DownloadsMonitorTests.Run();
     SentinelCore.ReadTests.ActiveProcessTests.Run();
+    SentinelCore.ReadTests.AntivirusRulesScheduleTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }

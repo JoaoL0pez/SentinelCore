@@ -96,13 +96,18 @@ internal static partial class AntivirusScan
     }
 
     internal static AntivirusScanResult ScanProduction(string path, CancellationToken token) =>
-        Scan(path, LoadLocalSignatures(ProductionSignaturesPath()), token);
+        Scan(path, LoadLocalSignatures(ProductionSignaturesPath()),
+            AntivirusRulesSchedule.LoadLocalRules(AntivirusRulesSchedule.ProductionRulesPath()), token);
 
     internal static AntivirusScanResult Scan(string path, CancellationToken token) =>
         Scan(path, EmbeddedSignatures, token);
 
     internal static AntivirusScanResult Scan(string path,
-        AntivirusSignature[] signatures, CancellationToken token)
+        AntivirusSignature[] signatures, CancellationToken token) =>
+        Scan(path, signatures, AntivirusRulesSchedule.EmbeddedRules, token);
+
+    internal static AntivirusScanResult Scan(string path,
+        AntivirusSignature[] signatures, AntivirusRule[] rules, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var name = Path.GetFileName(path);
@@ -159,6 +164,7 @@ internal static partial class AntivirusScan
                 findings.Add(new("nome-isca", "suspeito",
                     "Nome de documento financeiro com extensão executável/script."));
 
+            findings.AddRange(AntivirusRulesSchedule.Evaluate(rules, name, head));
             var text = Encoding.Latin1.GetString(head);
             foreach (Match match in SuspiciousPattern().Matches(text).Take(8))
                 findings.Add(new("padrao-script", "suspeito",
@@ -189,12 +195,17 @@ internal static partial class AntivirusScan
     internal const int MaxFolderDepth = 8;
 
     internal static AntivirusFolderResult ScanFolderProduction(string root, CancellationToken token) =>
-        ScanFolder(root, LoadLocalSignatures(ProductionSignaturesPath()), token);
+        ScanFolder(root, LoadLocalSignatures(ProductionSignaturesPath()),
+            AntivirusRulesSchedule.LoadLocalRules(AntivirusRulesSchedule.ProductionRulesPath()), token);
 
     // Bounded recursive scan of a user-chosen folder: risk/document
     // extensions only, reparse points skipped, truncation declared.
     internal static AntivirusFolderResult ScanFolder(string root,
-        AntivirusSignature[] signatures, CancellationToken token)
+        AntivirusSignature[] signatures, CancellationToken token) =>
+        ScanFolder(root, signatures, AntivirusRulesSchedule.EmbeddedRules, token);
+
+    internal static AntivirusFolderResult ScanFolder(string root,
+        AntivirusSignature[] signatures, AntivirusRule[] rules, CancellationToken token)
     {
         var flagged = new List<(string, AntivirusScanResult)>();
         int scanned = 0, skipped = 0;
@@ -231,7 +242,7 @@ internal static partial class AntivirusScan
                         if (!ExecutableExtensions.Contains(ext) &&
                             !DocumentExtensions.Contains(ext)) { skipped++; continue; }
                         if (scanned >= MaxFolderFiles) { truncated = true; continue; }
-                        var scan = Scan(entry, signatures, token);
+                        var scan = Scan(entry, signatures, rules, token);
                         scanned++;
                         if (scan.Accepted && scan.Verdict != "sem-sinais")
                             flagged.Add((entry, scan));
