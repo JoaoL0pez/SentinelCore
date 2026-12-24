@@ -30,9 +30,12 @@ internal sealed class AntivirusWindow : Window
         var monitor = new Button { Content = "Monitorar Downloads (opcional): desligado", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var active = new Button { Content = "Processos ativos sinalizados…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var schedule = new Button { Content = "Varredura agendada semanal de Downloads (opcional): alternar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var ransomwareBackup = new Button { Content = "Proteção ransomware: escolher pasta e criar backup versionado…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var ransomwareCheck = new Button { Content = "Proteção ransomware: verificar alterações suspeitas da pasta…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var ransomwareRestore = new Button { Content = "Proteção ransomware: restaurar último backup da pasta…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var close = new Button { Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         panel.Children.Add(choose); panel.Children.Add(chooseFolder); panel.Children.Add(result);
-        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(close);
+        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(ransomwareBackup); panel.Children.Add(ransomwareCheck); panel.Children.Add(ransomwareRestore); panel.Children.Add(close);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
         var flagged = new List<(string Path, AntivirusScanResult Scan)>();
@@ -240,6 +243,72 @@ internal sealed class AntivirusWindow : Window
                 ? enable ? $"Varredura semanal agendada. Próxima: {AntivirusRulesSchedule.NextRun(config, DateTimeOffset.Now):g}. Somente relatório local."
                          : "Varredura agendada removida."
                 : "Não foi possível alterar o agendamento; nada foi presumido.";
+        };
+
+        ransomwareBackup.Click += async (_, _) =>
+        {
+            var dialog = new OpenFolderDialog { Title = "Escolher pasta para proteger com backup versionado" };
+            if (dialog.ShowDialog(this) != true) return;
+            if (MessageBox.Show(this,
+                    "Criar backup versionado local desta pasta? Os originais não são alterados. O backup fica neste computador; ele não garante recuperação se o disco de backup também for atingido.",
+                    "Proteção ransomware opcional", MessageBoxButton.OKCancel,
+                    MessageBoxImage.Question) != MessageBoxResult.OK) return;
+            ransomwareBackup.IsEnabled = false;
+            try
+            {
+                var snap = await Task.Run(() =>
+                    RansomwareBackup.CreateSnapshotProduction(dialog.FolderName, lifetime));
+                result.Text = snap.Accepted
+                    ? $"Backup versionado criado: {snap.Files} arquivo(s), {snap.Bytes} bytes{(snap.Truncated ? " (parcial, limite atingido)" : "")}. Originais intactos."
+                    : $"Backup não criado ({snap.State}); nada foi alterado.";
+            }
+            catch (OperationCanceledException) { result.Text = "Backup cancelado."; }
+            finally { ransomwareBackup.IsEnabled = true; }
+        };
+        ransomwareCheck.Click += async (_, _) =>
+        {
+            var dialog = new OpenFolderDialog { Title = "Escolher pasta protegida para verificar" };
+            if (dialog.ShowDialog(this) != true) return;
+            var root = RansomwareBackup.ProductionBackupRoot();
+            var latest = root is null ? null :
+                RansomwareBackup.LatestSnapshot(dialog.FolderName, root);
+            if (latest is null) { result.Text = "Nenhum backup desta pasta ainda; crie um backup versionado primeiro."; return; }
+            ransomwareCheck.IsEnabled = false;
+            try
+            {
+                var check = await Task.Run(() =>
+                    RansomwareBackup.CheckChanges(dialog.FolderName, latest, lifetime));
+                result.Text = check.Accepted
+                    ? $"Alterações desde o último backup: {check.Changed} alterado(s), {check.Deleted} excluído(s), {check.Added} novo(s)." +
+                      (check.Suspicious ? "\nSinais suspeitos: " + string.Join("; ", check.Signals) : "\nSem sinais de alteração em massa ou nota de resgate.")
+                    : "Verificação indisponível; nada foi presumido.";
+            }
+            catch (OperationCanceledException) { result.Text = "Verificação cancelada."; }
+            finally { ransomwareCheck.IsEnabled = true; }
+        };
+        ransomwareRestore.Click += async (_, _) =>
+        {
+            var dialog = new OpenFolderDialog { Title = "Escolher pasta para restaurar do último backup" };
+            if (dialog.ShowDialog(this) != true) return;
+            var root = RansomwareBackup.ProductionBackupRoot();
+            var latest = root is null ? null :
+                RansomwareBackup.LatestSnapshot(dialog.FolderName, root);
+            if (root is null || latest is null) { result.Text = "Nenhum backup desta pasta ainda; nada para restaurar."; return; }
+            if (MessageBox.Show(this,
+                    "Restaurar o último backup versionado nesta pasta? Arquivos diferentes atuais serão preservados antes de serem substituídos; nada é excluído.",
+                    "Confirmar restauração", MessageBoxButton.OKCancel,
+                    MessageBoxImage.Warning) != MessageBoxResult.OK) return;
+            ransomwareRestore.IsEnabled = false;
+            try
+            {
+                var restored = await Task.Run(() => RansomwareBackup.RestoreSnapshot(
+                    latest, dialog.FolderName, root, true, DateTimeOffset.Now, lifetime));
+                result.Text = restored.Accepted
+                    ? $"Restauração concluída: {restored.Restored} arquivo(s) restaurado(s), {restored.Skipped} já igual(is), {restored.Preserved} atual(is) preservado(s)."
+                    : $"Restauração não concluída ({restored.State}); confira antes de tentar de novo.";
+            }
+            catch (OperationCanceledException) { result.Text = "Restauração cancelada."; }
+            finally { ransomwareRestore.IsEnabled = true; }
         };
         Closed += (_, _) => watcher?.Dispose();
         close.Click += (_, _) => Close();

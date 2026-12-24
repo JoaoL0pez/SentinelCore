@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- DESK-33: proteção ransomware opcional para pastas escolhidas — backup versionado local com manifesto SHA-256, retenção limitada aos snapshots próprios, verificação de alterações suspeitas (nota de resgate, extensões típicas, alteração em massa) e restauração somente com confirmação preservando arquivos atuais diferentes; backup no mesmo computador não garante recuperação. Ver `docs/evidencias/DESK-33-RANSOMWARE-BACKUP.md`.
+
 - DESK-32: regras locais tipo YARA (textos literais any/all/mínimo, JSON do usuário nunca baixado) e varredura agendada semanal opcional de Downloads somente com relatório local, sem quarentena/exclusão/execução automática. Ver `docs/evidencias/DESK-32-REGRAS-AGENDADA.md`.
 
 - DESK-31: SignPath preparado (não enviado) e quarentena consentida de processo ativo escolhido.
