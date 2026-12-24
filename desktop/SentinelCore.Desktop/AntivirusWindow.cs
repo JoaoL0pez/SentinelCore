@@ -38,9 +38,15 @@ internal sealed class AntivirusWindow : Window
             ToolTip = "Cole um link recebido para conferir antes de abrir" };
         var urlCheck = new Button { Content = "Navegação segura: conferir link colado…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var urlOpen = new Button { Content = "Abrir link conferido no navegador…", IsEnabled = false, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var emailBox = new TextBox { Margin = new Thickness(0, 3, 0, 3), Height = 80,
+            AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            ToolTip = "Cole o e-mail recebido (cabeçalhos e corpo) para conferir localmente" };
+        var emailCheck = new Button { Content = "Proteção de e-mail: conferir e-mail colado…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var emailFile = new Button { Content = "Proteção de e-mail: escolher arquivo .eml e analisar anexos…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var close = new Button { Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         panel.Children.Add(choose); panel.Children.Add(chooseFolder); panel.Children.Add(result);
-        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(ransomwareBackup); panel.Children.Add(ransomwareCheck); panel.Children.Add(ransomwareRestore); panel.Children.Add(urlBox); panel.Children.Add(urlCheck); panel.Children.Add(urlOpen); panel.Children.Add(close);
+        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(ransomwareBackup); panel.Children.Add(ransomwareCheck); panel.Children.Add(ransomwareRestore); panel.Children.Add(urlBox); panel.Children.Add(urlCheck); panel.Children.Add(urlOpen); panel.Children.Add(emailBox); panel.Children.Add(emailCheck); panel.Children.Add(emailFile); panel.Children.Add(close);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
         var flagged = new List<(string Path, AntivirusScanResult Scan)>();
@@ -339,6 +345,30 @@ internal sealed class AntivirusWindow : Window
             var target = lastUrlText.Contains("://") ? lastUrlText : "https://" + lastUrlText;
             try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); }
             catch { result.Text = "Não foi possível abrir o navegador; o link não foi aberto."; }
+        };
+        emailCheck.Click += (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(emailBox.Text))
+            { result.Text = "Cole o e-mail (cabeçalhos e corpo) na caixa acima e confira de novo. Nada é enviado."; return; }
+            result.Text = EmailGuard.Describe(EmailGuard.Analyze(emailBox.Text));
+        };
+        emailFile.Click += async (_, _) =>
+        {
+            var dialog = new OpenFileDialog { Title = "Escolher e-mail .eml para analisar",
+                Filter = "E-mail (*.eml)|*.eml|Todos os arquivos (*.*)|*.*" };
+            if (dialog.ShowDialog(this) != true) return;
+            emailFile.IsEnabled = false;
+            try
+            {
+                var info = new FileInfo(dialog.FileName);
+                if (info.Length > EmailGuard.MaxEmlBytes)
+                { result.Text = "Arquivo maior que o limite de análise; anexos não foram abertos nem extraídos."; return; }
+                var bytes = await File.ReadAllBytesAsync(dialog.FileName, lifetime);
+                result.Text = EmailGuard.Describe(EmailGuard.AnalyzeEmlBytes(bytes));
+            }
+            catch (OperationCanceledException) { result.Text = "Análise de e-mail cancelada."; }
+            catch { result.Text = "Não foi possível ler o arquivo; nada foi aberto nem presumido."; }
+            finally { emailFile.IsEnabled = true; }
         };
         Closed += (_, _) => watcher?.Dispose();
         close.Click += (_, _) => Close();

@@ -50,6 +50,7 @@
     <Compile Include="../SentinelCore.Desktop/AntivirusRulesSchedule.cs" Link="AntivirusRulesSchedule.cs" />
     <Compile Include="../SentinelCore.Desktop/RansomwareBackup.cs" Link="RansomwareBackup.cs" />
     <Compile Include="../SentinelCore.Desktop/SafeUrl.cs" Link="SafeUrl.cs" />
+    <Compile Include="../SentinelCore.Desktop/EmailGuard.cs" Link="EmailGuard.cs" />
     <Compile Include="../SentinelCore.Desktop/StartupProduction.cs" Link="StartupProduction.cs" />
     <Compile Include="../SentinelCore.Desktop/RepairProduction.cs" Link="RepairProduction.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenanceCleanupFlow.cs" Link="MaintenanceCleanupFlow.cs" />
