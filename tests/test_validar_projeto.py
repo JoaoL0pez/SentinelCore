@@ -950,7 +950,9 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('flagged realtime file alert only never moved', 'benign realtime file raises no alert', 'partial download never realtime eligible', 'own data excluded from realtime watch', 'recycle system folders excluded realtime', 'file outside watched roots never eligible', 'bounded queue dedupe saturation drop declared', 'logon task arguments fixed limited flag only', 'realtime config off by default round trips', 'alert record bounded oldest falls off'), 1)] +
                          ['DESK-38 realtime system monitor optional: 10 tests passed.'] +
                          [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('valid feed parsed version and signatures', 'invalid entry or schema rejects whole feed', 'oversized empty and bad version feed refused', 'newer feed stored atomically status visible', 'older feed downgrade refused previous kept', 'same version feed already updated kept', 'invalid feed update keeps previous no temp left', 'merge dedupes hash keeping strongest severity', 'feed signature matches scan flagged once', 'official feed url fixed absent status honest'), 1)] +
-                         ['DESK-39 signature feed gesture update local: 10 tests passed.']) + "\n"
+                         ['DESK-39 signature feed gesture update local: 10 tests passed.'] +
+                         [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('valid sha256 lookup url fixed circl host only hash', 'invalid hash never builds lookup url', 'known file response conhecido never safe verdict', 'known malicious response high risk despite trust', 'not found response desconhecido never clean or malicious', 'hash mismatch response unavailable never presumed', 'malformed oversized response unavailable', 'error status response unavailable', 'file name source sanitized bounded', 'describe declares only hash sent file never sent'), 1)] +
+                         ['DESK-40 network reputation hash only gesture: 10 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -1189,7 +1191,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17a_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 287]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 298]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1251,7 +1253,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17c_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 246]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 257]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1983,7 +1985,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1085)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1095)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -2291,7 +2293,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1085)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1095)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

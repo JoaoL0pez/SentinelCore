@@ -21,7 +21,7 @@ internal sealed class AntivirusWindow : Window
           FontWeight = heading ? FontWeights.SemiBold : FontWeights.Normal,
           Margin = new Thickness(0, 4, 0, 8) });
         Label("Vistoria antivírus de arquivos escolhidos", true);
-        Label("Escolha arquivos para conferir SHA-256 e regras locais (executável disfarçado, extensão dupla, padrões de download/execução). Nada é executado nem enviado. Sem sinais não é garantia de arquivo limpo; o Defender continua sendo a proteção principal. Arquivo suspeito pode ir para quarentena reversível, com Desfazer.");
+        Label("Escolha arquivos para conferir SHA-256 e regras locais (executável disfarçado, extensão dupla, padrões de download/execução). Nada é executado; rede só nos botões opcionais por gesto (feed baixa sem enviar dados; reputação envia somente o SHA-256 após confirmação, nunca o arquivo). Sem sinais não é garantia de arquivo limpo; o Defender continua sendo a proteção principal. Arquivo suspeito pode ir para quarentena reversível, com Desfazer.");
         var choose = new Button { Content = "Escolher arquivos e vistoriar…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var result = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8),
             Text = "Nenhuma vistoria feita nesta janela ainda." };
@@ -50,9 +50,10 @@ internal sealed class AntivirusWindow : Window
         var feedUpdate = new Button { Content = "Feed de assinaturas: atualizar agora (só por gesto)…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var feedStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8),
             Text = SignatureFeed.DescribeStatus(SignatureFeed.LoadStatus(SignatureFeed.ProductionFeedPath())) };
+        var reputation = new Button { Content = "Reputação de rede (opcional, só por gesto): escolher arquivo…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var close = new Button { Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         panel.Children.Add(choose); panel.Children.Add(chooseFolder); panel.Children.Add(systemScan); panel.Children.Add(cancelScan); panel.Children.Add(result);
-        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(realtime); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(ransomwareBackup); panel.Children.Add(ransomwareCheck); panel.Children.Add(ransomwareRestore); panel.Children.Add(urlBox); panel.Children.Add(urlCheck); panel.Children.Add(urlOpen); panel.Children.Add(emailBox); panel.Children.Add(emailCheck); panel.Children.Add(emailFile); panel.Children.Add(feedUpdate); panel.Children.Add(feedStatus); panel.Children.Add(close);
+        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(realtime); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(ransomwareBackup); panel.Children.Add(ransomwareCheck); panel.Children.Add(ransomwareRestore); panel.Children.Add(urlBox); panel.Children.Add(urlCheck); panel.Children.Add(urlOpen); panel.Children.Add(emailBox); panel.Children.Add(emailCheck); panel.Children.Add(emailFile); panel.Children.Add(feedUpdate); panel.Children.Add(feedStatus); panel.Children.Add(reputation); panel.Children.Add(close);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
         var flagged = new List<(string Path, AntivirusScanResult Scan)>();
@@ -491,6 +492,46 @@ internal sealed class AntivirusWindow : Window
             }
             catch (OperationCanceledException) { result.Text = "Atualização do feed cancelada; o feed local anterior foi mantido."; }
             finally { feedUpdate.IsEnabled = true; }
+        };
+        reputation.Click += async (_, _) =>
+        {
+            var dialog = new OpenFileDialog { Title = "Escolher arquivo para reputação de rede" };
+            if (dialog.ShowDialog(this) != true) return;
+            reputation.IsEnabled = false;
+            try
+            {
+                var scan = await Task.Run(() => AntivirusScan.ScanProduction(dialog.FileName, lifetime));
+                if (!scan.Accepted || !NetworkReputation.IsValidSha256(scan.Sha256))
+                { result.Text = $"Reputação não consultada: vistoria local indisponível ({scan.State}); nada foi enviado."; return; }
+                if (MessageBox.Show(this,
+                        $"Consultar a reputação de rede de {scan.Name}?\n\n" +
+                        $"Vistoria local: {scan.Verdict} · {scan.Bytes} bytes.\n" +
+                        $"SHA-256: {scan.Sha256}\n\n" +
+                        $"Destino fixo: {NetworkReputation.ServiceHost} (CIRCL hashlookup, base pública de arquivos conhecidos). " +
+                        "Somente o SHA-256 acima será enviado, no caminho da consulta — o arquivo não é enviado (sem conteúdo, nome ou caminho). " +
+                        "O serviço pode registrar/contar consultas e o hash pode identificar um arquivo conhecido; não consulte arquivos confidenciais. " +
+                        "Nada é consultado ao abrir, em segundo plano ou por agendamento. " +
+                        "Arquivo conhecido não é garantia de seguro e hash desconhecido não é malicioso nem limpo; o Defender continua sendo a proteção principal.",
+                        "Confirmar reputação de rede (só o hash)",
+                        MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
+                { result.Text = "Consulta de reputação cancelada; nada foi enviado."; return; }
+                result.Text = "Consultando reputação de rede (somente o SHA-256)…";
+                var rep = await NetworkReputation.LookupProductionAsync(scan.Sha256, lifetime);
+                var lines = new List<string>
+                {
+                    $"• {scan.Name} — vistoria local {scan.Verdict} · {scan.Bytes} bytes",
+                    NetworkReputation.Describe(rep)
+                };
+                foreach (var f in scan.Findings)
+                    lines.Add($"    [{f.Severity}] {f.Rule}: {f.Detail}");
+                result.Text = string.Join("\n", lines);
+                flagged.Clear();
+                if (scan.Verdict != "sem-sinais" || rep.Verdict == "alto-risco")
+                    flagged.Add((dialog.FileName, scan));
+                quarantine.IsEnabled = flagged.Count > 0;
+            }
+            catch (OperationCanceledException) { result.Text = "Consulta de reputação cancelada."; }
+            finally { reputation.IsEnabled = true; }
         };
         Closed += (_, _) => watcher?.Dispose();
         close.Click += (_, _) => Close();
