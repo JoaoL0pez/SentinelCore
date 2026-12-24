@@ -278,6 +278,7 @@ try
     SentinelCore.ReadTests.AntivirusRulesScheduleTests.Run();
     SentinelCore.ReadTests.RansomwareBackupTests.Run();
     SentinelCore.ReadTests.SafeUrlTests.Run();
+    SentinelCore.ReadTests.ReviewFixesTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }

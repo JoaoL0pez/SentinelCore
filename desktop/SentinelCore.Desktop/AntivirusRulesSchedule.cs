@@ -49,15 +49,18 @@ internal static class AntivirusRulesSchedule
 
     // Format: [{"name":"...","severity":"alto|suspeito","strings":["..."],
     // "condition":"any|all|minimum","minimum":2,"extensions":[".ps1"]}]
-    internal static AntivirusRule[] LoadLocalRules(string? path)
+    internal static AntivirusRule[] LoadLocalRules(string? path) =>
+        LoadLocalRulesWithWarning(path).Items;
+
+    internal static (AntivirusRule[] Items, string? Warning) LoadLocalRulesWithWarning(string? path)
     {
         try
         {
-            if (path is null || !File.Exists(path)) return EmbeddedRules;
-            if (new FileInfo(path).Length > (1 << 20)) return EmbeddedRules;
+            if (path is null || !File.Exists(path)) return (EmbeddedRules, null);
+            if (new FileInfo(path).Length > (1 << 20)) return (EmbeddedRules, "regras.json grande demais; usando só regras embutidas.");
             using var doc = JsonDocument.Parse(File.ReadAllText(path));
-            if (doc.RootElement.ValueKind != JsonValueKind.Array) return EmbeddedRules;
-            var list = new List<AntivirusRule>(EmbeddedRules);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array) return (EmbeddedRules, "regras.json inválido (esperado lista); usando só regras embutidas.");
+            var list = new List<AntivirusRule>(EmbeddedRules); int invalid = 0;
             foreach (var item in doc.RootElement.EnumerateArray().Take(256))
             {
                 var name = item.GetProperty("name").GetString() ?? "";
@@ -78,10 +81,11 @@ internal static class AntivirusRulesSchedule
                     strings.Length > 0 && condition is "any" or "all" or "minimum" &&
                     minimum >= 1 && minimum <= strings.Length)
                     list.Add(new(name, severity, strings, condition, minimum, extensions));
+                else invalid++;
             }
-            return list.ToArray();
+            return (list.ToArray(), invalid > 0 ? $"regras.json: {invalid} entrada(s) inválida(s) ignorada(s)." : null);
         }
-        catch { return EmbeddedRules; }
+        catch { return (EmbeddedRules, "regras.json inválido ou ilegível; usando só regras embutidas."); }
     }
 
     internal static AntivirusFinding[] Evaluate(AntivirusRule[] rules, string fileName, byte[] head)

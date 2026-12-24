@@ -11,7 +11,10 @@ internal sealed record SafeUrlResult(
     bool Accepted, string State, string Verdict, string Host,
     string Scheme, SafeUrlFinding[] Findings)
 {
-    internal bool CanOpen => Accepted && Scheme is "http" or "https";
+    // DESK-35 review fix: credentials or local/private IP never openable,
+    // even after confirmation.
+    internal bool CanOpen => Accepted && Scheme is "http" or "https" &&
+        !Findings.Any(f => f.Rule is "credenciais-na-url" or "ip-local");
 }
 
 internal static class SafeUrl
@@ -94,10 +97,7 @@ internal static class SafeUrl
         {
             Add("suspeito", "host-ip",
                 "Destino é um endereço IP, sem nome de domínio para conferir.");
-            if (ip is not null && (IPAddress.IsLoopback(ip) ||
-                ip.ToString().StartsWith("192.168.", StringComparison.Ordinal) ||
-                ip.ToString().StartsWith("10.", StringComparison.Ordinal) ||
-                ip.ToString().StartsWith("172.16.", StringComparison.Ordinal)))
+            if (ip is not null && IsLocalOrPrivate(ip))
                 Add("alto", "ip-local",
                     "IP local/privado: pode apontar para aparelho da sua rede.");
         }
@@ -165,6 +165,21 @@ internal static class SafeUrl
         return new(true, "analisada", verdict, host, scheme, findings.ToArray());
     }
 
+    internal static bool IsLocalOrPrivate(IPAddress ip)
+    {
+        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+        var b = ip.GetAddressBytes();
+        if (b.Length == 4)
+            return b[0] == 10 || b[0] == 127 ||
+                (b[0] == 172 && b[1] >= 16 && b[1] <= 31) ||
+                (b[0] == 192 && b[1] == 168) ||
+                (b[0] == 169 && b[1] == 254) ||
+                (b[0] == 100 && b[1] >= 64 && b[1] <= 127) ||
+                b[0] == 0;
+        return IPAddress.IsLoopback(ip) || ip.IsIPv6LinkLocal ||
+            ip.IsIPv6SiteLocal || (b.Length == 16 && (b[0] & 0xfe) == 0xfc);
+    }
+
     internal static string Describe(SafeUrlResult result)
     {
         if (!result.Accepted)
@@ -179,6 +194,8 @@ internal static class SafeUrl
         if (result.Findings.Length == 0)
             lines.Add("Nenhum sinal nas regras locais; isso não é garantia de site seguro. " +
                       "Confira o domínio letra a letra antes de digitar senha ou dados.");
+        if (!result.CanOpen && result.Scheme is "http" or "https")
+            lines.Add("Abertura bloqueada: URL com credenciais ou IP local/privado não é aberta pelo SentinelCore.");
         lines.Add("Análise local, sem acessar o site nem enviar a URL.");
         return string.Join("\n", lines);
     }

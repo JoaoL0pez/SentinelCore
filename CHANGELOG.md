@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- DESK-35: correções da revisão cruzada — URL com credenciais ou IP local/privado (faixas completas IPv4/IPv6) não é mais aberta nem após confirmação; `assinaturas.json`/`regras.json` inválidos geram aviso visível na vistoria em vez de cair silenciosamente para o padrão. Ver `docs/evidencias/DESK-35-REVISAO.md`.
+
 - DESK-34: navegação segura de URLs — conferir link colado com análise local (sem rede, sem enviar a URL): marca imitada, credenciais na URL, IP local, encurtador, punycode/homógrafo, download executável e esquema não-web bloqueado; abrir no navegador só com confirmação mostrando o destino real; sem sinais não é garantia de site seguro. Ver `docs/evidencias/DESK-34-NAVEGACAO-SEGURA.md`.
 
 - DESK-33: proteção ransomware opcional para pastas escolhidas — backup versionado local com manifesto SHA-256, retenção limitada aos snapshots próprios, verificação de alterações suspeitas (nota de resgate, extensões típicas, alteração em massa) e restauração somente com confirmação preservando arquivos atuais diferentes; backup no mesmo computador não garante recuperação. Ver `docs/evidencias/DESK-33-RANSOMWARE-BACKUP.md`.

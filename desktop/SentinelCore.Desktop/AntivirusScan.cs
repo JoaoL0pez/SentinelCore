@@ -58,16 +58,20 @@ internal static partial class AntivirusScan
 
     // Local signatures: user-maintained JSON in app data, never downloaded.
     // Format: [{"sha256":"<64 hex>","name":"...","severity":"alto|suspeito"}]
-    internal static AntivirusSignature[] LoadLocalSignatures(string? path)
+    internal static AntivirusSignature[] LoadLocalSignatures(string? path) =>
+        LoadLocalSignaturesWithWarning(path).Items;
+
+    // DESK-35: invalid local JSON is never silent fallback.
+    internal static (AntivirusSignature[] Items, string? Warning) LoadLocalSignaturesWithWarning(string? path)
     {
         try
         {
-            if (path is null || !File.Exists(path)) return EmbeddedSignatures;
+            if (path is null || !File.Exists(path)) return (EmbeddedSignatures, null);
             var info = new FileInfo(path);
-            if (info.Length > (4 << 20)) return EmbeddedSignatures;
+            if (info.Length > (4 << 20)) return (EmbeddedSignatures, "assinaturas.json grande demais; usando só assinaturas embutidas.");
             using var doc = JsonDocument.Parse(File.ReadAllText(path));
-            if (doc.RootElement.ValueKind != JsonValueKind.Array) return EmbeddedSignatures;
-            var list = new List<AntivirusSignature>(EmbeddedSignatures);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array) return (EmbeddedSignatures, "assinaturas.json inválido (esperado lista); usando só assinaturas embutidas.");
+            var list = new List<AntivirusSignature>(EmbeddedSignatures); int invalid = 0;
             foreach (var item in doc.RootElement.EnumerateArray().Take(10000))
             {
                 var hash = item.GetProperty("sha256").GetString() ?? "";
@@ -77,10 +81,11 @@ internal static partial class AntivirusScan
                 if (hash.Length == 64 && hash.All(Uri.IsHexDigit) &&
                     name.Length is > 0 and <= 80 && severity is "alto" or "suspeito")
                     list.Add(new(hash.ToLowerInvariant(), name, severity));
+                else invalid++;
             }
-            return list.ToArray();
+            return (list.ToArray(), invalid > 0 ? $"assinaturas.json: {invalid} entrada(s) inválida(s) ignorada(s)." : null);
         }
-        catch { return EmbeddedSignatures; }
+        catch { return (EmbeddedSignatures, "assinaturas.json inválido ou ilegível; usando só assinaturas embutidas."); }
     }
 
     internal static string? ProductionSignaturesPath()
@@ -95,9 +100,13 @@ internal static partial class AntivirusScan
         catch { return null; }
     }
 
-    internal static AntivirusScanResult ScanProduction(string path, CancellationToken token) =>
-        Scan(path, LoadLocalSignatures(ProductionSignaturesPath()),
-            AntivirusRulesSchedule.LoadLocalRules(AntivirusRulesSchedule.ProductionRulesPath()), token);
+    internal static AntivirusScanResult ScanProduction(string path, CancellationToken token)
+    {
+        var sig = LoadLocalSignaturesWithWarning(ProductionSignaturesPath());
+        var rules = AntivirusRulesSchedule.LoadLocalRulesWithWarning(AntivirusRulesSchedule.ProductionRulesPath());
+        return Scan(path, sig.Items, rules.Items, token,
+            new[] { sig.Warning, rules.Warning }.Where(w => w is not null).Cast<string>().ToArray());
+    }
 
     internal static AntivirusScanResult Scan(string path, CancellationToken token) =>
         Scan(path, EmbeddedSignatures, token);
@@ -107,7 +116,12 @@ internal static partial class AntivirusScan
         Scan(path, signatures, AntivirusRulesSchedule.EmbeddedRules, token);
 
     internal static AntivirusScanResult Scan(string path,
-        AntivirusSignature[] signatures, AntivirusRule[] rules, CancellationToken token)
+        AntivirusSignature[] signatures, AntivirusRule[] rules, CancellationToken token) =>
+        Scan(path, signatures, rules, token, []);
+
+    internal static AntivirusScanResult Scan(string path,
+        AntivirusSignature[] signatures, AntivirusRule[] rules, CancellationToken token,
+        string[] configWarnings)
     {
         token.ThrowIfCancellationRequested();
         var name = Path.GetFileName(path);
@@ -135,6 +149,8 @@ internal static partial class AntivirusScan
             token.ThrowIfCancellationRequested();
 
             var findings = new List<AntivirusFinding>();
+            foreach (var warning in configWarnings)
+                findings.Add(new("config-local-invalida", "info", warning));
             var ext = Path.GetExtension(name).ToLowerInvariant();
             var lower = name.ToLowerInvariant();
 
@@ -194,9 +210,13 @@ internal static partial class AntivirusScan
     internal const int MaxFolderFiles = 512;
     internal const int MaxFolderDepth = 8;
 
-    internal static AntivirusFolderResult ScanFolderProduction(string root, CancellationToken token) =>
-        ScanFolder(root, LoadLocalSignatures(ProductionSignaturesPath()),
-            AntivirusRulesSchedule.LoadLocalRules(AntivirusRulesSchedule.ProductionRulesPath()), token);
+    internal static AntivirusFolderResult ScanFolderProduction(string root, CancellationToken token)
+    {
+        var sig = LoadLocalSignaturesWithWarning(ProductionSignaturesPath());
+        var rules = AntivirusRulesSchedule.LoadLocalRulesWithWarning(AntivirusRulesSchedule.ProductionRulesPath());
+        return ScanFolder(root, sig.Items, rules.Items, token,
+            new[] { sig.Warning, rules.Warning }.Where(w => w is not null).Cast<string>().ToArray());
+    }
 
     // Bounded recursive scan of a user-chosen folder: risk/document
     // extensions only, reparse points skipped, truncation declared.
@@ -205,7 +225,12 @@ internal static partial class AntivirusScan
         ScanFolder(root, signatures, AntivirusRulesSchedule.EmbeddedRules, token);
 
     internal static AntivirusFolderResult ScanFolder(string root,
-        AntivirusSignature[] signatures, AntivirusRule[] rules, CancellationToken token)
+        AntivirusSignature[] signatures, AntivirusRule[] rules, CancellationToken token) =>
+        ScanFolder(root, signatures, rules, token, []);
+
+    internal static AntivirusFolderResult ScanFolder(string root,
+        AntivirusSignature[] signatures, AntivirusRule[] rules, CancellationToken token,
+        string[] configWarnings)
     {
         var flagged = new List<(string, AntivirusScanResult)>();
         int scanned = 0, skipped = 0;
@@ -242,7 +267,7 @@ internal static partial class AntivirusScan
                         if (!ExecutableExtensions.Contains(ext) &&
                             !DocumentExtensions.Contains(ext)) { skipped++; continue; }
                         if (scanned >= MaxFolderFiles) { truncated = true; continue; }
-                        var scan = Scan(entry, signatures, rules, token);
+                        var scan = Scan(entry, signatures, rules, token, configWarnings);
                         scanned++;
                         if (scan.Accepted && scan.Verdict != "sem-sinais")
                             flagged.Add((entry, scan));
