@@ -1,6 +1,5 @@
-"""Prepare embedded mock from the existing UI; compile on Windows only."""
+"""Prepare embedded dashboard; compile on Windows only."""
 from pathlib import Path
-import json
 import os
 import shutil
 import subprocess
@@ -26,36 +25,8 @@ def section(text, start, end, new):
     return text[:a] + new + '\n' + text[b:]
 
 
-def render_mock(root=ROOT):
-    # Existing mock fixtures only; importing does not start a server.
-    import mock_server as mock
-    html = (root/'src/ui.html').read_text(encoding='utf-8')
-    data = {'results':{k:mock.RES[k] for k in ('analise','inicializacao')}}
-    # Prevent script termination if a fixture contains markup.
-    fixture = 'const FIX = ' + json.dumps(data, ensure_ascii=True).replace('<', '\\u003c') + ';\n'
-    csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; connect-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'; frame-src \'none\'">'
-    html = replace_once(html, '<head>', '<head>\n'+csp)
-    html = section(html, '// Bootstrap only from the fragment;', 'const arr =', '')
-    html = section(html, 'async function api(path, body){', 'function toast(', fixture+(root/PROJECT/'mock.js').read_text(encoding='utf-8'))
-    html = section(html, 'async function atualizarStatus(){', 'function tabHist(', (root/PROJECT/'overview.js').read_text(encoding='utf-8'))
-    html = section(html, 'async function baixarArquivo(nome){', "document.addEventListener('click', e => {", "async function baixarArquivo(nome){toast('Download indisponível no protótipo.','erro');}")
-    html = section(html, 'function pgConfig(){', 'async function salvarConfig(){', "function pgConfig(){return '<h1>Configurações</h1><p>Indisponível no protótipo DESK-02.</p>';}")
-    html = section(html, 'async function encerrar(){', '/* ======================= RENDERIZAÇÃO DE RESULTADOS', "async function encerrar(){toast('Feche a janela pelo X.');}")
-    html = replace_once(html, "['diagnostico','Diagnóstico completo']", "['diagnostico','Diagnóstico básico']")
-    html = replace_once(html, "else if (p === 'relatorios') c.innerHTML = pgRelatorios();", "else if (p === 'diagnostico') c.innerHTML = pgDesktopDiagnosis();\n  else if (p === 'relatorios') c.innerHTML = pgRelatorios();")
-    html = replace_once(html, 'S.pag = p; location.hash = p;', 'S.pag = p;')
-    html = section(html, '  if (!TOKEN)', '  montarNav(); render();', "  S.pag = 'visao';")
-    html = replace_once(html, '<title>SentinelCore — painel legado</title>', '<title>SentinelCore — DESK-03E</title>')
-    html = replace_once(html, '<b>SentinelCore</b><span>Painel legado</span>', '<b>SentinelCore</b><span>DESK-03E · LEITURA</span>')
-    html = replace_once(html, 'S.stT = setInterval(() => { tick++; if (!document.hidden || tick % 12 === 0) atualizarStatus(); }, 5000);', 'S.stT = null;')
-    html = html.replace('StationCare.bat', 'aplicativo desktop').replace('Ao vivo', 'Simulado')
-    if 'fetch(' in html or 'X-Token' in html or 'navigator.clipboard' in html or len(html.encode('utf-8')) >= 2*1024*1024:
-        raise ValueError('Unsafe or oversized mock HTML')
-    return html
-
-
 def render_desktop(root=ROOT):
-    """Embed the new read-only dashboard. render_mock remains a legacy regression fixture."""
+    """Embed the read-only dashboard."""
     html = (root/PROJECT/'dashboard.html').read_text(encoding='utf-8')
     script = (root/PROJECT/'dashboard.js').read_text(encoding='utf-8')
     if '</script' in script.lower():

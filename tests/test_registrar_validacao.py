@@ -89,8 +89,8 @@ class RegistroTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'SHA-256'):
             mod.verificar_relatorio(self.root, self.data)
         path.write_bytes(raw)
-        (self.root/'src').mkdir()
-        self.write('src/01_base.ps1', 'changed')
+        (self.root/'desktop').mkdir()
+        self.write('desktop/App.cs', 'changed')
         with self.assertRaisesRegex(ValueError, 'divergente da base'):
             mod.verificar_relatorio(self.root, self.data)
 

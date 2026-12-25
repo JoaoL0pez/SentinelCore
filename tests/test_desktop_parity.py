@@ -99,19 +99,3 @@ class DesktopParityTests(unittest.TestCase):
         else:
             self.fail('Historical PowerShell collector exclusion missing')
 
-    def test_all_legacy_tasks_have_explicit_limited_disposition(self):
-        legacy = (ROOT / 'src/06_tarefas.ps1').read_text(encoding='utf-8-sig')
-        dispatcher = legacy.split('function Executar-Tarefa(')[1].split('default')[0]
-        tasks = re.findall(r"(?m)^\s*'([a-z-]+)'\s*\{", dispatcher)
-        matrix = (ROOT / 'docs/PARIDADE_DESKTOP.md').read_text(encoding='utf-8')
-        table = matrix.split('### Despachante legado e cobertura atual')[1].split('### Capacidades')[0]
-        rows = re.findall(r'(?m)^\| `([a-z-]+)` \| (Parcial|Simulação|Bloqueado) \| (.+) \|$', table)
-        self.assertEqual(len(tasks), 14)
-        self.assertCountEqual(tasks, [row[0] for row in rows])
-        self.assertEqual({key: state for key, state, _ in rows}, {
-            'diagnostico': 'Parcial', 'analise': 'Parcial', 'corrigir': 'Simulação',
-            'limpeza': 'Bloqueado', 'otimizar': 'Bloqueado', 'inicializacao': 'Parcial',
-            'inicializacao-alterar': 'Bloqueado', 'rede': 'Parcial', 'reparo': 'Bloqueado',
-            'atualizacoes-buscar': 'Bloqueado', 'atualizacoes-instalar': 'Bloqueado',
-            'inventario': 'Parcial', 'completa': 'Bloqueado', 'desfazer': 'Bloqueado'})
-        self.assertTrue(all(detail.strip() for _, _, detail in rows))

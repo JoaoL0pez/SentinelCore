@@ -14,7 +14,7 @@ import zipfile
 
 from contexto_integridade import (SERVICE_OUTPUT, SERVICE_REQUIRED, fingerprint,
                                  safe_file, service_bundle_hash)
-from validar_projeto import (PS_TESTS, git_value, native_read_tests_ok,
+from validar_projeto import (git_value, native_read_tests_ok,
                             python_tests_ok, service_build_digest)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,8 +24,7 @@ MANIFEST = 'manifest.json'
 MAX_FILES = 512
 MAX_BYTES = 64 * 1024 * 1024
 MAX_ARCHIVE = MAX_BYTES + 1024 * 1024
-STAGES = ('build_reproducibility', 'build', 'pscheck', 'powershell_51', 'parser',
-          *PS_TESTS, 'python_tests', 'desktop_build', 'desktop_reproducibility',
+STAGES = ('python_tests', 'desktop_build', 'desktop_reproducibility',
           'service_lab_build', 'desktop_read_tests')
 
 

@@ -3,9 +3,8 @@ import hashlib
 from pathlib import Path, PureWindowsPath
 import os
 
-GENERATED = ("StationCare.ps1", "StationCare.bat", "StationCare_Automatico.bat")
-SCOPES = {"src": {".ps1", ".html", ".js", ".css"},
-          "desktop": {".ps1", ".cs", ".xaml", ".csproj", ".manifest", ".js", ".html", ".json", ".svg", ".png", ".ico"},
+GENERATED = ()
+SCOPES = {"desktop": {".ps1", ".cs", ".xaml", ".csproj", ".manifest", ".js", ".html", ".json", ".svg", ".png", ".ico"},
           "tools": {".py", ".ps1"}, "tests": {".py", ".ps1", ".json", ".txt", ".csv"}}
 
 

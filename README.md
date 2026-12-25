@@ -28,10 +28,9 @@ código legado histórico estão em
 [`docs/SEC-01A.md`](docs/SEC-01A.md) e
 [`docs/SEC-01A_AUDITORIA_PROVENIENCIA.md`](docs/SEC-01A_AUDITORIA_PROVENIENCIA.md) e [`docs/MARCA_E_CAPTURAS.md`](docs/MARCA_E_CAPTURAS.md).
 
-O painel HTTP legado histórico (`src/`, `StationCare.ps1`) não faz
-parte do instalador nem do ZIP portátil das releases e não é o
-roteiro de uso do SentinelCore. Não o inicie para testar o produto
-atual; use o executável desktop das Releases.
+O painel HTTP legado histórico foi removido da árvore no DESK-52
+(SEC-01A); ele nunca fez parte do instalador nem do ZIP portátil.
+Use o executável desktop das Releases.
 
 ![Ícone do SentinelCore](desktop/SentinelCore.Desktop/Assets/sentinelcore.png)
 

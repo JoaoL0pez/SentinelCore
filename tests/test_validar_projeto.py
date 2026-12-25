@@ -30,46 +30,10 @@ class ValidationTests(unittest.TestCase):
         self.timeouts.append(timeout)
         if command[0] == "git":
             return 0, {"branch": "feature/doc-02", "rev-parse": "a" * 40, "status": ""}[command[1]], ""
-        if command[1:] == ["tools/build.py", "--check"]:
-            key, default = "build_check", (0, "BUILD_CHECK_OK\n", "")
-        elif command[1] == "tools/build.py":
-            key, default = "build", (0, "2520 linhas\n", "")
-        elif command[1] == "tools/pscheck.py":
-            key, default = "pscheck", (0, "OK: delimitadores balanceados\n", "")
-        elif command[1] == "-m":
+        if command[1] == "-m":
             key, default = "python", (0, "", "Ran 14 tests in 1s\n\nOK\n")
-        elif "-File" in command:
-            key, default = "ps_test", (0, v.PS_TESTS[command[-1]] + "\n", "")
-            if command[-1] == "tests/FND-03D.ps1":
-                key, default = "fnd03d", (0, self.fnd03d_output(), "")
-            elif command[-1] == "tests/FND-04A.ps1":
-                key, default = "fnd04a", (0, self.fnd04a_output(), "")
-            elif command[-1] == "tests/DESK-03A.ps1":
-                key, default = "desk03a", (0, "\n".join([f"PASS: {i:02d}/8 assertion {i}" for i in range(1,9)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
-            elif command[-1] == "tests/FND-05A.ps1":
-                key, default = "fnd05a", (0, "\n".join([f"PASS: {i:02d}/12 assertion {i}" for i in range(1,13)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
-            elif command[-1] == "tests/FND-05B.ps1":
-                key, default = "fnd05b", (0, "\n".join([f"PASS: {i:02d}/10 assertion {i}" for i in range(1,11)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
-            elif command[-1] == "tests/FND-05C.ps1":
-                key, default = "fnd05c", (0, "\n".join([f"PASS: {i:02d}/12 assertion {i}" for i in range(1,13)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
-            elif command[-1] == "tests/FND-06A.ps1":
-                key, default = "fnd06a", (0, "\n".join([f"PASS: {i:02d}/14 assertion {i}" for i in range(1,15)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
-            elif command[-1] == "tests/FND-06B.ps1":
-                key, default = "fnd06b", (0, "\n".join([f"PASS: {i:02d}/16 assertion {i}" for i in range(1,17)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
-            elif command[-1] == "tests/FND-06C.ps1":
-                key, default = "fnd06c", (0, "\n".join([f"PASS: {i:02d}/20 assertion {i}" for i in range(1,21)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
-            elif command[-1] == "tests/FND-07B.ps1":
-                key, default = "fnd07b", (0, "\n".join([f"PASS: {i:02d}/14 assertion {i}" for i in range(1,15)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
-            elif command[-1] == "tests/FND-08A.ps1":
-                key, default = "fnd08a", (0, "\n".join([f"PASS: {i:02d}/12 assertion {i}" for i in range(1,13)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
-            elif command[-1] == "tests/FND-08B.ps1":
-                key, default = "fnd08b", (0, "\n".join([f"PASS: {i:02d}/12 assertion {i}" for i in range(1,13)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
-            elif command[-1] == "tests/FND-08C.ps1":
-                key, default = "fnd08c", (0, "\n".join([f"PASS: {i:02d}/12 assertion {i}" for i in range(1,13)] + [v.PS_TESTS[command[-1]]]) + "\n", "")
-        elif "PS51_OK" in command[-1]:
-            key, default = "version", (0, "PS51_OK\n", "")
         else:
-            key, default = "parser", (0, "PARSER_OK\n", "")
+            key, default = "other", (0, "", "")
         return self.overrides.get(key, default)
 
     def execute(self, shell="powershell.exe", bypass=False):
@@ -83,19 +47,17 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(json.loads(target.read_bytes()), r)
         self.assertFalse(target.with_name("validacao_resumo.json").exists())
         counts = v.report_counts(r)
-        self.assertEqual(counts["testes_em_etapas_aprovadas"], {"PowerShell": 325, "Python": 14, "C#": 0})
-        self.assertEqual(counts["testes_total_aprovados"], 339)
+        self.assertEqual(counts["testes_em_etapas_aprovadas"], {"Python": 14, "C#": 0})
+        self.assertEqual(counts["testes_total_aprovados"], 14)
 
     def test_full_report_preserves_failed_and_blocked_details(self):
-        self.overrides["parser"] = (1, "fixture output", "fixture error")
+        self.overrides["python"] = (1, "fixture output", "fixture error")
         r = self.execute()
         target = self.root.resolve() / "validacao.json"
         v.write_report(target, r)
         steps = {s["id"]: s for s in json.loads(target.read_bytes())["etapas"]}
-        self.assertEqual(steps["parser"]["stderr"], "fixture error")
-        self.assertEqual(steps["parser"]["stdout"], "fixture output")
-        self.assertIn("motivo", steps["tests/FND-06C.ps1"])
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["PowerShell"], 0)
+        self.assertEqual(steps["python_tests"]["stderr"], "fixture error")
+        self.assertEqual(steps["python_tests"]["stdout"], "fixture output")
 
     def test_counts_do_not_invent_count_for_ambiguous_output(self):
         r = self.execute()
@@ -114,218 +76,15 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         self.assertEqual(r["status"], "aprovado")
         self.assertEqual(r["homologacao_funcional"], "nao executada")
-        self.assertEqual(len(r["sha256_stationcare"]), 64)
-
-    def test_pscheck_false_zero(self):
-        self.overrides["pscheck"] = (0, "linha 1: erro", "")
-        self.assertEqual(self.execute()["status"], "falhou")
-
-    def test_stale_artifact_blocks_regeneration_and_powershell(self):
-        self.overrides["build_check"] = (1, "", "fixture mismatch")
-        result = self.execute()
-        self.assertEqual(result["status"], "falhou")
-        self.assertEqual(result["etapas"][0]["id"], "build_reproducibility")
-        self.assertEqual(result["etapas"][1]["status"], "bloqueado")
-        self.assertFalse(any(c[1:] == ["tools/build.py"] for c in self.calls))
-        self.assertFalse(any(c[0] == "powershell.exe" for c in self.calls))
-
-    def test_build_check_requires_exact_marker_and_no_stderr(self):
-        for out, err in (("", ""), ("BUILD_CHECK_OK", "warning"),
-                         ("BUILD_CHECK_OK\nextra", "")):
-            with self.subTest(out=out, err=err):
-                self.overrides["build_check"] = (0, out, err)
-                self.assertEqual(self.execute()["status"], "falhou")
-
-    def test_build_must_preserve_checked_bytes(self):
-        original = self.fake_run
-        def mutate(root, command, *, timeout=v.TIMEOUT):
-            result = original(root, command, timeout=timeout)
-            if command[1:] == ["tools/build.py"]:
-                (root / "StationCare.bat").write_bytes(b"different")
-            return result
-        with patch.object(v, "run", mutate):
-            result = v.validate(self.root, "powershell.exe")
-        self.assertEqual(result["status"], "falhou")
-        self.assertEqual(result["etapas"][1]["status"], "falhou")
-        self.assertFalse(any(c[0] == "powershell.exe" for c in self.calls))
-
-    def test_build_failure_blocks_parser_and_ps_test(self):
-        self.overrides["build"] = (1, "", "failed")
-        r = self.execute()
-        self.assertEqual(r["status"], "falhou")
-        self.assertFalse(any(c[0] == "powershell.exe" for c in self.calls))
         self.assertIsNone(r["sha256_stationcare"])
-
-    def test_no_powershell(self):
-        self.assertEqual(self.execute(None)["status"], "bloqueado")
-
-    def test_wrong_version(self):
-        self.overrides["version"] = (1, "", "")
-        self.assertEqual(self.execute()["status"], "falhou")
-        self.assertFalse(any("-File" in c for c in self.calls))
-
-    def test_parser_failure_blocks_ps_test(self):
-        self.overrides["parser"] = (1, "syntax error", "")
-        self.assertEqual(self.execute()["status"], "falhou")
-        self.assertFalse(any("-File" in c for c in self.calls))
-
-    def test_no_test_marker(self):
-        self.overrides["ps_test"] = (0, "", "")
-        self.assertEqual(self.execute()["status"], "falhou")
 
     def fnd03d_output(self):
         return "\n".join([f"PASS: {i:02d}/22 assertion {i}" for i in range(1, 23)]
                          + [v.PS_TESTS["tests/FND-03D.ps1"]]) + "\n"
 
-    def test_fnd03d_missing_records_rejected(self):
-        lines = self.fnd03d_output().splitlines()
-        self.overrides["fnd03d"] = (0, "\n".join(lines[:12] + lines[-1:]), "")
-        r = self.execute()
-        self.assertEqual(r["status"], "falhou")
-        self.assertEqual(next(s for s in r["etapas"] if s["id"] == "tests/FND-03D.ps1")["status"], "falhou")
-
-    def test_fnd03d_duplicate_names_rejected(self):
-        output = self.fnd03d_output().replace("22/22 assertion 22", "22/22 assertion 21")
-        self.assertFalse(v.fnd03d_tests_ok(output, ""))
-
-    def test_fnd03d_wrong_number_rejected(self):
-        output = self.fnd03d_output().replace("22/22 assertion 22", "21/22 assertion 22")
-        self.assertFalse(v.fnd03d_tests_ok(output, ""))
-
-    def test_fnd03d_stderr_rejected(self):
-        self.assertFalse(v.fnd03d_tests_ok(self.fnd03d_output(), "unexpected error"))
-
     def fnd04a_output(self):
         return "\n".join([f"PASS: {i:02d}/25 assertion {i}" for i in range(1, 26)]
                          + [v.PS_TESTS["tests/FND-04A.ps1"]]) + "\n"
-
-    def test_fnd04a_incomplete_ledger_rejected(self):
-        self.overrides["fnd04a"] = (0, v.PS_TESTS["tests/FND-04A.ps1"], "")
-        self.assertEqual(self.execute()["status"], "falhou")
-
-    def test_fnd05a_incomplete_ledger_rejected(self):
-        self.overrides["fnd05a"] = (0, v.PS_TESTS["tests/FND-05A.ps1"], "")
-        self.assertEqual(self.execute()["status"], "falhou")
-
-    def test_fnd05b_incomplete_ledger_rejected(self):
-        self.overrides["fnd05b"] = (0, v.PS_TESTS["tests/FND-05B.ps1"], "")
-        self.assertEqual(self.execute()["status"], "falhou")
-
-    def test_fnd05c_incomplete_ledger_rejected(self):
-        self.overrides["fnd05c"] = (0, v.PS_TESTS["tests/FND-05C.ps1"], "")
-        self.assertEqual(self.execute()["status"], "falhou")
-
-    def test_fnd06a_incomplete_ledger_rejected(self):
-        self.overrides["fnd06a"] = (0, v.PS_TESTS["tests/FND-06A.ps1"], "")
-        self.assertEqual(self.execute()["status"], "falhou")
-
-    def test_fnd06b_incomplete_ledger_rejected(self):
-        self.overrides["fnd06b"] = (0, v.PS_TESTS["tests/FND-06B.ps1"], "")
-        self.assertEqual(self.execute()["status"], "falhou")
-
-    def test_fnd06c_incomplete_ledger_rejected(self):
-        self.overrides["fnd06c"] = (0, v.PS_TESTS["tests/FND-06C.ps1"], "")
-        self.assertEqual(self.execute()["status"], "falhou")
-
-    def test_fnd07b_incomplete_ledger_rejected(self):
-        self.overrides["fnd07b"] = (0, v.PS_TESTS["tests/FND-07B.ps1"], "")
-        self.assertEqual(self.execute()["status"], "falhou")
-
-    def test_fnd08a_incomplete_ledger_rejected(self):
-        self.overrides["fnd08a"] = (0, v.PS_TESTS["tests/FND-08A.ps1"], "")
-        self.assertEqual(self.execute()["status"], "falhou")
-
-    def test_fnd08b_incomplete_ledger_rejected(self):
-        self.overrides["fnd08b"] = (0, v.PS_TESTS["tests/FND-08B.ps1"], "")
-        self.assertEqual(self.execute()["status"], "falhou")
-
-    def test_fnd08c_incomplete_ledger_rejected(self):
-        self.overrides["fnd08c"] = (0, v.PS_TESTS["tests/FND-08C.ps1"], "")
-        self.assertEqual(self.execute()["status"], "falhou")
-
-    def test_execution_id_wiring(self):
-        root = Path(__file__).resolve().parents[1]
-        server = (root / "src/07_servidor.ps1").read_text(encoding="utf-8-sig")
-        task = (root / "src/06_tarefas.ps1").read_text(encoding="utf-8-sig")
-        self.assertIn("$E.ExecucaoId = [guid]::NewGuid().ToString('D')", server)
-        self.assertIn("execucao_id = $E.ExecucaoId", server)
-        self.assertIn("Add-Historico $E $status", task)
-        self.assertIn("execucao_id = $E.ExecucaoId", task)
-
-    def test_penalty_group_producers(self):
-        root = Path(__file__).resolve().parents[1]
-        diag = (root / "src/02_diagnostico.ps1").read_text(encoding="utf-8-sig")
-        analysis = (root / "src/03_analise.ps1").read_text(encoding="utf-8-sig")
-        for key in ("CPU-001", "RAM-001", "UPTIME-001", "REBOOT-001", "PNP-001", "STARTUP-001", "DISK-SYSTEM-FREE-001"):
-            self.assertIn("'" + key + "'", diag)
-            self.assertIn("-regraScore '" + key + "'", analysis)
-        self.assertIn("Get-SCPenalidadesDiag $Global:SC.Relatorio $Global:SC.Achados", diag)
-
-    def test_terminal_publication_contract(self):
-        root = Path(__file__).resolve().parents[1]
-        task = (root / "src/06_tarefas.ps1").read_text(encoding="utf-8-sig")
-        server = (root / "src/07_servidor.ps1").read_text(encoding="utf-8-sig")
-        ui = (root / "src/ui.html").read_text(encoding="utf-8-sig")
-        worker = task.split("function Executar-Tarefa", 1)[1]
-        self.assertNotIn("Add-Historico", worker)
-        self.assertNotIn("Pct = 100", worker)
-        finalizer = server.split("function Finalizar-Job", 1)[1].split("function Iniciar-Tarefa", 1)[0]
-        self.assertLess(finalizer.index("EndInvoke"), finalizer.index("Complete-SCTaskState"))
-        self.assertIn("statusExecucao = $(if (-not $E.Rodando)", server)
-        self.assertIn("cancelamentoSolicitado", server)
-        self.assertIn("e.statusExecucao === 'cancelado'", ui)
-        self.assertIn("Math.min(99, Number.isFinite(e.pct)", ui)
-        self.assertNotIn("e.rodando ? Math.max(3, e.pct) : 100", ui)
-
-    def test_risk_ack_catalog_and_gate(self):
-        import re
-        root = Path(__file__).resolve().parents[1]
-        server = (root / "src/07_servidor.ps1").read_text(encoding="utf-8-sig")
-        ui = (root / "src/ui.html").read_text(encoding="utf-8-sig")
-        policy = server.split("function Get-SCTaskRiskDecision", 1)[1].split("function Finalizar-Job", 1)[0]
-        tasks = re.findall(r"'([a-z-]+)'", policy.split("# Rede is always guarded:", 1)[1].split("if (Test-SCRiskConfirmation", 1)[0])
-        self.assertCountEqual(tasks, ["corrigir", "otimizar", "inicializacao-alterar", "rede", "reparo", "atualizacoes-buscar", "atualizacoes-instalar", "desfazer"])
-        catalog = ui.split("const RISCO_LEGADO = Object.freeze({", 1)[1].split("});", 1)[0]
-        self.assertCountEqual(re.findall(r"(?m)^  '?([a-z-]+)'?:", catalog), tasks + ["cancelar-reinicio"])
-        route = server.split("'^/api/executar$'", 1)[1].split("'^/api/cancelar$'", 1)[0]
-        self.assertLess(route.index("Get-SCTaskRiskDecision $corpo"), route.index("Iniciar-Tarefa"))
-        self.assertIn("if (!pedido.confirmacaoRisco) return false;", ui)
-        self.assertIn("return {operacao, aceito:true};", ui)
-        self.assertIn("if (!await confirmar('Confirmar risco da operação'", ui)
-        self.assertNotIn("Reinício cancelado.", ui)
-
-    def test_legacy_cancel_contract(self):
-        root = Path(__file__).resolve().parents[1]
-        server = (root / "src/07_servidor.ps1").read_text(encoding="utf-8-sig")
-        ui = (root / "src/ui.html").read_text(encoding="utf-8-sig")
-        self.assertNotIn("BeginStop", server)
-        self.assertIn("Get-SCCancelDecision $Global:Estado $Script:Job $corpo", server)
-        self.assertIn("{id, forcar:false}", ui)
-        self.assertIn("e.cancelavel === true", ui)
-        self.assertNotIn("Forçar parada", ui)
-
-    def test_cleanup_lab_not_dispatched(self):
-        root = Path(__file__).resolve().parents[1]
-        model = (root / "src/04_limpeza_otimizacao.ps1").read_text(encoding="utf-8-sig").split("function Invoke-SCLimpezaLaboratorio", 1)[1].split("# 4. OTIMIZA", 1)[0]
-        for forbidden in ("Get-Service", "Stop-Service", "Start-Service", "Set-Service", "Remove-Item", "Invoke-Expression", "Start-Process"):
-            self.assertNotIn(forbidden, model)
-        for name in ("06_tarefas.ps1", "07_servidor.ps1", "ui.html"):
-            self.assertNotIn("Invoke-SCLimpezaLaboratorio", (root / "src" / name).read_text(encoding="utf-8-sig"))
-        self.assertIn("Limpeza real bloqueada", (root / "src/04_limpeza_otimizacao.ps1").read_text(encoding="utf-8-sig"))
-
-    def test_legacy_instance_scope_order(self):
-        root = Path(__file__).resolve().parents[1]
-        generated = (root / "StationCare.ps1").read_text(encoding="utf-8-sig")
-        acquire = generated.index("$scOwnedLease = New-SCInstanceLease 'Global\\SentinelCore.Legacy.Server.v1'")
-        self.assertLess(generated.index("if ($Automatico)"), acquire)
-        self.assertLess(acquire, generated.index("$Global:SCConfigFile ="))
-        self.assertLess(acquire, generated.index("$Script:Motor = [runspacefactory]::CreateRunspace()"))
-        self.assertIn("Test-SCParentLease $SCMutexPai $SCMutexPaiPid", generated[:acquire])
-        self.assertIn("SetVariable('SCMutexPai', $scOwnedLease)", generated[acquire:])
-        final = generated.rsplit("} finally {", 1)[-1]
-        self.assertIn("if (Close-SCServerResources $listener $Script:Job $Script:Motor) { Close-SCInstanceLease $scOwnedLease }", final)
-        self.assertIn("throw 'Encerramento do motor nao confirmado.'", final)
-        self.assertTrue(final.rstrip().endswith("exit 0"))
 
     def test_python_suite_and_desktop_repro_get_extended_timeout(self):
         self.desktop_project()
@@ -357,11 +116,6 @@ class ValidationTests(unittest.TestCase):
         self.overrides["python"] = (0, "", "Ran 0 tests in 0s\nOK\n")
         self.assertEqual(self.execute()["status"], "falhou")
 
-    def test_bypass_only_test_process(self):
-        self.execute(bypass=True)
-        self.assertEqual(sum("Bypass" in c for c in self.calls), len(v.PS_TESTS))
-        self.assertTrue(any("Bypass" in c and "-File" in c for c in self.calls))
-
     def test_input_mutation_blocks_approval(self):
         original = self.fake_run
         def mutate(root, command, *, timeout=v.TIMEOUT):
@@ -373,18 +127,6 @@ class ValidationTests(unittest.TestCase):
             r = v.validate(self.root, "powershell.exe")
         self.assertEqual(r["status"], "bloqueado")
         self.assertIn("technical_context", [x["id"] for x in r["etapas"]])
-
-    def test_generated_mutation_blocks_approval(self):
-        original = self.fake_run
-        def mutate(root, command, *, timeout=v.TIMEOUT):
-            result = original(root, command, timeout=timeout)
-            if command[1] == "-m":
-                (root / "StationCare.ps1").write_text("changed")
-            return result
-        with patch.object(v, "run", mutate):
-            r = v.validate(self.root, "powershell.exe")
-        self.assertEqual(r["status"], "bloqueado")
-        self.assertIn("artifact_context", [x["id"] for x in r["etapas"]])
 
     def desktop_project(self):
         p = self.root / "desktop/SentinelCore.Desktop/SentinelCore.Desktop.csproj"

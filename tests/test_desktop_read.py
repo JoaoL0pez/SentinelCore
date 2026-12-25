@@ -88,12 +88,9 @@ class DesktopReadTests(unittest.TestCase):
         self.assertNotIn('WebMessageReceived',cs)
 
     def test_no_mock_status_or_periodic_collection(self):
-        html=d.render_mock()
+        html=d.render_desktop()
         self.assertNotIn('FIX.status',html)
         self.assertNotIn('S.stT = setInterval',html)
-        self.assertIn('Diagnóstico básico · sem índice global',html)
-        self.assertIn('Os outros módulos são simulados ou indisponíveis',html)
-        self.assertIn("v == null ? 'Desconhecido'",html)
 
     def test_native_dependency_packaged_not_script(self):
         csproj=(d.ROOT/d.PROJECT/'SentinelCore.Desktop.csproj').read_text()
@@ -110,10 +107,7 @@ class DesktopReadTests(unittest.TestCase):
             self.assertIsNone(desktop_bundle_hash(root))
 
     def test_native_diagnosis_only_from_host(self):
-        html=d.render_mock()
-        self.assertIn("p === 'diagnostico') c.innerHTML = pgDesktopDiagnosis()",html)
-        self.assertIn("['analise','inicializacao'].includes(body.tarefa)",html)
-        self.assertNotIn("['diagnostico','analise','inicializacao'].includes",html)
+        html=d.render_desktop()
         self.assertIn('Coleta parcial',html)
         cs=(d.ROOT/d.PROJECT/'MainWindow.xaml.cs').read_text()
         self.assertIn('ReadDiagnosis.Evaluate(snapshot)',cs)
@@ -134,9 +128,7 @@ class DesktopReadTests(unittest.TestCase):
             self.assertIn(term,source)
         for term in ('Process.Start','SetValue(','DeleteValue(','RunAs','Bypass','Ping(','HttpClient'):
             self.assertNotIn(term,source)
-        html=d.render_mock()
-        self.assertIn('Coleta de ambiente indisponível',html)
-        self.assertIn('Sem teste de internet, gateway ou DNS',html)
+        html=d.render_desktop()
 
     def test_security_push_only_and_independent(self):
         cs=(d.ROOT/d.PROJECT/'MainWindow.xaml.cs').read_text()
@@ -149,9 +141,7 @@ class DesktopReadTests(unittest.TestCase):
             self.assertIn(term,source)
         for term in ('Process.Start','SetValue(','InvokeMethod','RunAs','Bypass','HttpClient','RecoveryPassword'):
             self.assertNotIn(term,source)
-        html=d.render_mock()
-        self.assertIn('Coleta de segurança indisponível',html)
-        self.assertIn('não avalia todos os perfis do firewall',html)
+        html=d.render_desktop()
 
     def test_network_push_only_and_passive(self):
         cs=(d.ROOT/d.PROJECT/'MainWindow.xaml.cs').read_text()
@@ -163,9 +153,7 @@ class DesktopReadTests(unittest.TestCase):
             self.assertIn(term,source)
         for term in ('Process.Start','Ping(','HttpClient','Dns.GetHost','Socket(','RunAs','Bypass'):
             self.assertNotIn(term,source)
-        html=d.render_mock()
-        self.assertIn('Coleta de rede indisponível',html)
-        self.assertIn('Sem ping, resolução DNS, teste de internet',html)
+        html=d.render_desktop()
 
     def test_ipc_contract_only_linked_to_tests(self):
         core = d.ROOT / "desktop/SentinelCore.Core"

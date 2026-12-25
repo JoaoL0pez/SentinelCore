@@ -1,7 +1,7 @@
 # AGENTS.md — SentinelCore
 
 ## Missão e estado
-Ferramenta de diagnóstico, manutenção e remediação auditável de endpoints Windows, de propósito geral para Windows pessoal e corporativo; call center é apenas um cenário de uso. Não incorporar dependências de empresa específica. SentinelCore é a identidade escolhida, exibida no desktop e no painel legado desde FND-10A; o motor conserva a versão 2.0.0 e os nomes físicos StationCare por compatibilidade. Consulte `docs/IDENTIDADE_COMPATIBILIDADE.md`. A versão 2.1.0 é uma proposta, não uma release. Consulte as pendências de licença e publicação antes de redistribuir.
+Ferramenta de diagnóstico, manutenção e remediação auditável de endpoints Windows, de propósito geral para Windows pessoal e corporativo; call center é apenas um cenário de uso. Não incorporar dependências de empresa específica. SentinelCore é a identidade escolhida, exibida no desktop. O painel legado histórico foi removido no DESK-52. Consulte `docs/IDENTIDADE_COMPATIBILIDADE.md`. A versão 2.1.0 é uma proposta, não uma release. Consulte as pendências de licença e publicação antes de redistribuir.
 
 ## Leitura inicial obrigatória
 - `docs/FLUXO_OPERACIONAL.md` e contexto gerado: seguir caminhos, comandos, gates e ciclo dos patches; conferir Git antes de orientar. Não depender da conversa anterior.
@@ -15,7 +15,7 @@ Modo simplificado por padrão, linguagem clara, seleção visual e mínima digit
 
 ## Contratos técnicos
 - Compatibilidade inicial: Windows PowerShell 5.1, Windows 10/11 (avaliar versões suportadas), domínio e workgroup, sem dependência externa obrigatória em execução.
-- Editar `src/01_base.ps1` a `src/07_servidor.ps1` e `src/ui.html`; `tools/build.py` gera `StationCare.ps1` e os BATs. Não editar diretamente artefatos gerados. Atualize nomes e comandos em conjunto se houver renomeação futura.
+- O produto é o desktop em `desktop/`; o painel legado foi removido (DESK-52) e não deve ser reintroduzido sem proveniência própria.
 - Preservar API, códigos de saída e formato de relatórios existentes quando possível; mudanças incompatíveis requerem migração documentada.
 - Separar detecção, recomendação, autorização, execução e verificação pós-ação. Regras têm IDs estáveis; ausência de dados não é sucesso.
 
@@ -50,10 +50,8 @@ Após merge, solicitar normalmente apenas CONTEXTO_IA.md; reconstruir a base a p
 
 ## Build atual (a partir da raiz)
 ```sh
-python tools/build.py
-python tools/pscheck.py StationCare.ps1
+python tools/build_desktop.py
 ```
-FND-09A: `python tools/build.py --check` confere os três artefatos sem escrever. Após editar `src/`, gere explicitamente os artefatos e revise o diff antes da validação consolidada, que bloqueia divergências antes de sobrescrever.
 
 FND-09B: `python tools/check_desktop_build.py` compara dois builds desktop limpos em pasta temporária; exige Windows e SDK .NET 10. A validação consolidada inclui a etapa e reconfere o pacote habitual após os testes. Não altere o build habitual para forçar igualdade.
 
@@ -66,7 +64,7 @@ A IA não é fonte de verdade. Código, histórico Git, testes e documentação 
 Para novas entregas, executar `python tools/registrar_validacao.py --contexto` e criar um manifesto ativo em `docs/validacoes/<ID>.json` com branch, HEAD completo antes do commit, resultados comprovados e limites. Consulte `docs/AUTOMACAO_DOCUMENTACAO.md`. Execute a prévia e depois `--aplicar` após revisão; confira `git diff`. Um manifesto histórico nunca grava documentos. Não reutilize manifestos de outra branch ou HEAD; use uma branch por entrega ou checkpoint consolidado; neste último, um manifesto canônico vincula o relatório único às evidências individuais. Não declare resultados não confirmados. A ferramenta não executa testes nem faz commits. DOC-02A permite atualização opcional de entrada exata do CHANGELOG e acréscimo de baseline; ADR permanece separado. Use `validacao_sha256` para vincular o relatório integral local; consulte o manual.
 
 ## Validacao tecnica consolidada (DOC-02)
-Use `python tools/validar_projeto.py` na raiz; `--permitir-bypass` somente se autorizado e necessario para os testes PowerShell. A ferramenta exige Windows PowerShell 5.1 para aprovacao completa, e executa apenas testes revisados. Atualize a lista explicita PS_TESTS quando adicionar testes PowerShell. Consulte `docs/VALIDACAO_AUTOMATIZADA.md`. Relatorio tecnico local nao substitui homologacao funcional nem manifesto de registro. Preserve e compartilhe validacao.json integral apos revisar dados sensiveis; nao altere seus bytes para vincular o manifesto. A contagem em memoria do contexto nao gera relatorio duplicado. Nunca marque etapas bloqueadas como aprovadas.
+Use `python tools/validar_projeto.py` na raiz. Desde o DESK-52 a validação cobre Python, build desktop, reprodutibilidade, ServiceLab e testes C# (5 etapas); os testes PowerShell do painel legado foram removidos com ele. Consulte `docs/VALIDACAO_AUTOMATIZADA.md`. Relatorio tecnico local nao substitui homologacao funcional nem manifesto de registro. Preserve e compartilhe validacao.json integral apos revisar dados sensiveis; nao altere seus bytes para vincular o manifesto. A contagem em memoria do contexto nao gera relatorio duplicado. Nunca marque etapas bloqueadas como aprovadas.
 
 ## Contexto de continuidade (DOC-03)
 Use `python tools/gerar_contexto_ia.py` para gerar `relatorios/desenvolvimento/CONTEXTO_IA.md` revisável; menu opcional `--interativo` (comandos diretos continuam sem perguntas); modos `tecnico`, `tarefa` (com `--tarefa FND-02B`) e `completo` em `docs/GUIA_GERACAO_CONTEXTO_IA.md`. O contexto não substitui a leitura dos fontes e não executa testes. Compare o Git atual e a evidência histórica; a impressão digital técnica do relatório schema 2 não comprova homologação funcional. Revise antes de compartilhar; nunca inclua segredos ou dados de estações.

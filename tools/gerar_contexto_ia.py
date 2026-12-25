@@ -49,16 +49,9 @@ TASKS = {
     "DESK-13E": ("desktop/SentinelCore.Desktop/MaintenanceExecutionLab.cs", "desktop/SentinelCore.ReadTests/MaintenanceExpandedTests.cs"),
     "DESK-13B": ("desktop/SentinelCore.Desktop/MaintenanceRead.cs", "desktop/SentinelCore.ReadTests/MaintenanceReadTests.cs", "desktop/SentinelCore.Desktop/FileIntegrity.cs"),
     "DESK-13C": ("desktop/SentinelCore.Desktop/MaintenanceWindow.cs", "desktop/SentinelCore.Desktop/MaintenanceRead.cs", "desktop/SentinelCore.Desktop/PageActions.cs", "desktop/SentinelCore.Desktop/page_actions.js"),
-    "DESK-13A": ("desktop/SentinelCore.Desktop/MaintenancePlanLab.cs", "desktop/SentinelCore.ReadTests/MaintenancePlanLabTests.cs", "src/04_limpeza_otimizacao.ps1"),
+    "DESK-13A": ("desktop/SentinelCore.Desktop/MaintenancePlanLab.cs", "desktop/SentinelCore.ReadTests/MaintenancePlanLabTests.cs"),
     "SVC-01B": ("desktop/SentinelCore.Core/MonitoringLoopLab.cs", "desktop/SentinelCore.ReadTests/MonitoringLoopLabTests.cs"),
     "SVC-02A": ("desktop/SentinelCore.Core/MachineMetricRules.cs", "desktop/SentinelCore.Desktop/ReadDiagnosis.cs", "desktop/SentinelCore.ReadTests/MachineMetricRulesTests.cs"),
-    "FND-02B": ("src/01_base.ps1", "src/02_diagnostico.ps1", "src/03_analise.ps1",
-                "src/05_rede_reparo_updates.ps1", "src/06_tarefas.ps1", "src/07_servidor.ps1",
-                "tests/FND-02A.ps1"),
-    "FND-03": ("src/01_base.ps1", "src/04_limpeza_otimizacao.ps1", "src/05_rede_reparo_updates.ps1"),
-    "FND-04": ("src/07_servidor.ps1", "src/ui.html", "src/01_base.ps1"),
-    "FND-05": ("src/04_limpeza_otimizacao.ps1", "src/01_base.ps1", "src/07_servidor.ps1"),
-    "DOC-04": ("tools/build.py", "tools/validar_projeto.py", "tools/contexto_integridade.py"),
     "DESK-06B1": ("desktop/SentinelCore.Desktop/dashboard.html", "desktop/SentinelCore.Desktop/dashboard.js", "desktop/SentinelCore.Desktop/MainWindow.xaml.cs", "tools/build_desktop.py", "tests/test_desktop_layout.py"),
     "DESK-04E": ("desktop/SentinelCore.Core/OperationAuditLab.cs", "desktop/SentinelCore.Core/OperationAuthorizationLab.cs", "desktop/SentinelCore.ReadTests/OperationAuditLabTests.cs", "desktop/SentinelCore.ReadTests/Program.cs"),
     "DESK-04D": ("desktop/SentinelCore.Core/OperationAuthorizationLab.cs", "desktop/SentinelCore.ReadTests/OperationAuthorizationLabTests.cs", "desktop/SentinelCore.ReadTests/Program.cs"),
@@ -68,13 +61,12 @@ TASKS = {
     "DESK-04C1": ("desktop/SentinelCore.Core/IpcLabIdentity.cs", "desktop/SentinelCore.Core/IpcFrameStream.cs", "desktop/SentinelCore.Core/IpcContract.cs", "desktop/SentinelCore.ReadTests/IpcLabTests.cs", "tools/validar_projeto.py"),
     "DESK-04B": ("desktop/SentinelCore.Core/IpcContract.cs", "desktop/SentinelCore.Core/SentinelCore.Core.csproj", "desktop/SentinelCore.ReadTests/IpcContractTests.cs", "desktop/SentinelCore.ReadTests/SentinelCore.ReadTests.csproj", "tools/validar_projeto.py"),
     "DESK-04A": ("desktop/SentinelCore.Desktop/MainWindow.xaml.cs", "desktop/SentinelCore.Desktop/app.manifest", "tools/gerar_contexto_ia.py", "tests/test_gerar_contexto_ia.py"),
-    "DESK-03E": ("desktop/SentinelCore.Desktop/ReadNetwork.cs", "desktop/SentinelCore.Desktop/MainWindow.xaml.cs", "desktop/SentinelCore.Desktop/overview.js", "desktop/SentinelCore.ReadTests/Program.cs", "tools/validar_projeto.py"),
-    "DESK-03D": ("desktop/SentinelCore.Desktop/ReadSecurity.cs", "desktop/SentinelCore.Desktop/MainWindow.xaml.cs", "desktop/SentinelCore.Desktop/overview.js", "desktop/SentinelCore.ReadTests/Program.cs", "tools/validar_projeto.py"),
-    "DESK-03C": ("desktop/SentinelCore.Desktop/ReadEnvironment.cs", "desktop/SentinelCore.Desktop/ReadStatus.cs", "desktop/SentinelCore.Desktop/overview.js", "desktop/SentinelCore.Desktop/MainWindow.xaml.cs", "desktop/SentinelCore.ReadTests/Program.cs", "tools/validar_projeto.py"),
-    "DESK-03B": ("desktop/SentinelCore.Desktop/ReadDiagnosis.cs", "desktop/SentinelCore.Desktop/ReadStatus.cs", "desktop/SentinelCore.Desktop/overview.js", "desktop/SentinelCore.Desktop/MainWindow.xaml.cs", "desktop/SentinelCore.ReadTests/Program.cs", "tools/validar_projeto.py"),
-    "DESK-03A": ("desktop/SentinelCore.Desktop/ReadStatus.cs", "desktop/SentinelCore.Desktop/ReadStatus.ps1", "desktop/SentinelCore.Desktop/overview.js", "desktop/SentinelCore.Desktop/MainWindow.xaml.cs", "tests/DESK-03A.ps1", "desktop/SentinelCore.ReadTests/Program.cs", "desktop/SentinelCore.ReadTests/SentinelCore.ReadTests.csproj", "tools/contexto_integridade.py"),
-    "DESK-02": ("desktop/SentinelCore.Desktop/SentinelCore.Desktop.csproj", "desktop/SentinelCore.Desktop/MainWindow.xaml.cs", "desktop/SentinelCore.Desktop/mock.js", "tools/build_desktop.py", "tests/test_desktop_mock.py"),
-    "DESK-01": ("src/01_base.ps1", "src/06_tarefas.ps1", "src/07_servidor.ps1", "src/ui.html"),
+    "DESK-03E": ("desktop/SentinelCore.Desktop/ReadNetwork.cs", "desktop/SentinelCore.Desktop/MainWindow.xaml.cs", "desktop/SentinelCore.ReadTests/Program.cs", "tools/validar_projeto.py"),
+    "DESK-03D": ("desktop/SentinelCore.Desktop/ReadSecurity.cs", "desktop/SentinelCore.Desktop/MainWindow.xaml.cs", "desktop/SentinelCore.ReadTests/Program.cs", "tools/validar_projeto.py"),
+    "DESK-03C": ("desktop/SentinelCore.Desktop/ReadEnvironment.cs", "desktop/SentinelCore.Desktop/ReadStatus.cs", "desktop/SentinelCore.Desktop/MainWindow.xaml.cs", "desktop/SentinelCore.ReadTests/Program.cs", "tools/validar_projeto.py"),
+    "DESK-03B": ("desktop/SentinelCore.Desktop/ReadDiagnosis.cs", "desktop/SentinelCore.Desktop/ReadStatus.cs", "desktop/SentinelCore.Desktop/MainWindow.xaml.cs", "desktop/SentinelCore.ReadTests/Program.cs", "tools/validar_projeto.py"),
+    "DESK-03A": ("desktop/SentinelCore.Desktop/ReadStatus.cs", "desktop/SentinelCore.Desktop/ReadStatus.ps1", "desktop/SentinelCore.Desktop/MainWindow.xaml.cs", "desktop/SentinelCore.ReadTests/Program.cs", "desktop/SentinelCore.ReadTests/SentinelCore.ReadTests.csproj", "tools/contexto_integridade.py"),
+    "DESK-02": ("desktop/SentinelCore.Desktop/SentinelCore.Desktop.csproj", "desktop/SentinelCore.Desktop/MainWindow.xaml.cs", "tools/build_desktop.py", "tests/test_desktop_mock.py"),
 }
 BUDGETS = {"resumido": 12000, "tecnico": 32000, "tarefa": 24000, "completo": 60000}
 FLOW = "docs/FLUXO_OPERACIONAL.md"
@@ -200,10 +192,6 @@ def report_lines(root, snap, digest, compact=False):
         lines.append("- Arquivos tecnicos abrangidos: " + ("impressao digital igual" if tested == digest else "DIVERGENTES; revalidar"))
     else:
         lines.append("- Correspondencia dos arquivos tecnicos: indeterminada (relatorio antigo/incompleto ou entradas alteradas durante testes).")
-    artifact = safe_file(root, "StationCare.ps1")
-    if artifact and isinstance(r.get("sha256_stationcare"), str) and re.fullmatch(r"[a-f0-9]{64}", r["sha256_stationcare"]):
-        equal = hashlib.sha256(artifact.read_bytes()).hexdigest() == r["sha256_stationcare"]
-        lines.append("- StationCare.ps1: " + ("SHA-256 igual" if equal else "SHA-256 DIVERGENTE; revalidar"))
     desktop_digest = r.get("sha256_desktop")
     if isinstance(desktop_digest, str) and re.fullmatch(r"[a-f0-9]{64}", desktop_digest):
         exe = safe_file(root, "desktop/SentinelCore.Desktop/bin/Release/net10.0-windows/win-x64/SentinelCore.exe")

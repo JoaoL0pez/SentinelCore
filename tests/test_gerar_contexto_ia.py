@@ -23,10 +23,10 @@ class ContextTests(unittest.TestCase):
         self.git("config", "user.email", "fixture@example.invalid")
         self.git("config", "user.name", "Fixture")
         self.write(".gitignore", "relatorios/\nlogs/\nconfig.json\n")
-        self.write("src/01_base.ps1", "source")
-        self.write("src/ui.html", "ui")
-        self.write("StationCare.ps1", "generated")
-        self.write("tools/build.py", "build")
+        self.write("desktop/App.cs", "source")
+        self.write("desktop/ui.html", "ui")
+        self.write("desktop/generated.cs", "generated")
+        self.write("tools/build_desktop.py", "build")
         self.write("ROADMAP.md", "roadmap fixture")
         self.write("docs/ESTADO_ATUAL.md", "estado fixture")
         self.write("docs/ARQUITETURA.md", "architecture fixture")
@@ -45,7 +45,7 @@ class ContextTests(unittest.TestCase):
         h = fingerprint(self.root)
         r = dict(schema=schema, data_utc="2026-11-30T15:17:57+00:00", branch="main",
                  base_commit=self.git("rev-parse", "HEAD"), status="aprovado",
-                 sha256_stationcare=hashlib.sha256((self.root / "StationCare.ps1").read_bytes()).hexdigest(),
+                 sha256_stationcare=None,
                  sha256_tecnico=fingerprint(self.root, True), sha256_entradas_antes=h,
                  sha256_entradas_depois=h, homologacao_funcional="nao executada",
                  etapas=[dict(id="build", status="aprovado", codigo_saida=0, stdout="PRIVATE_STDOUT")])
@@ -58,7 +58,6 @@ class ContextTests(unittest.TestCase):
         self.report(1)
         text = c.generate(self.root)
         self.assertIn("indeterminada", text)
-        self.assertIn("SHA-256 igual", text)
 
     def test_fingerprint_match(self):
         self.report()
@@ -66,14 +65,13 @@ class ContextTests(unittest.TestCase):
 
     def test_source_changes(self):
         self.report()
-        self.write("src/01_base.ps1", "changed")
+        self.write("desktop/App.cs", "changed")
         self.assertIn("DIVERGENTES; revalidar", c.generate(self.root))
 
     def test_generated_changes(self):
         self.report()
-        self.write("StationCare.ps1", "changed")
+        self.write("desktop/generated.cs", "changed")
         text = c.generate(self.root)
-        self.assertIn("SHA-256 DIVERGENTE", text)
         self.assertIn("DIVERGENTES; revalidar", text)
 
     def test_document_commit_not_technical_change(self):
@@ -96,9 +94,9 @@ class ContextTests(unittest.TestCase):
     def test_modes_and_task(self):
         self.assertNotIn("architecture fixture", c.generate(self.root))
         self.assertIn("architecture fixture", c.generate(self.root, "tecnico"))
-        text = c.generate(self.root, "tarefa", "FND-02B")
-        self.assertIn("src/01_base.ps1", text)
-        self.assertNotIn("`src/ui.html`", text)
+        text = c.generate(self.root, "tarefa", "DESK-02")
+        self.assertIn("tools/build_desktop.py", text)
+        self.assertNotIn("`desktop/ui.html`", text)
         with self.assertRaises(ValueError):
             c.generate(self.root, "tarefa", "../../private")
 
@@ -308,9 +306,9 @@ class ContextTests(unittest.TestCase):
 
     def test_desktop_task_context(self):
         self.write("docs/adr/0004-desktop-local.md", "desktop architecture fixture")
-        text = c.generate(self.root, "tarefa", "DESK-01")
+        text = c.generate(self.root, "tarefa", "DESK-02")
         self.assertIn("desktop architecture fixture", text)
-        self.assertIn("src/ui.html", text)
+        self.assertIn("tools/build_desktop.py", text)
         self.assertNotIn("Sem mapa especifico", text)
 
     def test_security_architecture_task_context(self):
@@ -474,7 +472,7 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(self.select("3", "desk-04c1"), ("tarefa", "DESK-04C1"))
         self.assertEqual(self.select("3", "desk-04c2a"), ("tarefa", "DESK-04C2A"))
         self.assertEqual(self.select("3", "FND-09"), ("tarefa", "FND-09"))
-        self.assertEqual(self.select("3", "desk-01"), ("tarefa", "DESK-01"))
+        self.assertEqual(self.select("3", "desk-01"), ("tarefa", "DESK-02"))
 
     def test_menu_cancel_preserves_output(self):
         for answers in (("0",), ("3", "0")):

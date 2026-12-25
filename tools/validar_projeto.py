@@ -16,35 +16,6 @@ PYTHON_TEST_TIMEOUT = 300
 DESKTOP_REPRO_TIMEOUT = 300
 SERVICE_BUILD_TIMEOUT = 420
 DESKTOP_EXE = "desktop/SentinelCore.Desktop/bin/Release/net10.0-windows/win-x64/SentinelCore.exe"
-PS_TESTS = {"tests/FND-02A.ps1": "FND-02A: 8 tests passed.",
-            "tests/FND-02B1.ps1": "FND-02B1: 12 tests passed.",
-            "tests/FND-02B2.ps1": "FND-02B2: 14 tests passed.",
-            "tests/FND-02B3.ps1": "FND-02B3: 16 tests passed.",
-            "tests/FND-02B4.ps1": "FND-02B4: 18 tests passed.",
-            "tests/FND-03A.ps1": "FND-03A: 18 tests passed.",
-            "tests/FND-03B.ps1": "FND-03B: 16 tests passed.",
-            "tests/FND-03C.ps1": "FND-03C: 34 tests passed.",
-            "tests/FND-03D.ps1": "FND-03D: 22 tests passed.",
-            "tests/FND-04A.ps1": "FND-04A: 25 tests passed.",
-            "tests/DESK-03A.ps1": "DESK-03A: 8 tests passed.",
-            "tests/FND-05A.ps1": "FND-05A: 12 tests passed.",
-            "tests/FND-05B.ps1": "FND-05B: 10 tests passed.",
-            "tests/FND-05C.ps1": "FND-05C: 12 tests passed.",
-            "tests/FND-06A.ps1": "FND-06A: 14 tests passed.",
-            "tests/FND-06B.ps1": "FND-06B: 16 tests passed.",
-            "tests/FND-06C.ps1": "FND-06C: 20 tests passed.",
-            "tests/FND-07B.ps1": "FND-07B: 14 tests passed.",
-            "tests/FND-08A.ps1": "FND-08A: 12 tests passed.",
-            "tests/FND-08B.ps1": "FND-08B: 12 tests passed.",
-            "tests/FND-08C.ps1": "FND-08C: 12 tests passed."}
-PARSER = r"""
-$ErrorActionPreference = 'Stop'
-$t = $null; $e = $null
-[void][System.Management.Automation.Language.Parser]::ParseFile(
-    (Join-Path (Get-Location).Path 'StationCare.ps1'), [ref]$t, [ref]$e)
-if ($e.Count -ne 0) { $e | ForEach-Object { Write-Output $_.Message }; exit 1 }
-Write-Output 'PARSER_OK'; exit 0
-"""
 
 
 def run(root, command, *, timeout=TIMEOUT):
@@ -109,28 +80,6 @@ def service_build_digest(out, err):
             or lines[3] != "SERVICE_LAB_BUILD_OK"):
         return None
     return lines[2].split("=", 1)[1]
-
-
-def numbered_tests_ok(out, err, file, count):
-    """Require the complete numbered assertion ledger, not only a summary."""
-    lines = [line.strip() for line in out.splitlines() if line.strip()]
-    if err.strip() or len(lines) != count + 1 or lines[-1] != PS_TESTS[file]:
-        return False
-    names = []
-    for index, line in enumerate(lines[:-1], 1):
-        prefix = f"PASS: {index:02d}/{count} "
-        if not line.startswith(prefix) or not line[len(prefix):].strip():
-            return False
-        names.append(line[len(prefix):].strip())
-    return len(set(names)) == count
-
-
-def fnd03d_tests_ok(out, err):
-    return numbered_tests_ok(out, err, "tests/FND-03D.ps1", 22)
-
-
-def fnd04a_tests_ok(out, err):
-    return numbered_tests_ok(out, err, "tests/FND-04A.ps1", 25)
 
 
 def native_read_tests_ok(out, err, allow_previous=False):
@@ -966,64 +915,6 @@ def validate(root, powershell, allow_bypass=False):
     inputs_before = fingerprint(root)
     steps = []
     py = sys.executable
-    artifacts_before = fingerprint(root, include_generated=True)
-    check = record(root, "build_reproducibility", [py, "tools/build.py", "--check"],
-                   lambda o, e: o.strip() == "BUILD_CHECK_OK" and not e.strip()
-                   and fingerprint(root, include_generated=True) == artifacts_before)
-    steps.append(check)
-    if check["status"] == "aprovado":
-        build = record(root, "build", [py, "tools/build.py"],
-                       lambda o, e: bool(re.fullmatch(r"[1-9][0-9]* linhas", o.strip()))
-                       and not e.strip()
-                       and all((root / p).is_file() for p in ("StationCare.ps1", "StationCare.bat", "StationCare_Automatico.bat"))
-                       and fingerprint(root, include_generated=True) == artifacts_before)
-    else:
-        build = blocked("build", "Artefatos divergentes; revise e gere explicitamente com python tools/build.py.")
-    steps.append(build)
-    built_digest = fingerprint(root, include_generated=True) if build["status"] == "aprovado" else None
-    if build["status"] == "aprovado":
-        steps.append(record(root, "pscheck", [py, "tools/pscheck.py", "StationCare.ps1"],
-                            lambda o, e: o.strip() == "OK: delimitadores balanceados"))
-    else:
-        steps.append(blocked("pscheck", "Build falhou; artefato pode estar desatualizado."))
-    prefix = [powershell, "-NoProfile", "-NonInteractive"] if powershell else []
-    if not powershell:
-        steps.append(blocked("parser", "Windows PowerShell 5.1 indisponivel."))
-    elif build["status"] != "aprovado":
-        steps.append(blocked("parser", "Build falhou."))
-    else:
-        # Check the actual interpreter version; do not substitute PowerShell 7.
-        version = "$v=$PSVersionTable.PSVersion; if ($v.Major -ne 5 -or $v.Minor -ne 1) { exit 1 }; Write-Output 'PS51_OK'"
-        ver = record(root, "powershell_51", prefix + ["-Command", version],
-                     lambda o, e: o.strip() == "PS51_OK")
-        steps.append(ver)
-        steps.append(record(root, "parser", prefix + ["-Command", PARSER],
-                            lambda o, e: o.strip() == "PARSER_OK") if ver["status"] == "aprovado"
-                     else blocked("parser", "Interpretador nao confirmado como 5.1."))
-    parser_ok = steps[-1]["status"] == "aprovado"
-    for file, marker in PS_TESTS.items():
-        if not parser_ok:
-            steps.append(blocked(file, "Parser nao aprovado."))
-        elif not (root / file).is_file():
-            steps.append(blocked(file, "Arquivo de teste ausente."))
-        else:
-            args = prefix + (["-ExecutionPolicy", "Bypass"] if allow_bypass else [])
-            steps.append(record(root, file, args + ["-File", file],
-                                fnd03d_tests_ok if file == "tests/FND-03D.ps1"
-                                else fnd04a_tests_ok if file == "tests/FND-04A.ps1"
-                                else (lambda o, e: numbered_tests_ok(o, e, "tests/DESK-03A.ps1", 8)) if file == "tests/DESK-03A.ps1"
-                                else (lambda o, e: numbered_tests_ok(o, e, "tests/FND-05A.ps1", 12)) if file == "tests/FND-05A.ps1"
-                                else (lambda o, e: numbered_tests_ok(o, e, "tests/FND-05B.ps1", 10)) if file == "tests/FND-05B.ps1"
-                                else (lambda o, e: numbered_tests_ok(o, e, "tests/FND-05C.ps1", 12)) if file == "tests/FND-05C.ps1"
-                                else (lambda o, e: numbered_tests_ok(o, e, "tests/FND-06A.ps1", 14)) if file == "tests/FND-06A.ps1"
-                                else (lambda o, e: numbered_tests_ok(o, e, "tests/FND-06B.ps1", 16)) if file == "tests/FND-06B.ps1"
-                                else (lambda o, e: numbered_tests_ok(o, e, "tests/FND-06C.ps1", 20)) if file == "tests/FND-06C.ps1"
-                                else (lambda o, e: numbered_tests_ok(o, e, "tests/FND-07B.ps1", 14)) if file == "tests/FND-07B.ps1"
-                                else (lambda o, e: numbered_tests_ok(o, e, "tests/FND-08A.ps1", 12)) if file == "tests/FND-08A.ps1"
-                                else (lambda o, e: numbered_tests_ok(o, e, "tests/FND-08B.ps1", 12)) if file == "tests/FND-08B.ps1"
-                                else (lambda o, e: numbered_tests_ok(o, e, "tests/FND-08C.ps1", 12)) if file == "tests/FND-08C.ps1"
-                                else lambda o, e: marker in o.splitlines()))
-    # Only explicitly reviewed PS tests above; Python tests use standard unittest discovery.
     steps.append(record(root, "python_tests", [py, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"], python_tests_ok,
                         timeout=PYTHON_TEST_TIMEOUT))
     desktop_digest = None
@@ -1081,12 +972,9 @@ def validate(root, powershell, allow_bypass=False):
     if inputs_before != inputs_after:
         steps.append(blocked("technical_context", "Arquivos tecnicos mudaram durante a validacao."))
     technical_digest = fingerprint(root, include_generated=True)
-    if built_digest and built_digest != technical_digest:
-        steps.append(blocked("artifact_context", "Arquivos tecnicos ou gerados mudaram apos o build."))
     status = "falhou" if any(s["status"] == "falhou" for s in steps) else (
         "bloqueado" if any(s["status"] == "bloqueado" for s in steps) else "aprovado")
-    artifact = root / "StationCare.ps1"
-    digest = hashlib.sha256(artifact.read_bytes()).hexdigest() if build["status"] == "aprovado" else None
+    digest = None
     return dict(schema=2, data_utc=dt.datetime.now(dt.timezone.utc).isoformat(),
                 branch=branch, base_commit=base, status=status, git_antes=before,
                 git_depois=after, sha256_stationcare=digest, sha256_tecnico=technical_digest,
@@ -1099,17 +987,12 @@ def validate(root, powershell, allow_bypass=False):
 
 def report_counts(result):
     """Count approved tests in memory for the context generator; no second report."""
-    counts = {"PowerShell": 0, "Python": 0, "C#": 0}
+    counts = {"Python": 0, "C#": 0}
     for step in result["etapas"]:
         name = step["id"]
         if step["status"] == "aprovado":
             count, group = None, None
-            if name in PS_TESTS:
-                group = "PowerShell"
-                marker = PS_TESTS[name]
-                if marker in step.get("stdout", "").splitlines():
-                    count = int(re.search(r" ([0-9]+) tests passed\.$", marker).group(1))
-            elif name == "python_tests":
+            if name == "python_tests":
                 group = "Python"
                 matches = re.findall(r"(?m)^Ran ([1-9][0-9]*) tests? in ", step.get("stdout", "") + "\n" + step.get("stderr", ""))
                 if len(matches) == 1:

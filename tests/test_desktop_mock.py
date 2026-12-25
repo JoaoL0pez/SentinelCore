@@ -8,23 +8,6 @@ import build_desktop as d
 from contexto_integridade import fingerprint
 
 class DesktopMockTests(unittest.TestCase):
-    def test_deterministic_and_no_http_transport(self):
-        text=d.render_mock()
-        self.assertEqual(text,d.render_mock())
-        for term in ('fetch(', 'X-Token', 'location.hash =', 'navigator.clipboard', 'schtasks /Create'):
-            self.assertNotIn(term,text)
-        self.assertIn("connect-src 'none'",text)
-        self.assertNotIn('USUARIO-FICTICIO',text)
-        self.assertIn("Coleta real de leitura", text)
-
-    def test_identity_compatible_with_historical_and_current_renderers(self):
-        old = d.render_mock()
-        self.assertIn('<title>SentinelCore — DESK-03E</title>', old)
-        self.assertIn('<b>SentinelCore</b><span>DESK-03E · LEITURA</span>', old)
-        current = d.render_desktop()
-        self.assertIn('<title>SentinelCore | Diagnóstico local</title>', current)
-        self.assertNotIn('<title>StationCare Enterprise</title>', current)
-
     def test_missing_or_duplicate_anchor_fails(self):
         for text in ('', 'a a'):
             with self.assertRaises(ValueError): d.replace_once(text,'a','b')
