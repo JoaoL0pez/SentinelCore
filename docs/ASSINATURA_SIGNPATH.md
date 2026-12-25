@@ -1,8 +1,9 @@
-# Assinatura gratuita — SignPath Foundation (preparado, não enviado)
+# Assinatura gratuita — SignPath Foundation (candidatura submetida)
 
-Estado em 2026-12-25: **preparado, nada submetido**. A submissão é do
-mantenedor (Dev). Enquanto isso, releases seguem não assinadas, com
-aviso honesto de SmartScreen; assinatura não prova segurança.
+Estado em 2026-12-25: **candidatura submetida em 2026-12-25,
+aguardando resposta da SignPath Foundation; nada assinado**.
+Enquanto isso, releases seguem não assinadas, com aviso honesto de
+SmartScreen; assinatura não prova segurança.
 
 ## Condições da SignPath Foundation (conferidas em 2026-12-24)
 
@@ -32,13 +33,13 @@ source (signpath.org/terms.html).
 | --- | --- |
 | Repositório público, releases com `.exe`/ZIP | OK |
 | Licença Apache-2.0 | OK para o código do mantenedor |
-| Todos os componentes sem proprietário | **Bloqueado por SEC-01A** (`docs/SEC-01A.md`) |
+| Todos os componentes sem proprietário | **Ressalva SEC-01A**: legado removido da árvore atual no DESK-52 e créditos mantidos, mas o histórico Git anterior ainda contém o material removido e os contatos aos autores aguardam resposta como cortesia; silêncio não é autorização e não há fechamento jurídico declarado (`docs/SEC-01A.md`) |
 | Build automatizado GitHub Actions | **OK**: execução #4 verde em 2026-12-25 (run 51741150592, 1 artefato); gatilho por tag ativado no DESK-48, disparo manual mantido |
-| Code signing policy no README | Preparada (seção no README) |
+| Code signing policy no README | Publicada (seção no README, com candidatura submetida e nada assinado) |
 | MFA da equipe | A confirmar pelo mantenedor |
-| Aprovador nomeado por release | A definir na submissão |
+| Aprovador nomeado por release | A confirmar se a SignPath aprovar e pedir |
 
-## Texto de submissão (pronto para o mantenedor enviar)
+## Texto-base da candidatura (registro)
 
 > Project: SentinelCore — Windows diagnostics, maintenance,
 > optimization and complementary security tool (works alongside
@@ -56,11 +57,13 @@ source (signpath.org/terms.html).
 > We request free code signing via SignPath Foundation and will
 > complete that confirmation before signing any release.
 
-Não enviar antes de resolver SEC-01A ou declarar a ressalva na
-submissão (o texto acima já a declara); esconder o ponto pode custar
-a aprovação. Submissão continua sendo ato do mantenedor: MFA no
-GitHub/SignPath e aprovador nomeado por release precisam estar
-ativos antes do envio.
+A candidatura foi submetida em 2026-12-25 e aguarda resposta. Se a
+SignPath pedir complementos (MFA, aprovador nomeado, esclarecimento
+do SEC-01A), responder com o registro honesto de `docs/SEC-01A.md`:
+legado removido da árvore atual, créditos mantidos, contatos
+enviados aguardando cortesia, histórico Git anterior ainda com o
+material removido, silêncio não é autorização. Nenhuma release deve
+ser declarada assinada antes de assinatura real conferida.
 
 ## Depois da aprovação (mantenedor)
 

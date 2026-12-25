@@ -11,8 +11,9 @@ Limites honestos: não é antivírus completo, não substitui o Defender, o temp
 
 Os binários atuais **não são assinados digitalmente**; o Windows
 SmartScreen pode avisar e o `SHA256SUMS.txt` de cada release deve ser
-conferido. A assinatura gratuita via SignPath Foundation está
-submetida e aguardando resposta (ver `docs/ASSINATURA_SIGNPATH.md`);
+conferido. A candidatura à assinatura gratuita via SignPath
+Foundation foi submetida em 2026-12-25 e aguarda resposta; nada
+está assinado ainda (ver `docs/ASSINATURA_SIGNPATH.md`);
 quando aprovada, esta seção passará a declarar: "Free code signing
 provided by SignPath.io, certificate by SignPath Foundation".
 Assinatura identifica o publicador; não prova que o software é seguro.
@@ -28,9 +29,14 @@ código legado histórico estão em
 [`docs/SEC-01A.md`](docs/SEC-01A.md) e
 [`docs/SEC-01A_AUDITORIA_PROVENIENCIA.md`](docs/SEC-01A_AUDITORIA_PROVENIENCIA.md) e [`docs/MARCA_E_CAPTURAS.md`](docs/MARCA_E_CAPTURAS.md).
 
-O painel HTTP legado histórico foi removido da árvore no DESK-52
-(SEC-01A); ele nunca fez parte do instalador nem do ZIP portátil.
-Use o executável desktop das Releases.
+O painel HTTP legado histórico foi removido da árvore atual no
+DESK-52 (SEC-01A); ele nunca fez parte do instalador nem do ZIP
+portátil. Use o executável desktop das Releases. Os créditos de
+Pedro e Davi são mantidos, os contatos aos autores foram enviados
+em 2026-12-25 e aguardam resposta como cortesia, e o histórico Git
+anterior ainda contém o material removido. Silêncio não é
+autorização e isto não é um fechamento jurídico do SEC-01A (ver
+`docs/SEC-01A.md`).
 
 ![Ícone do SentinelCore](desktop/SentinelCore.Desktop/Assets/sentinelcore.png)
 

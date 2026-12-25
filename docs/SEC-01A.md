@@ -1,6 +1,6 @@
 # SEC-01A — direitos do código herdado (legado removido no DESK-52)
 
-Estado em 2026-12-25: **painel legado removido da árvore no DESK-52; contatos enviados em 2026-12-25 aguardando resposta como cortesia; auditoria DESK-51 concluída**. Sem código/expressão herdada na árvore atual, propõe-se fechar por originalidade + créditos, ressalvado que o histórico Git anterior ainda contém o material removido e que silêncio não é autorização (ver `docs/SEC-01A_AUDITORIA_PROVENIENCIA.md`). O mantenedor declarou que o SentinelCore desktop é desenvolvimento próprio e que Otimizador Empresarial (PedroJcodificador) e StationCare Enterprise (Davi de Souza Freitas) foram referência de ideia, creditados em `AUTHORS.md` e no `NOTICE`; a medição confirma sobreposição desprezível no desktop distribuído e quantifica o material literal restante na árvore legada histórica, removendo cópias exatas (capturas, documento e ferramenta) neste bloco. Nenhum dos repositórios de origem tinha
+Estado em 2026-12-25: **painel legado removido da árvore atual no DESK-52; créditos de Pedro e Davi mantidos; contatos enviados em 2026-12-25 aguardando resposta como cortesia; auditoria DESK-51 concluída**. Isto não é um fechamento jurídico do SEC-01A: o histórico Git anterior ainda contém o material removido e silêncio não é autorização (ver `docs/SEC-01A_AUDITORIA_PROVENIENCIA.md`). O mantenedor declarou que o SentinelCore desktop é desenvolvimento próprio e que Otimizador Empresarial (PedroJcodificador) e StationCare Enterprise (Davi de Souza Freitas) foram referência de ideia, creditados em `AUTHORS.md` e no `NOTICE`; a medição confirma sobreposição desprezível no desktop distribuído e quantifica o material literal restante na árvore legada histórica, removendo cópias exatas (capturas, documento e ferramenta) neste bloco. Nenhum dos repositórios de origem tinha
 arquivo `LICENSE` na cópia herdada nem nas conferências públicas de
 2026-12-24 e 2026-12-25 (API do GitHub: `license: null` nos dois
 repositórios de origem).
@@ -15,8 +15,9 @@ nem fecha o SEC-01A.
 - O `NOTICE` mantém a ressalva: Apache-2.0 cobre o que o mantenedor
   tem direito de licenciar; não relicencia direitos herdados.
 - A SignPath Foundation exige licença OSI para todos os componentes e
-  nenhum componente proprietário; SEC-01A pode bloquear a assinatura
-  gratuita (ver `docs/ASSINATURA_SIGNPATH.md`).
+  nenhum componente proprietário; a candidatura foi submetida em
+  2026-12-25 e aguarda resposta, nada assinado, e o SEC-01A pode
+  afetar a elegibilidade (ver `docs/ASSINATURA_SIGNPATH.md`).
 - A versão estável não deve ser declarada sem resolver isto ou sem
   decisão expressa do mantenedor assumindo a ressalva.
 

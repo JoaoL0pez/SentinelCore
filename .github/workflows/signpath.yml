@@ -1,5 +1,5 @@
-# DESK-31: SignPath preparation only. Manual dispatch, disabled until the
-# maintainer (Dev) is approved by SignPath Foundation and configures the
+# DESK-31/55: SignPath application submitted 2026-12-25, awaiting reply;
+# manual dispatch only, disabled until approval and the maintainer configures the
 # organization/project/policy slugs and the SIGNPATH_API_TOKEN secret.
 # Nothing is submitted automatically; do not add push/tag triggers.
 name: SignPath (manual, prepared)

@@ -143,7 +143,7 @@ internal static class AdvancedMaintenanceTests
 
             Check(GuidedRepairs.Catalog.Length >= 9 &&
                   GuidedRepairs.ById("sfc") is { Elevated: true } &&
-                  GuidedRepairs.ById("dns-flush") is { Elevated: false },
+                  GuidedRepairs.ById("dns-flush") is { Elevated: true },
                 "guided repairs fixed catalog elevation declared");
             Check(GuidedRepairs.ById("arbitrary-command") is null,
                 "guided repairs arbitrary command refused");

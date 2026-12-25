@@ -5,6 +5,8 @@ using SentinelCore.Desktop;
 // Fixed test-child entry point. No shell, user-supplied executable or production endpoint.
 if (args.Length != 0)
 {
+    if (args.Length == 1 && args[0] == "--desk55-homolog")
+        return SentinelCore.ReadTests.Desk55Homologation.Run();
     if (args.Length == 1 && args[0] == "--hash-budget-lab")
         return SentinelCore.ReadTests.HashBudgetLab.Run();
     if (args.Length == 1 && args[0] == "--wmi-lab-authorized")

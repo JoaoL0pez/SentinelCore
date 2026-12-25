@@ -18,10 +18,10 @@ internal static class GuidedRepairs
     internal static readonly GuidedRepair[] Catalog =
     [
         new("dns-flush", "Limpar cache DNS",
-            "Executa ipconfig /flushdns para descartar resoluções antigas.", false,
+            "Executa ipconfig /flushdns para descartar resoluções antigas.", true,
             "Sites podem levar alguns segundos a mais no primeiro acesso."),
         new("time-sync", "Sincronizar horário do Windows",
-            "Pede ressincronização ao serviço de horário (w32tm /resync).", false,
+            "Pede ressincronização ao serviço de horário (w32tm /resync).", true,
             "Se o serviço estiver parado ou sem rede, o reparo falha sem alterar o relógio."),
         new("store-cache", "Limpar cache da Microsoft Store",
             "Abre wsreset.exe, ferramenta oficial da Store.", false,

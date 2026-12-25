@@ -1,3 +1,7 @@
+# Estado atual — DESK-55 fechamento (25/12/2026)
+
+Base RC4 ca47e93 (tag v0.1.0-rc.4). Registro honesto: candidatura SignPath submetida em 2026-12-25 aguardando resposta, nada assinado; SEC-01A legado removido da árvore atual no DESK-52, créditos Pedro/Davi mantidos, contatos enviados aguardando cortesia, histórico Git anterior ainda com o material removido, silêncio não é autorização, sem fechamento jurídico declarado. Homologação de ações reais em fixtures descartáveis 19/19 não elevada; reparos DNS/horário passam a declarar UAC após achado real de elevação exigida; helper elevado do sistema e reparos de risco não executados. Perfil residual C:\Users\SC21BTest ainda carregado, notebook sem reiniciar desde 2026-12-22, remoção pendente sem forçar. Estável v0.1.0 preparada aguardando assinatura (checklist em docs/FINALIZACAO.md, rascunho em docs/RELEASE_V0.1.0_RASCUNHO.md), sem tag/release estável. Ver docs/evidencias/DESK-55-FECHAMENTO.md.
+
 # Estado atual — DESK-54 central avançada (25/12/2026)
 
 RC3 pública é a base `ef15c6e`; DESK-54 integra limpeza profunda em
