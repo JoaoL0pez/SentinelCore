@@ -472,7 +472,7 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(self.select("3", "desk-04c1"), ("tarefa", "DESK-04C1"))
         self.assertEqual(self.select("3", "desk-04c2a"), ("tarefa", "DESK-04C2A"))
         self.assertEqual(self.select("3", "FND-09"), ("tarefa", "FND-09"))
-        self.assertEqual(self.select("3", "desk-01"), ("tarefa", "DESK-02"))
+        self.assertEqual(self.select("3", "desk-01"), ("tarefa", "DESK-01"))
 
     def test_menu_cancel_preserves_output(self):
         for answers in (("0",), ("3", "0")):
