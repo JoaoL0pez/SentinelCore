@@ -1,10 +1,13 @@
 # SentinelCore
 
-**Plataforma de diagnóstico, saúde e manutenção de computadores Windows, de propósito geral.**
-Destinada a usuários pessoais, profissionais de TI e organizações de diversos setores. Monitoramento contínuo e proteção complementar são objetivos futuros; consulte [visão do produto](docs/VISAO_DO_PRODUTO.md) e [proteção planejada](docs/PROTECAO_AMEACAS.md).
-Projeto em desenvolvimento a partir de StationCare Enterprise 2.0.0. O desktop SentinelCore oferece diagnóstico e inventários de leitura e exportação de relatórios, sem elevação. No candidato DESK-09A/B, o laboratório de operações simuladas fica oculto na abertura normal (opt-in de desenvolvimento), e as ações portáteis passam às páginas correspondentes. A manutenção administrativa real não está homologada.
+**Diagnóstico, manutenção, otimização e segurança complementar para Windows.**
+Para usuários pessoais e profissionais de TI. Baixe o instalador pronto ou o ZIP portátil em [Releases](https://github.com/JoaoL0pez/SentinelCore/releases) — não é preciso compilar. Requer Windows 10/11 x64 e Microsoft Edge WebView2 Runtime (externo, não baixado pelo SentinelCore). Binários ainda não assinados digitalmente: o Windows SmartScreen pode avisar; confira o `SHA256SUMS.txt` da release.
 
-O restante deste README descreve o painel HTTP legado e seus contratos históricos; não é um roteiro de implantação ou autorização de remediação. Consulte [identidade e compatibilidade](docs/IDENTIDADE_COMPATIBILIDADE.md), [estado atual](docs/ESTADO_ATUAL.md) e [créditos e licença pendente](AUTHORS.md).
+O que funciona nas betas públicas: diagnóstico e vistoria de segurança ao lado do Defender; limpeza real reversível (quarentena com Desfazer, nada excluído) de temporários/caches fechados; otimização de inicialização do usuário reversível; reparos rápidos de catálogo fechado com confirmação; atualizador pelo GitHub somente por gesto, com conferência de hash e sem downgrade; antivírus em evolução — vistoria de arquivos/pastas/sistema com limites, assinaturas e regras locais, monitoramento opcional de Downloads e tempo real opcional desligado por padrão, processo ativo com consentimento, varredura agendada opcional, backup versionado opcional contra ransomware, navegação segura de URLs, proteção local de e-mail/anexos, feed de assinaturas e reputação de rede somente por gesto (reputação envia só o SHA-256, nunca o arquivo).
+
+Limites honestos: não é antivírus completo, não substitui o Defender, o tempo real não intercepta execução e tem cobertura parcial, e “sem sinais” nunca é garantia de limpo/seguro. Licença Apache-2.0 com ressalva no `NOTICE` sobre código herdado (SEC-01A).
+
+O restante deste README descreve o painel HTTP legado histórico; ele não é o roteiro de uso da beta desktop. Consulte [estado atual](docs/ESTADO_ATUAL.md) e [créditos](AUTHORS.md).
 
 ![Ícone do SentinelCore](desktop/SentinelCore.Desktop/Assets/sentinelcore.png)
 

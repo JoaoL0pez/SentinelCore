@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- DESK-41: fechamento/homologação documental — avisos explícitos (processo ativo pode perder trabalho não salvo e afetar filhos; backup ransomware no mesmo disco com retenção dos 5 snapshots; Downloads só enquanto a janela estiver aberta) e README público alinhado às betas reais com download em Releases e limites honestos.
+
 - DESK-40: reputação de rede opcional somente por gesto, sem enviar o arquivo — botão na janela do antivírus vistoria o arquivo escolhido localmente e, após confirmação mostrando o SHA-256 exato e o destino fixo, consulta somente o hash no CIRCL hashlookup (base pública de arquivos conhecidos, sem conta/chave; HTTPS, sem redirecionamento, host/URL exatos, resposta limitada e conferida contra o hash). Sem conteúdo, nome ou caminho enviados; nada é consultado ao abrir ou em segundo plano. Conhecido não é garantia de seguro, desconhecido não é malicioso nem limpo e registro conhecido malicioso é alto risco. Ver `docs/evidencias/DESK-40-REPUTACAO-REDE.md`.
 
 - DESK-39: feed de assinaturas atualizado somente por gesto — botão na janela do antivírus baixa, após confirmação com a origem oficial declarada, o `assinaturas/feed.json` do repositório (HTTPS, sem redirecionamento, host/URL exatos, tamanho e cada entrada validados; feed inválido ou mais antigo recusado mantendo o local), guarda a cópia local nos dados do usuário com status visível e combina as assinaturas às embutidas e às do usuário em todas as vistorias; nada é baixado ao abrir ou em segundo plano e nenhum dado é enviado. Feed não assinado digitalmente; sem assinatura correspondente não é garantia de limpo. Ver `docs/evidencias/DESK-39-FEED-ASSINATURAS.md`.

@@ -219,7 +219,7 @@ internal sealed class AntivirusWindow : Window
                 foreach (var proc in flaggedProcesses)
                 {
                     var answer = MessageBox.Show(this,
-                        $"Processo ativo sinalizado: {proc.Name} (PID {proc.Pid}) — {proc.Scan.Verdict}.\n{proc.Path}\n\nEncerrar somente este processo escolhido e mover o executável para quarentena reversível? Nada é excluído; há Desfazer. Cancelar mantém o processo rodando.",
+                        $"Processo ativo sinalizado: {proc.Name} (PID {proc.Pid}) — {proc.Scan.Verdict}.\n{proc.Path}\n\nEncerrar somente este processo escolhido e mover o executável para quarentena reversível? Trabalho não salvo desse processo pode ser perdido e processos filhos podem encerrar ou continuar. Nada é excluído; há Desfazer do arquivo, não do trabalho perdido. Cancelar mantém o processo rodando.",
                         "Confirmar quarentena de processo ativo",
                         MessageBoxButton.OKCancel, MessageBoxImage.Warning);
                     if (answer != MessageBoxResult.OK) continue;
@@ -361,7 +361,7 @@ internal sealed class AntivirusWindow : Window
             var dialog = new OpenFolderDialog { Title = "Escolher pasta para proteger com backup versionado" };
             if (dialog.ShowDialog(this) != true) return;
             if (MessageBox.Show(this,
-                    "Criar backup versionado local desta pasta? Os originais não são alterados. O backup fica neste computador; ele não garante recuperação se o disco de backup também for atingido.",
+                    "Criar backup versionado local desta pasta? Os originais não são alterados. O backup fica neste computador (mesmo disco); ele não garante recuperação se o disco de backup também for atingido. São mantidos os 5 snapshots mais recentes desta pasta: criar um novo pode remover o snapshot próprio mais antigo.",
                     "Proteção ransomware opcional", MessageBoxButton.OKCancel,
                     MessageBoxImage.Question) != MessageBoxResult.OK) return;
             ransomwareBackup.IsEnabled = false;

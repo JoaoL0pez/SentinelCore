@@ -1,0 +1,3 @@
+# DESK-41 — Fechamento e homologação documental
+
+Base: beta17 (DESK-40). Avisos explícitos das ressalvas da revisão: processo ativo pode perder trabalho não salvo e afetar processos filhos; backup ransomware fica no mesmo disco e mantém os 5 snapshots mais recentes; monitoramento de Downloads vale enquanto a janela estiver aberta. README público alinhado ao escopo real das betas, com download em Releases, WebView2 externo, binários não assinados/SmartScreen e limites honestos (não é antivírus completo, tempo real não intercepta execução, sem sinais não é garantia). Assinatura digital e SEC-01A seguem pendentes.
