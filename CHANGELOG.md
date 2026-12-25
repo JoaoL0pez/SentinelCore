@@ -2,6 +2,13 @@
 
 ## Não lançado
 
+- DESK-47 (roadmap, 25/12/2026): popup opcional de aviso de nova versão
+  registrado no roadmap de implantação (`ROADMAP.md` e
+  `docs/FINALIZACAO.md`) — desligado por padrão, consulta limitada às
+  releases oficiais somente com o aceite do usuário, aviso informativo
+  sem download ou instalação automáticos. Somente documentação; a
+  verificação atual continua manual em Configurações (DESK-26).
+
 - DESK-43: preparação de finalização — elegibilidade e texto de submissão SignPath Foundation (nada submetido), estado e contatos preparados do SEC-01A (não enviados), lista fechada até a estável em `docs/FINALIZACAO.md`, seção Code signing policy no README e workflow manual de build Windows no GitHub Actions.
 
 - DESK-41: fechamento/homologação documental — avisos explícitos (processo ativo pode perder trabalho não salvo e afetar filhos; backup ransomware no mesmo disco com retenção dos 5 snapshots; Downloads só enquanto a janela estiver aberta) e README público alinhado às betas reais com download em Releases e limites honestos.

@@ -345,3 +345,33 @@ Base a5710a4971001234fe3b72ed7af71ec0ab5e8bba, PROT-04F integrado na main segund
 ### Escopo de manutenção da primeira versão pública — requisito posterior (09/12/2026)
 
 Após a pergunta do mantenedor sobre limpeza e otimização, foi proposta a inclusão de limpeza inteligente, otimização segura, Soluções Rápidas e reparos elegíveis no primeiro lançamento, além de diagnóstico e inspeção. Cada operação precisa de autorização, limites, análise prévia quando aplicável, backup e restauração de alterações reversíveis, verificação pós-ação e homologação em ambiente isolado. Não habilitar limpeza destrutiva ou remediação real nesta etapa; não prometer ganho de desempenho. Funcionalidades não homologadas não aparecem como disponíveis. REL-01 permanece bloqueado; o escopo completo de antivírus próprio, quarentena e serviço de produção pode ser posterior.
+
+## DESK-47 — Popup opcional de aviso de atualização (roadmap de implantação, 25/12/2026)
+
+Pedido do mantenedor (Dev): o aplicativo avisar, com popup, quando houver
+nova versão disponível. Hoje a verificação é somente manual, pelo botão em
+Configurações (DESK-26); nada é consultado ao abrir. Item de implantação
+pós-estável — não bloqueia a `v0.1.0` nem altera o escopo da RC1.
+
+Desenho a implementar:
+
+- **Opcional e desligado por padrão**: opção em Configurações
+  ("Avisar quando houver nova versão"); sem o aceite do usuário, nenhuma
+  consulta de rede acontece ao abrir o aplicativo.
+- **Verificação limitada**: com a opção ligada, no máximo uma consulta por
+  dia ao abrir, somente às releases oficiais `JoaoL0pez/SentinelCore`,
+  reusando o atualizador do DESK-26 (sem token, sem telemetria, nenhum dado
+  do usuário enviado).
+- **Popup somente informativo**: se houver versão maior (ordenação
+  beta < rc < estável, sem downgrade), popup discreto mostrando a versão
+  atual e a nova, com "Atualizar agora", "Depois" e "Não mostrar esta
+  versão". "Atualizar agora" entra no fluxo atual de duas etapas
+  (confirmar, baixar, conferir tamanho/SHA-256 e só então abrir o
+  instalador) — **nada é baixado ou instalado automaticamente**.
+- **Sem insistência**: versão dispensada não volta a avisar; falha de rede
+  ou resposta inválida não gera popup nem declaração de "atualizado" —
+  desconhecido nunca é apresentado como em dia.
+- **Aceitação**: testes dos estados (desligado não consulta; ligado sem
+  novidade não avisa; novidade avisa uma vez; dispensada não repete;
+  falha silenciosa), homologação visual do popup e validação Windows
+  integral verde na base exata antes de declarar disponível.

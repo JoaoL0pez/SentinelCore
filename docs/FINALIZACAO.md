@@ -32,3 +32,12 @@ Isto é RC, não versão estável.
 - Notas conferidas contra o código validado (limites e escopo reais).
 - Instalador `.exe` + ZIP portátil + `SHA256SUMS.txt` em Releases.
 - Assinatura e SEC-01A resolvidos ou ressalva expressa do mantenedor.
+
+## Pós-estável (roadmap de implantação)
+
+- **DESK-47 — Popup opcional de aviso de atualização**: opção desligada
+  por padrão em Configurações; com o aceite do usuário, consulta limitada
+  às releases oficiais ao abrir e popup informativo quando houver versão
+  maior, sem baixar nem instalar nada automaticamente (o fluxo de
+  atualização continua sendo o de duas etapas do DESK-26). Detalhe e
+  critérios de aceitação no `ROADMAP.md`. Não bloqueia a estável.
