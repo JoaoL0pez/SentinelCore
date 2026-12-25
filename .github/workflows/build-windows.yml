@@ -1,4 +1,4 @@
-# DESK-43/44: automated Windows build preparation for SignPath Foundation.
+# DESK-43/44/46: automated Windows build preparation for SignPath Foundation.
 # Manual dispatch only until the first green run; then enable push/tag
 # triggers so signed artifacts come from GitHub-hosted runners.
 # DESK-44: build via tools/build_desktop.py (generates obj/desktop-mock.html
@@ -12,6 +12,11 @@
 # into an isolated DOTNET_INSTALL_DIR and disable multilevel lookup so no
 # preinstalled SDK leaks in, then fail fast unless `dotnet --version`
 # (also outside the workspace, where the packager checks it) is 10.x.
+# DESK-46: MSBuild reads every environment variable as a property, so the
+# job-level VERSION env (DESK-44) became $(Version)=v0.1.0-rc.1, an invalid
+# NuGet version, and restore failed MSB4181 (RestoreTask returned false
+# without logging). Renamed to SENTINELCORE_VERSION; never name a workflow
+# env var after an MSBuild property (Version, Configuration, Platform...).
 name: Build Windows (manual, prepared)
 on:
   workflow_dispatch:
@@ -26,15 +31,15 @@ jobs:
   build:
     runs-on: windows-latest
     env:
-      VERSION: ${{ inputs.version }}
+      SENTINELCORE_VERSION: ${{ inputs.version }}
       DOTNET_MULTILEVEL_LOOKUP: "0"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Validate closed version
         shell: pwsh
         run: |
-          if ($env:VERSION -notmatch '^v\d+\.\d+\.\d+(-(beta|rc)\.\d+)?$') {
-            throw "Version not closed: $env:VERSION"
+          if ($env:SENTINELCORE_VERSION -notmatch '^v\d+\.\d+\.\d+(-(beta|rc)\.\d+)?$') {
+            throw "Version not closed: $env:SENTINELCORE_VERSION"
           }
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -60,10 +65,10 @@ jobs:
         run: python tools/build_desktop.py
       - name: Package portable ZIP
         shell: pwsh
-        run: python tools/package_desktop_private.py --permitir-restore --versao $env:VERSION
+        run: python tools/package_desktop_private.py --permitir-restore --versao $env:SENTINELCORE_VERSION
       - name: Upload unsigned artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: sentinelcore-unsigned-${{ env.VERSION }}
-          path: relatorios/desenvolvimento/pacotes-privados/candidate-*/SentinelCore-${{ env.VERSION }}-Portable-x64.zip
+          name: sentinelcore-unsigned-${{ env.SENTINELCORE_VERSION }}
+          path: relatorios/desenvolvimento/pacotes-privados/candidate-*/SentinelCore-${{ env.SENTINELCORE_VERSION }}-Portable-x64.zip
           if-no-files-found: error
