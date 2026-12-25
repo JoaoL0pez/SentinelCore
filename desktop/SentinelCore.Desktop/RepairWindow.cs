@@ -82,6 +82,9 @@ internal sealed class RepairWindow : Window
         var undoRefuseButton = new Button { Content = "Cancelar Desfazer (não executar)", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         undoPanel.Children.Add(undoSummary); undoPanel.Children.Add(undoConfirmButton); undoPanel.Children.Add(undoRefuseButton);
         panel.Children.Add(undoPanel);
+        var advancedButton = new Button { Content = "Central avançada completa…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        advancedButton.Click += (_, _) => new AdvancedMaintenanceWindow(this, lifetime, dark, "reparos").ShowDialog();
+        panel.Children.Add(advancedButton);
         panel.Children.Add(close);
 
         var flow = RepairFlow.CreateProduction();

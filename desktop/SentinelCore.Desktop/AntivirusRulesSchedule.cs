@@ -11,7 +11,12 @@ namespace SentinelCore.Desktop;
 // never quarantines, deletes or executes scanned files.
 internal sealed record AntivirusRule(string Name, string Severity, string[] Strings,
     string Condition, int Minimum, string[] Extensions);
-internal sealed record ScheduledScanConfig(bool Enabled, string Folder, DayOfWeek Day, int Hour, int Minute);
+internal sealed record ScheduledScanConfig(bool Enabled, string Folder, DayOfWeek Day, int Hour, int Minute)
+{
+    // DESK-54 additive fields; old config files keep folder/weekly defaults.
+    public string Mode { get; init; } = "pasta";
+    public string Frequency { get; init; } = "semanal";
+}
 internal sealed record ScheduledScanReport(bool Accepted, string State, string Folder,
     int Scanned, int Flagged, string[] FlaggedNames, DateTimeOffset CompletedUtc);
 
@@ -122,10 +127,14 @@ internal static class AntivirusRulesSchedule
     }
 
     internal static string[] TaskCreateArguments(string executable, ScheduledScanConfig config) =>
-        ["/Create", "/TN", TaskName, "/SC", "WEEKLY",
-         "/D", config.Day.ToString()[..3].ToUpperInvariant(),
-         "/ST", $"{config.Hour:D2}:{config.Minute:D2}",
-         "/TR", $"\"{executable}\" {ScheduledFlag}", "/F"];
+        config.Frequency == "diaria"
+            ? ["/Create", "/TN", TaskName, "/SC", "DAILY",
+               "/ST", $"{config.Hour:D2}:{config.Minute:D2}",
+               "/TR", $"\"{executable}\" {ScheduledFlag}", "/F"]
+            : ["/Create", "/TN", TaskName, "/SC", "WEEKLY",
+               "/D", config.Day.ToString()[..3].ToUpperInvariant(),
+               "/ST", $"{config.Hour:D2}:{config.Minute:D2}",
+               "/TR", $"\"{executable}\" {ScheduledFlag}", "/F"];
     internal static string[] TaskDeleteArguments() => ["/Delete", "/TN", TaskName, "/F"];
 
     internal static bool SaveConfig(string path, ScheduledScanConfig config)
@@ -155,7 +164,16 @@ internal static class AntivirusRulesSchedule
     internal static ScheduledScanReport RunScheduledScan(string folder, string reportPath,
         AntivirusSignature[] signatures, AntivirusRule[] rules, CancellationToken token)
     {
-        var result = AntivirusScan.ScanFolder(folder, signatures, rules, token);
+        var config = LoadConfig(ProductionSchedulePath());
+        AntivirusFolderResult result;
+        if (config?.Mode == "sistema")
+        {
+            var system = AntivirusScan.ScanSystemProduction(token, null);
+            result = new(system.Accepted, system.State, system.Scanned,
+                system.Skipped, system.Truncated, system.SignatureCount, system.Flagged);
+            folder = "sistema (unidades locais fixas, com limites)";
+        }
+        else result = AntivirusScan.ScanFolder(folder, signatures, rules, token);
         var report = new ScheduledScanReport(result.Accepted, result.State, folder,
             result.Scanned, result.Flagged.Length,
             result.Flagged.Select(f => f.Scan.Name).ToArray(), DateTimeOffset.UtcNow);

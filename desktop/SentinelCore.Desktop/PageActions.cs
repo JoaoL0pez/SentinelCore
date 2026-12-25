@@ -63,6 +63,7 @@ public partial class MainWindow
                 startup = available && !refreshBlocked,
                 repairs = available && !refreshBlocked,
                 antivirus = available && !refreshBlocked,
+                advanced = available && !refreshBlocked,
                 updates = available && !refreshBlocked,
                 history = available && HistoryButton.IsEnabled,
                 saveHistory = available && HistoryButton.IsEnabled && portableHistory.Count > 0,
@@ -132,6 +133,11 @@ public partial class MainWindow
                     bool antivirusDark = await ReadModalPaletteAsync(core);
                     if (!pageActionsReady || closed || panelFailed || collecting || monitorModal || !IsActive || !ReferenceEquals(actionCore, core) || !string.Equals(core.Source, PanelUri, StringComparison.Ordinal)) return;
                     RunMonitorModal(() => new AntivirusWindow(this, closing.Token, antivirusDark).ShowDialog());
+                    break;
+                case "\"advanced\"" when !refreshBlocked:
+                    bool advancedDark = await ReadModalPaletteAsync(core);
+                    if (!pageActionsReady || closed || panelFailed || collecting || monitorModal || !IsActive || !ReferenceEquals(actionCore, core) || !string.Equals(core.Source, PanelUri, StringComparison.Ordinal)) return;
+                    RunMonitorModal(() => new AdvancedMaintenanceWindow(this, closing.Token, advancedDark).ShowDialog());
                     break;
                 case "\"updates\"" when !refreshBlocked:
                     bool updatesDark = await ReadModalPaletteAsync(core);

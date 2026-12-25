@@ -40,7 +40,7 @@
   <DockPanel>
     <Border x:Name="Toolbar" DockPanel.Dock="Bottom" Background="#102C3F" BorderBrush="#284C61" BorderThickness="0,1,0,0" Padding="12,5">
       <StackPanel>
-        <TextBlock x:Name="ToolbarStatus" Foreground="#F0FAFF" FontWeight="SemiBold" Text="Diagnóstico local · Somente leitura" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <TextBlock x:Name="ToolbarStatus" Foreground="#F0EEE8" FontWeight="SemiBold" Text="Diagnóstico local · Somente leitura" TextWrapping="Wrap" VerticalAlignment="Center" />
         <WrapPanel Margin="0,4,0,0">
           <Button x:Name="OperationLabButton" Visibility="Collapsed" Content="Laboratório de operações (desenvolvimento)…" IsEnabled="False" Click="OnOperationLabClick" Style="{StaticResource ToolbarButtonStyle}" Padding="10,4" Margin="0,0,8,4" />
           <Button x:Name="ExportReportButton" Visibility="Collapsed" Content="Exportar relatório…" IsEnabled="False" Click="OnExportReportClick" Style="{StaticResource ToolbarButtonStyle}" Padding="10,4" Margin="0,0,8,4" />
@@ -53,19 +53,19 @@
     </Border>
     <Grid>
       <wv:WebView2 x:Name="Panel" Visibility="Hidden" />
-      <Grid x:Name="StartupSurface" Background="#091C2B" ClipToBounds="True" IsHitTestVisible="False">
+      <Grid x:Name="StartupSurface" Background="#171B20" ClipToBounds="True" IsHitTestVisible="False">
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
           <Viewbox x:Name="StartupArtwork" Width="116" Height="116" Margin="0,0,0,22">
             <Grid Width="64" Height="64">
-              <Rectangle Margin="2" RadiusX="14" RadiusY="14" Fill="#091C2B" Stroke="#284C61" StrokeThickness="2" />
-              <Path x:Name="StartupUpper" Fill="#42E8D2" Data="M34 10 52 20 52 29 44 29 44 25 34 19 20 27 20 33 12 38 12 22Z" />
-              <Path x:Name="StartupLower" Fill="#55B9FA" Data="M30 54 12 44 12 35 20 35 20 39 30 45 44 37 44 31 52 26 52 42Z" />
-              <Path x:Name="StartupCore" Fill="#F0FAFF" Data="M32 25 39 32 32 39 25 32Z" />
+              <Path Fill="#20262D" Stroke="#3A454F" StrokeThickness="2" Data="M13 4h30l17 17v30a9 9 0 0 1-9 9H13a9 9 0 0 1-9-9V13a9 9 0 0 1 9-9Z" />
+              <Path x:Name="StartupUpper" Fill="#252E36" Stroke="#2FA89A" StrokeThickness="4" Data="M32 12 46 17v13c0 9-5.6 15.4-14 20-8.4-4.6-14-11-14-20V17Z" />
+              <Path x:Name="StartupLower" Fill="#F3EFE6" Data="M32 24 38 32 32 40 26 32Z" />
+              <Path x:Name="StartupCore" Fill="#D8A24A" Data="M30.5 29h3v6h-3Z" />
             </Grid>
           </Viewbox>
-          <TextBlock x:Name="StartupName" Text="SentinelCore" Foreground="#F0FAFF" FontSize="38" FontWeight="SemiBold" TextAlignment="Center" />
-          <TextBlock x:Name="StartupStatus" Text="Inicializando interface local…" Foreground="#9DB9C9" FontSize="15" TextAlignment="Center" Margin="0,12,0,0" />
-          <Border x:Name="StartupAccent" Background="#42E8D2" Width="64" Height="2" CornerRadius="1" Margin="0,22,0,0" />
+          <TextBlock x:Name="StartupName" Text="SentinelCore" Foreground="#F0EEE8" FontSize="38" FontWeight="SemiBold" TextAlignment="Center" />
+          <TextBlock x:Name="StartupStatus" Text="Inicializando interface local…" Foreground="#B7BCC2" FontSize="15" TextAlignment="Center" Margin="0,12,0,0" />
+          <Border x:Name="StartupAccent" Background="#D8A24A" Width="64" Height="2" CornerRadius="1" Margin="0,22,0,0" />
         </StackPanel>
       </Grid>
       <TextBlock x:Name="Notice" Visibility="Collapsed" Margin="24" TextWrapping="Wrap" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />

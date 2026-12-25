@@ -21,9 +21,9 @@ class DesktopBrandTests(unittest.TestCase):
         ns = '{http://www.w3.org/2000/svg}'
         self.assertEqual(root.tag, ns + 'svg')
         self.assertEqual(root.attrib, {'viewBox': '0 0 64 64', 'aria-hidden': 'true'})
-        self.assertEqual([x.tag for x in root], [ns+'rect']+[ns+'path']*3)
+        self.assertEqual([x.tag for x in root], [ns+'path']*4)
         for item in root:
-            self.assertLessEqual(set(item.attrib), {'x','y','width','height','rx','fill','stroke','stroke-width','d'})
+            self.assertLessEqual(set(item.attrib), {'fill','stroke','stroke-width','d'})
             self.assertRegex(item.attrib['fill'], r'^#[0-9A-F]{6}$')
             self.assertFalse(list(item))
 

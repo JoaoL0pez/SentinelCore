@@ -46,3 +46,11 @@ direto do notebook sem bundle provado e build automatizado verde
   consulta no máximo 1x/dia às releases oficiais somente com o aceite;
   popup informativo sem baixar nem instalar nada automaticamente).
   Ver `docs/evidencias/DESK-50-POPUP-UPDATE.md`.
+- **Identidade visual própria (polimento anti-padrões genéricos de IA)**:
+  executado no DESK-54 — superfícies sólidas foscas (grafite/papel
+  quente), sem gradiente azul-petróleo, feixes, low-poly, glass ou glow
+  neon; acento âmbar só como assinatura, raios variados por componente,
+  hierarquia tipográfica consistente, tema claro quente com contraste e
+  logo placa/escudo/núcleo sem hexágono/olho. Roadmap contínuo:
+  homologação visual em temas/larguras, revisão de ícones por função,
+  estados vazios acionáveis e copy humana progressiva em cada tela.

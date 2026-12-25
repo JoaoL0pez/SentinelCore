@@ -8,15 +8,15 @@ sobre material herdado e não autoriza publicação (item 9 fechado).
 
 | Arquivo | Bytes | SHA-256 |
 |---|---:|---|
-| `desktop/SentinelCore.Desktop/Assets/sentinelcore.svg` | 432 | `2825153d675ea6cab4f3956546b87b2ba8b77471ac63fb004ad0997e5b75c693` |
-| `desktop/SentinelCore.Desktop/Assets/sentinelcore.png` | 8.603 | `ed7a5e0b7113baaf68e7d3d84bf39b7dfe492f75eab948b13af0e08e6eb9214c` |
-| `desktop/SentinelCore.Desktop/Assets/sentinelcore.ico` | 29.285 | `fe087b7c44225abbeab34f18df56e58e826e7977efdf75b01470288704b85512` |
+| `desktop/SentinelCore.Desktop/Assets/sentinelcore.svg` | 446 | `c17e903c70df004ae3e1ee4fb2fa9c7d8750d78e271a0d436fbe825b712f2a04` |
+| `desktop/SentinelCore.Desktop/Assets/sentinelcore.png` | 2.633 | `b5680de0520f524a0ec38b3fbd4587ec1769cc52315d07e13e4e8b6f68767ba0` |
+| `desktop/SentinelCore.Desktop/Assets/sentinelcore.ico` | 17.641 | `50a26450269b59658396291fe448e278728f04af797716dc62fbe46c25e35cec` |
 
-- A matriz é o SVG local de geometria fechada (um retângulo e três caminhos,
+- A matriz DESK-54 é o SVG local de geometria fechada (placa fosca de canto cortado, escudo, núcleo e barra de assinatura âmbar em quatro caminhos,
   sem script, metadados, fonte ou referência remota), incorporado ao painel
   com o nome SentinelCore adjacente em texto.
-- PNG 256×256 e ICO 16/24/32/48/64/128/256 foram rasterizados na criação com
-  CairoSVG 2.8.2 e Pillow 12.3.0, sem dependência de build/runtime, conforme
+- PNG 256×256 e ICO 16/24/32/48/64/128/256 foram rasterizados no DESK-54 com
+  Pillow, sem dependência de build/runtime, conforme
   `docs/LAYOUT_DESKTOP.md` (DESK-06D).
 - WPF e `ApplicationIcon` usam o mesmo ICO; testes de fronteira conferem
   geometria, tamanhos e referências. Aceite visual da marca 7/7 foi declarado

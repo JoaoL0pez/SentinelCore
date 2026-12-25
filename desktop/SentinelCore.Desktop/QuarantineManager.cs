@@ -27,6 +27,8 @@ internal static class QuarantineManager
         if (antivirus is not null) entries.AddRange(ListAntivirus(antivirus));
         var cleanup = SafeCleanup.ProductionQuarantineRoot();
         if (cleanup is not null) entries.AddRange(ListCleanup(cleanup));
+        var system = DeepCleanup.SystemQuarantineRoot();
+        if (system is not null) entries.AddRange(ListCleanup(system));
         return entries.Take(MaxEntries).ToArray();
     }
 
@@ -107,6 +109,16 @@ internal static class QuarantineManager
                 var undo = CacheCleanup.UndoProduction(entry.SessionId, token);
                 return new(undo.Accepted && undo.Skipped.Length == 0, undo.State, entry.Name);
             }
+            if (entry.SessionId.StartsWith("deep-", StringComparison.Ordinal) ||
+                entry.SessionId.StartsWith("system-", StringComparison.Ordinal))
+            {
+                var deep = entry.SessionId.StartsWith("system-", StringComparison.Ordinal)
+                    ? (DeepCleanup.LaunchSystemUndoElevated(entry.SessionId)
+                        ? new DeepUndoResult(true, "concluido", 0, 0)
+                        : new DeepUndoResult(false, "uac-recusado-ou-indisponivel", 0, 0))
+                    : DeepCleanup.UndoProduction(entry.SessionId, token);
+                return new(deep.Accepted && deep.Skipped == 0, deep.State, entry.Name);
+            }
             var undo2 = SafeCleanup.UndoProduction(entry.SessionId, token);
             return new(undo2.Accepted && undo2.Skipped.Length == 0, undo2.State, entry.Name);
         }
@@ -164,7 +176,7 @@ internal static class QuarantineManager
             {
                 token.ThrowIfCancellationRequested();
                 var name = item.GetProperty("name").GetString() ?? "";
-                if (name != Path.GetFileName(name)) continue;
+                if (name.Contains("..") || Path.IsPathRooted(name)) continue;
                 var category = item.TryGetProperty("category", out var c)
                     ? c.GetString() ?? "" : "";
                 var path = category.Length > 0 && category == Path.GetFileName(category)
@@ -175,7 +187,9 @@ internal static class QuarantineManager
                 { File.Delete(path); deleted++; }
             }
             File.Delete(Path.Combine(dir, ManifestName));
-            foreach (var sub in Directory.GetDirectories(dir))
+            foreach (var sub in Directory.GetDirectories(dir, "*",
+                         SearchOption.AllDirectories)
+                         .OrderByDescending(d => d.Length))
                 if (!Directory.EnumerateFileSystemEntries(sub).Any())
                     Directory.Delete(sub);
             if (!Directory.EnumerateFileSystemEntries(dir).Any())
@@ -198,7 +212,9 @@ internal static class QuarantineManager
         }
         if (entry.Kind == "limpeza")
         {
-            var root = SafeCleanup.ProductionQuarantineRoot();
+            var root = entry.SessionId.StartsWith("system-", StringComparison.Ordinal)
+                ? DeepCleanup.SystemQuarantineRoot()
+                : SafeCleanup.ProductionQuarantineRoot();
             return root is null ? new(false, "indisponivel", entry.Name)
                 : DeleteCleanupSession(root, entry.SessionId, consent, token);
         }
@@ -211,4 +227,29 @@ internal static class QuarantineManager
         $" · {entry.Bytes} bytes" +
         (entry.QuarantinedUtc is not null ? $" · {entry.QuarantinedUtc[..Math.Min(10, entry.QuarantinedUtc.Length)]}" : "") +
         (entry.OriginalPath.Length > 0 ? $"\n  origem: {entry.OriginalPath}" : "");
+}
+
+internal static class QuarantineRetention
+{
+    // DESK-54: retention is explicit and consent-based. Moving to
+    // quarantine on the same volume does not free space; only this
+    // permanent deletion (or the manager) actually releases it.
+    internal static QuarantineEntry[] OlderThan(int days, DateTimeOffset now) =>
+        QuarantineManager.ListProduction().Where(e =>
+            DateTimeOffset.TryParse(e.QuarantinedUtc, out var created) &&
+            created <= now.AddDays(-days)).ToArray();
+
+    internal static (int Deleted, long Bytes) DeleteOlderThan(
+        int days, bool consent, CancellationToken token)
+    {
+        if (!consent || days is < 1 or > 3650) return (0, 0);
+        var deleted = 0; long bytes = 0;
+        foreach (var entry in OlderThan(days, DateTimeOffset.UtcNow))
+        {
+            token.ThrowIfCancellationRequested();
+            var result = QuarantineManager.DeleteProduction(entry, true, token);
+            if (result.Accepted) { deleted++; bytes += entry.Bytes; }
+        }
+        return (deleted, bytes);
+    }
 }

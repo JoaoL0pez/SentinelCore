@@ -286,6 +286,7 @@ try
     SentinelCore.ReadTests.NetworkReputationTests.Run();
     SentinelCore.ReadTests.UpdateNoticeTests.Run();
     SentinelCore.ReadTests.QuarantineExternalTests.Run();
+    SentinelCore.ReadTests.AdvancedMaintenanceTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }

@@ -10,11 +10,14 @@ namespace SentinelCore.Desktop;
 // quarantine. Nothing runs on open; complements Defender.
 internal sealed class AntivirusWindow : Window
 {
-    internal AntivirusWindow(Window owner, CancellationToken lifetime, bool dark)
+    internal AntivirusWindow(Window? owner, CancellationToken lifetime, bool dark, string? initialPath = null)
     {
-        Owner = owner; Title = "SentinelCore · Antivírus · Vistoria de arquivos";
+        if (owner is not null) Owner = owner;
+        Title = "SentinelCore · Antivírus · Vistoria de arquivos";
         Width = 720; Height = 640; MinWidth = 460; MinHeight = 400;
-        ShowInTaskbar = false; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        ShowInTaskbar = owner is null;
+        WindowStartupLocation = owner is null
+            ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
         var panel = new StackPanel { Margin = new Thickness(20) };
         void Label(string text, bool heading = false) => panel.Children.Add(new TextBlock
         { Text = text, TextWrapping = TextWrapping.Wrap,
@@ -54,12 +57,48 @@ internal sealed class AntivirusWindow : Window
         var feedStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8),
             Text = SignatureFeed.DescribeStatus(SignatureFeed.LoadStatus(SignatureFeed.ProductionFeedPath())) };
         var reputation = new Button { Content = "Reputação de rede (opcional, só por gesto): escolher arquivo…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var advanced = new Button { Content = "Central avançada: exclusões, menu do Explorador, agendamento e retenção…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        advanced.Click += (_, _) => new AdvancedMaintenanceWindow(this, lifetime, dark, "antivirus").ShowDialog();
         var close = new Button { Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         panel.Children.Add(choose); panel.Children.Add(chooseFolder); panel.Children.Add(systemScan); panel.Children.Add(cancelScan); panel.Children.Add(result);
-        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(realtime); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(ransomwareBackup); panel.Children.Add(ransomwareCheck); panel.Children.Add(ransomwareRestore); panel.Children.Add(ransomwareExternal); panel.Children.Add(ransomwareExternalRestore); panel.Children.Add(quarantineManager); panel.Children.Add(urlBox); panel.Children.Add(urlCheck); panel.Children.Add(urlOpen); panel.Children.Add(emailBox); panel.Children.Add(emailCheck); panel.Children.Add(emailFile); panel.Children.Add(feedUpdate); panel.Children.Add(feedStatus); panel.Children.Add(reputation); panel.Children.Add(close);
-        Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-
+        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(realtime); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(ransomwareBackup); panel.Children.Add(ransomwareCheck); panel.Children.Add(ransomwareRestore); panel.Children.Add(ransomwareExternal); panel.Children.Add(ransomwareExternalRestore); panel.Children.Add(quarantineManager); panel.Children.Add(urlBox); panel.Children.Add(urlCheck); panel.Children.Add(urlOpen); panel.Children.Add(emailBox); panel.Children.Add(emailCheck); panel.Children.Add(emailFile); panel.Children.Add(feedUpdate); panel.Children.Add(feedStatus); panel.Children.Add(reputation); panel.Children.Add(advanced); panel.Children.Add(close);
         var flagged = new List<(string Path, AntivirusScanResult Scan)>();
+        Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        if (!string.IsNullOrWhiteSpace(initialPath))
+            Loaded += async (_, _) =>
+            {
+                try
+                {
+                    if (Directory.Exists(initialPath))
+                    {
+                        var folder = await Task.Run(() =>
+                            AntivirusScan.ScanFolderProduction(initialPath, lifetime));
+                        result.Text = $"Análise pelo Explorador: {folder.Scanned} arquivo(s), " +
+                            $"{folder.Flagged.Length} sinalizado(s)" +
+                            (folder.Truncated ? " (parcial)." : ".") +
+                            (folder.Flagged.Length == 0
+                                ? "\nSem sinais nas regras locais; não é garantia de limpo."
+                                : "\n" + string.Join("\n", folder.Flagged.Select(f =>
+                                    $"• {f.Scan.Name} — {f.Scan.Verdict}")));
+                        flagged.AddRange(folder.Flagged);
+                    }
+                    else
+                    {
+                        var scan = await Task.Run(() =>
+                            AntivirusScan.ScanProduction(initialPath, lifetime));
+                        result.Text = scan.Accepted
+                            ? $"Análise pelo Explorador: {scan.Name} — {scan.Verdict} · SHA-256 {scan.Sha256}" +
+                              (scan.Findings.Length == 0 ? "" : "\n" + string.Join("\n",
+                                  scan.Findings.Select(f => $"[{f.Severity}] {f.Rule}: {f.Detail}")))
+                            : $"Análise indisponível ({scan.State}).";
+                        if (scan.Accepted && scan.Verdict != "sem-sinais")
+                            flagged.Add((initialPath, scan));
+                    }
+                    quarantine.IsEnabled = flagged.Count > 0;
+                }
+                catch { result.Text = "Análise pelo Explorador indisponível."; }
+            };
+
         var sessions = new List<string>();
         choose.Click += async (_, _) =>
         {

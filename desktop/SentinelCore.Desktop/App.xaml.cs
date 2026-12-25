@@ -14,6 +14,18 @@ public partial class App : Application
             Shutdown(RepairProduction.RunElevatedHelper(e.Args) ? 0 : 1);
             return;
         }
+        if (e.Args.Length == 2 &&
+            (e.Args[0] == DeepCleanup.SystemFlag ||
+             e.Args[0] == DeepCleanup.SystemUndoFlag))
+        {
+            Shutdown(DeepCleanup.RunSystemHelper(e.Args) ? 0 : 1);
+            return;
+        }
+        if (e.Args.Length == 2 && e.Args[0] == GuidedRepairs.HelperFlag)
+        {
+            Shutdown(GuidedRepairs.RunElevatedHelper(e.Args) ? 0 : 1);
+            return;
+        }
         if (e.Args.Length == 1 && e.Args[0] == AntivirusRulesSchedule.ScheduledFlag)
         {
             var config = AntivirusRulesSchedule.LoadConfig(
@@ -56,6 +68,11 @@ public partial class App : Application
             return;
         }
         base.OnStartup(e);
+        if (e.Args.Length == 2 && e.Args[0] == AntivirusExtras.ScanFlag)
+        {
+            new AntivirusWindow(null, CancellationToken.None, false, e.Args[1]).Show();
+            return;
+        }
         new MainWindow().Show();
     }
 }

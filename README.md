@@ -3,16 +3,16 @@
 **Diagnóstico, manutenção, otimização e segurança complementar para Windows.**
 Para usuários pessoais e profissionais de TI. Baixe o instalador pronto ou o ZIP portátil em [Releases](https://github.com/JoaoL0pez/SentinelCore/releases) — não é preciso compilar. Requer Windows 10/11 x64 e Microsoft Edge WebView2 Runtime (externo, não baixado pelo SentinelCore). Binários ainda não assinados digitalmente: o Windows SmartScreen pode avisar; confira o `SHA256SUMS.txt` da release.
 
-O que funciona nas betas públicas: diagnóstico e vistoria de segurança ao lado do Defender; limpeza real reversível (quarentena com Desfazer, nada excluído) de temporários/caches fechados; otimização de inicialização do usuário reversível; reparos rápidos de catálogo fechado com confirmação; atualizador pelo GitHub somente por gesto, com conferência de hash e sem downgrade; antivírus em evolução — vistoria de arquivos/pastas/sistema com limites, assinaturas e regras locais, monitoramento opcional de Downloads e tempo real opcional desligado por padrão, processo ativo com consentimento, varredura agendada opcional, backup versionado opcional contra ransomware (local ou destino externo escolhido), quarentena gerenciável (listar/restaurar/excluir com confirmação), navegação segura de URLs, proteção local de e-mail/anexos, feed de assinaturas e reputação de rede somente por gesto (reputação envia só o SHA-256, nunca o arquivo).
+O que funciona nas releases públicas: diagnóstico e vistoria de segurança ao lado do Defender; limpeza rápida e profunda em níveis (caches conhecidos de navegadores fechados/apps/desenvolvimento e, separada com UAC, áreas do sistema), sempre para quarentena reversível com estimativa por categoria; analisador de espaço somente revisão; inicialização inteligente com recomendações explicadas e desativação reversível do usuário; diagnóstico/auditoria avançados somente leitura; reparos rápidos e guiados de catálogo fechado com confirmação e log; atualizador pelo GitHub somente por gesto, com conferência de hash e sem downgrade; antivírus em evolução — vistoria de arquivos/pastas/sistema com limites, assinaturas e regras locais, monitoramento opcional de Downloads e tempo real opcional desligado por padrão, processo ativo com consentimento, varredura agendada opcional, backup versionado opcional contra ransomware (local ou destino externo escolhido), quarentena gerenciável (listar/restaurar/excluir com confirmação), navegação segura de URLs, proteção local de e-mail/anexos, feed assinado e reputação de rede somente por gesto (reputação envia só o SHA-256, nunca o arquivo), menu “Analisar com SentinelCore” no Explorador, exclusões auditáveis com expiração, agendamento configurável só relatório e retenção consentida da quarentena.
 
-Limites honestos: não é antivírus completo, não substitui o Defender, o tempo real não intercepta execução e tem cobertura parcial, e “sem sinais” nunca é garantia de limpo/seguro. Licença Apache-2.0 com ressalva no `NOTICE` sobre código herdado (SEC-01A).
+Limites honestos: não é antivírus completo, não substitui o Defender, o tempo real não intercepta execução e tem cobertura parcial, e “sem sinais” nunca é garantia de limpo/seguro. Licença Apache-2.0; painel legado removido da árvore atual e créditos preservados (histórico Git anterior ainda contém o material removido).
 
 ## Code signing policy
 
 Os binários atuais **não são assinados digitalmente**; o Windows
 SmartScreen pode avisar e o `SHA256SUMS.txt` de cada release deve ser
 conferido. A assinatura gratuita via SignPath Foundation está
-preparada e ainda não submetida (ver `docs/ASSINATURA_SIGNPATH.md`);
+submetida e aguardando resposta (ver `docs/ASSINATURA_SIGNPATH.md`);
 quando aprovada, esta seção passará a declarar: "Free code signing
 provided by SignPath.io, certificate by SignPath Foundation".
 Assinatura identifica o publicador; não prova que o software é seguro.

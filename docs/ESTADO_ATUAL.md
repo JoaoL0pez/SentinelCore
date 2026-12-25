@@ -1,3 +1,13 @@
+# Estado atual — DESK-54 central avançada (25/12/2026)
+
+RC3 pública é a base `ef15c6e`; DESK-54 integra limpeza profunda em
+níveis, analisador de disco, inicialização inteligente, diagnóstico/
+auditoria avançados, reparos guiados, extras de antivírus e
+refinamento visual. Validação Windows integral e homologação visual
+da RC4 são registradas na evidência do bloco; integrado não é
+validado nem homologado sem esses relatórios. SignPath submetido e
+aguardando resposta; binários não assinados; não é antivírus completo.
+
 # Estado atual — DESK-48 contatos SEC-01A e build verde (25/12/2026)
 
 RC1 pública; push direto do notebook sem bundle provado; build

@@ -56,6 +56,11 @@
     <Compile Include="../SentinelCore.Desktop/SignatureFeed.cs" Link="SignatureFeed.cs" />
     <Compile Include="../SentinelCore.Desktop/QuarantineManager.cs" Link="QuarantineManager.cs" />
     <Compile Include="../SentinelCore.Desktop/NetworkReputation.cs" Link="NetworkReputation.cs" />
+    <Compile Include="../SentinelCore.Desktop/DeepCleanup.cs" Link="DeepCleanup.cs" />
+    <Compile Include="../SentinelCore.Desktop/StartupIntelligence.cs" Link="StartupIntelligence.cs" />
+    <Compile Include="../SentinelCore.Desktop/SystemAudit.cs" Link="SystemAudit.cs" />
+    <Compile Include="../SentinelCore.Desktop/GuidedRepairs.cs" Link="GuidedRepairs.cs" />
+    <Compile Include="../SentinelCore.Desktop/AntivirusExtras.cs" Link="AntivirusExtras.cs" />
     <Compile Include="../SentinelCore.Desktop/StartupProduction.cs" Link="StartupProduction.cs" />
     <Compile Include="../SentinelCore.Desktop/RepairProduction.cs" Link="RepairProduction.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenanceCleanupFlow.cs" Link="MaintenanceCleanupFlow.cs" />

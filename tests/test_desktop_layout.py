@@ -52,6 +52,17 @@ class DesktopLayoutTests(unittest.TestCase):
         self.assertIn('.side-foot,.sidebar .facets {display:none}', self.html)
         self.assertNotIn('position:fixed', block)
 
+    def test_matte_identity_replaces_generic_ai_patterns(self):
+        block = self.html.split('/* DESK-54 matte identity:', 1)[1].split('</style>', 1)[0]
+        self.assertIn('.facets,.shell>.ambient,.page-banner::after { display:none !important; }', block)
+        self.assertIn('background:var(--surface)', block)
+        self.assertIn('border-radius:14px 14px 14px 4px', block)
+        self.assertIn('--bg:#F3F1EC', block)
+        self.assertNotIn('linear-gradient', block)
+        self.assertNotIn('radial-gradient', block)
+        self.assertNotIn('backdrop-filter', block)
+        self.assertIn('Você confirma cada ação', self.html)
+
     def test_actual_build_uses_new_document(self):
         source = Path(d.__file__).read_text(encoding='utf-8')
         self.assertIn('target.write_text(render_desktop(),', source)
@@ -71,7 +82,7 @@ class DesktopLayoutTests(unittest.TestCase):
         shortcuts = [b for b in actions if 'data-local-page' in b]
         self.assertEqual([b['data-local-page'] for b in shortcuts], ['seguranca','diagnostico'])
         self.assertEqual(len([b for b in actions if 'data-native-action' not in b and 'data-local-page' not in b]), 0)
-        self.assertEqual(len([b for b in actions if 'data-native-action' in b]), 19)
+        self.assertEqual(len([b for b in actions if 'data-native-action' in b]), 24)
         self.assertTrue(all('disabled' in b for b in actions if 'data-local-page' not in b))
         self.assertTrue(all('disabled' not in b for b in shortcuts))
 

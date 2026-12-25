@@ -37,7 +37,8 @@ internal static partial class AntivirusScan
 
     private static readonly string[] ExecutableExtensions =
         [".exe", ".dll", ".scr", ".com", ".msi", ".bat", ".cmd", ".ps1", ".vbs",
-         ".js", ".jse", ".wsf", ".wsh", ".hta", ".jar", ".lnk", ".reg", ".cpl"];
+         ".js", ".jse", ".wsf", ".wsh", ".hta", ".jar", ".lnk", ".reg", ".cpl",
+         ".iso", ".img", ".msix", ".appx", ".xll", ".url", ".chm", ".sct"];
     private static readonly string[] DocumentExtensions =
         [".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt",
          ".jpg", ".jpeg", ".png", ".gif", ".zip", ".rar", ".7z"];
@@ -210,7 +211,17 @@ internal static partial class AntivirusScan
                 findings.Add(new("entropia-alta", "info",
                     "Entropia alta (possível empacotamento); comum também em instaladores."));
 
-            var verdict = findings.Any(f => f.Severity == "alto") ? "alto-risco"
+            findings.AddRange(AntivirusExtras.InspectArchive(path, ext, token));
+            var exclusion = AntivirusExtras.ActiveExclusion(
+                AntivirusExtras.LoadExclusions(
+                    AntivirusExtras.ProductionExclusionsPath()),
+                path, sha, DateTimeOffset.UtcNow);
+            if (exclusion is not null)
+                findings.Add(new("exclusao-usuario", "info",
+                    $"Exclusão {exclusion.Kind} ativa até {exclusion.ExpiresUtc:g}: {exclusion.Reason}. " +
+                    "Achados acima foram suprimidos por decisão do usuário; isso não torna o arquivo seguro."));
+            var verdict = exclusion is not null ? "sem-sinais"
+                : findings.Any(f => f.Severity == "alto") ? "alto-risco"
                 : findings.Any(f => f.Severity == "suspeito") ? "suspeito"
                 : "sem-sinais";
             return new(true, "concluido", name, info.Length, sha, verdict, findings.ToArray());
@@ -225,8 +236,8 @@ internal static partial class AntivirusScan
         return ExecutableExtensions.Contains(ext) || DocumentExtensions.Contains(ext);
     }
 
-    internal const int MaxFolderFiles = 512;
-    internal const int MaxFolderDepth = 8;
+    internal const int MaxFolderFiles = 2048;
+    internal const int MaxFolderDepth = 10;
 
     internal static AntivirusFolderResult ScanFolderProduction(string root, CancellationToken token)
     {
@@ -259,10 +270,10 @@ internal static partial class AntivirusScan
 
     // DESK-37: user-chosen full-system scan over fixed local drives, bounded
     // by files/depth/entries/bytes; truncation is always declared partial.
-    internal const int MaxSystemFiles = 5000;
+    internal const int MaxSystemFiles = 20000;
     internal const int MaxSystemDepth = 16;
-    internal const int MaxSystemEntries = 200000;
-    internal const long MaxSystemBytes = 2L << 30;
+    internal const int MaxSystemEntries = 500000;
+    internal const long MaxSystemBytes = 8L << 30;
     internal const int MaxFlaggedStored = 256;
 
     internal static string[] ProductionSystemRoots()

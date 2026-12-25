@@ -314,6 +314,9 @@ internal sealed class MaintenanceWindow : Window
         var inspectionButton = new Button { Content = "Vistoria de segurança (somente leitura)", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,3,0,3) };
         inspectionButton.Click += (_, _) => new SecurityInspectionWindow(this, lifetime, dark).ShowDialog();
         panel.Children.Add(inspectionButton);
+        var advancedButton = new Button { Content = "Central avançada completa…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        advancedButton.Click += (_, _) => new AdvancedMaintenanceWindow(this, lifetime, dark, "limpeza").ShowDialog();
+        panel.Children.Add(advancedButton);
         panel.Children.Add(close);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         System.Windows.Automation.AutomationProperties.SetName(output, "Resultado da análise de temporários");
