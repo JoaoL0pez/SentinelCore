@@ -1,12 +1,12 @@
 # SEC-01A — direitos do código herdado (aberto)
 
-Estado em 2026-12-24: **aberto**. O SentinelCore evoluiu de
-Otimizador Empresarial (PedroJcodificador) e StationCare Enterprise
-(Davi de Souza Freitas), creditados em `AUTHORS.md` e no `NOTICE`.
-Nenhum dos repositórios de origem tinha arquivo `LICENSE` na cópia
-herdada nem na conferência pública de 2026-12-24 (API do GitHub:
-`license: null` em `PedroJcodificador/otimizador-pc-windows` e licença
-não encontrada em `davifreitax/stationcare-enterprise`).
+Estado em 2026-12-25: **aberto, contatos autorizados**. O
+SentinelCore evoluiu de Otimizador Empresarial (PedroJcodificador) e
+StationCare Enterprise (Davi de Souza Freitas), creditados em
+`AUTHORS.md` e no `NOTICE`. Nenhum dos repositórios de origem tinha
+arquivo `LICENSE` na cópia herdada nem nas conferências públicas de
+2026-12-24 e 2026-12-25 (API do GitHub: `license: null` nos dois
+repositórios de origem).
 
 O mantenedor relatou que o código herdado era open source, que os
 créditos devem permanecer e que cerca de 80% do aplicativo foi feito
@@ -30,16 +30,110 @@ nem fecha o SEC-01A.
 3. Substituir o material herdado sem direitos confirmados.
 4. Manter privado o que não puder ser distribuído.
 
-## Contatos (preparados, não enviados)
+## Contatos aos autores (envio autorizado em 2026-12-25)
 
-Enviar é decisão do mantenedor. Texto sugerido, curto e sem pressão:
+O mantenedor autorizou o envio pelos canais públicos. Conferência de
+2026-12-25: os dois repositórios de origem têm issues habilitadas e
+discussões desabilitadas; nenhum dos autores expõe e-mail público no
+perfil. O canal público é, portanto, uma issue em cada repositório de
+origem. Atenção: `davifreitax/stationcare-enterprise` já tinha uma
+issue fechada nº 2 intitulada "Pedido de autorização de uso e
+definição de licença" — conferir autor, conteúdo e desfecho antes de
+abrir outra, para não duplicar pedido já respondido.
 
-> Olá, [nome]. Sou mantenedor do SentinelCore, projeto open source
-> (Apache-2.0) que evoluiu do seu [projeto], com créditos mantidos em
-> AUTHORS.md e NOTICE. Você confirma sob qual licença o código
-> original foi publicado, ou autoriza o uso das partes herdadas sob
-> Apache-2.0? Se preferir outra licença ou a remoção de trechos,
-> ajusto. Obrigado.
+Textos finais abaixo. Registrar data, canal, URL e texto integral de
+cada envio e de cada resposta neste arquivo. Silêncio não é
+autorização; sem resposta, o SEC-01A continua aberto.
 
-Registrar qualquer resposta neste arquivo, com data e alcance exato
-da autorização, antes de declarar o SEC-01A fechado.
+### Para PedroJcodificador — `PedroJcodificador/otimizador-pc-windows`
+
+Título: Licença e autorização de uso do Otimizador Empresarial em
+projeto derivado (SentinelCore)
+
+> Olá, Pedro. Tudo bem?
+>
+> Sou mantenedor do SentinelCore
+> (https://github.com/JoaoL0pez/SentinelCore), ferramenta Windows de
+> diagnóstico, manutenção e segurança, publicada como open source sob
+> Apache-2.0. O projeto evoluiu a partir do StationCare Enterprise,
+> que por sua vez é descrito como versão empresarial/reescrita do seu
+> Otimizador Empresarial, mantendo funcionalidades e regras de
+> diagnóstico originais. Seus créditos estão preservados em
+> `AUTHORS.md` e no `NOTICE`, mas não encontramos um arquivo de
+> licença no seu repositório — e não queremos presumir nenhuma
+> permissão.
+>
+> Você poderia confirmar, por favor?
+>
+> 1. Você é o autor e titular dos direitos do Otimizador
+>    Empresarial? Houve empregador, cliente ou coautor com direitos
+>    sobre o código?
+> 2. O projeto foi publicado sob alguma licença ou termos de uso (em
+>    algum commit, README ou acordo fora do GitHub)? Se sim, quais?
+> 3. Se não houver licença, você autoriza o uso, a modificação e a
+>    redistribuição das partes herdadas do Otimizador Empresarial
+>    como parte do SentinelCore, em código-fonte e binário, sob
+>    Apache-2.0, preservando seu crédito como autor original?
+> 4. Como você prefere ser creditado (nome/usuário e link)?
+>
+> Se ajudar, uma resposta simples como esta já resolve: "Eu,
+> [nome], declaro ser titular dos direitos sobre o Otimizador
+> Empresarial e autorizo o uso, a modificação e a redistribuição do
+> seu código como parte do SentinelCore, em código-fonte e binário,
+> sob Apache-2.0, desde que meu crédito como autor original seja
+> preservado."
+>
+> Se preferir outra licença, condições diferentes ou a remoção dos
+> trechos herdados, entendemos totalmente e ajustamos. Obrigado pelo
+> trabalho original e pelo tempo.
+
+### Para Davi de Souza Freitas — `davifreitax/stationcare-enterprise`
+
+Título: Licença e autorização de uso do StationCare Enterprise em
+projeto derivado (SentinelCore)
+
+> Olá, Davi. Tudo bem?
+>
+> Sou mantenedor do SentinelCore
+> (https://github.com/JoaoL0pez/SentinelCore), ferramenta Windows de
+> diagnóstico, manutenção e segurança, publicada como open source sob
+> Apache-2.0. O projeto evoluiu a partir do StationCare Enterprise
+> 2.0.0, mantendo o motor e os nomes físicos StationCare por
+> compatibilidade. Seus créditos estão preservados em `AUTHORS.md` e
+> no `NOTICE`, mas não encontramos um arquivo de licença no
+> repositório — e não queremos presumir nenhuma permissão.
+>
+> Você poderia confirmar, por favor?
+>
+> 1. Você é o autor e titular dos direitos do StationCare
+>    Enterprise? Houve empregador, cliente ou coautor com direitos
+>    sobre o código, a documentação ou as capturas de tela?
+> 2. O projeto foi publicado sob alguma licença ou termos de uso (em
+>    algum commit, README ou acordo fora do GitHub)? Se sim, quais?
+>    Você tinha autorização do autor do Otimizador Empresarial para a
+>    reescrita, e em quais termos?
+> 3. Se não houver licença, você autoriza o uso, a modificação e a
+>    redistribuição das partes herdadas do StationCare Enterprise
+>    (código, documentação e capturas) como parte do SentinelCore, em
+>    código-fonte e binário, sob Apache-2.0, preservando seu crédito
+>    como autor original?
+> 4. Como você prefere ser creditado (nome/usuário e link)?
+>
+> Se ajudar, uma resposta simples como esta já resolve: "Eu,
+> [nome], declaro ser titular dos direitos sobre o StationCare
+> Enterprise e autorizo o uso, a modificação e a redistribuição do
+> seu código, documentação e capturas como parte do SentinelCore, em
+> código-fonte e binário, sob Apache-2.0, desde que meu crédito como
+> autor original seja preservado."
+>
+> Se preferir outra licença, condições diferentes ou a remoção dos
+> trechos herdados, entendemos totalmente e ajustamos. Obrigado pelo
+> trabalho original e pelo tempo.
+
+## Registro de envios e respostas
+
+- (preencher: data, repositório, URL da issue, autor do envio)
+- (preencher: resposta integral de cada autor, com data e alcance)
+
+Só declarar o SEC-01A fechado com licença original confirmada ou
+autorização escrita registrada acima, cobrindo os dois elos.

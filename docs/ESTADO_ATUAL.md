@@ -1,3 +1,14 @@
+# Estado atual — DESK-48 contatos SEC-01A e build verde (25/12/2026)
+
+RC1 pública; push direto do notebook sem bundle provado; build
+automatizado verde (run 51741150592) com gatilho por tag. Envio dos
+contatos SEC-01A aos autores do código herdado autorizado pelo
+mantenedor pelos canais públicos, textos finais em `docs/SEC-01A.md`;
+SEC-01A fecha só com resposta registrada. SignPath preparado com
+ressalva declarada no texto de submissão, nada submetido. Perfil
+residual de teste segue carregado aguardando reinício do notebook.
+Binários não assinados; não é antivírus completo.
+
 # Estado atual — preparação DESK-43 (24/12/2026)
 
 RC1 pública; DESK-43 prepara assinatura SignPath (nada submetido, bloqueada por SEC-01A e build automatizado), SEC-01A (contatos preparados, não enviados) e lista fechada até a estável. Binários não assinados; não é antivírus completo. Ver `docs/FINALIZACAO.md`, `docs/SEC-01A.md` e `docs/ASSINATURA_SIGNPATH.md`.

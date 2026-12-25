@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- DESK-48: build automatizado verde (run 51741150592) com gatilho por tag no workflow, textos finais e autorização de envio dos contatos SEC-01A pelos canais públicos, e texto de submissão SignPath com a ressalva declarada (nada submetido).
+
 - DESK-47 (roadmap, 25/12/2026): popup opcional de aviso de nova versão
   registrado no roadmap de implantação (`ROADMAP.md` e
   `docs/FINALIZACAO.md`) — desligado por padrão, consulta limitada às

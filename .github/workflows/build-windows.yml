@@ -1,6 +1,9 @@
-# DESK-43/44/46: automated Windows build preparation for SignPath Foundation.
-# Manual dispatch only until the first green run; then enable push/tag
-# triggers so signed artifacts come from GitHub-hosted runners.
+# DESK-43/44/46/47: automated Windows build preparation for SignPath
+# Foundation. First green run: #4 (51741150592) on 2026-12-25, so the
+# tag trigger is enabled (DESK-48); manual dispatch remains available.
+# On a tag push the version comes from the tag name; on manual dispatch
+# from the input. Either way it reaches the shell only via env and must
+# pass the closed-format validation below.
 # DESK-44: build via tools/build_desktop.py (generates obj/desktop-mock.html
 # embedded resource; direct dotnet build fails CS1566 on a clean checkout),
 # actions pinned by SHA, version input only via env + closed-format check,
@@ -17,8 +20,11 @@
 # NuGet version, and restore failed MSB4181 (RestoreTask returned false
 # without logging). Renamed to SENTINELCORE_VERSION; never name a workflow
 # env var after an MSBuild property (Version, Configuration, Platform...).
-name: Build Windows (manual, prepared)
+name: Build Windows
 on:
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
     inputs:
       version:
@@ -31,7 +37,7 @@ jobs:
   build:
     runs-on: windows-latest
     env:
-      SENTINELCORE_VERSION: ${{ inputs.version }}
+      SENTINELCORE_VERSION: ${{ inputs.version || github.ref_name }}
       DOTNET_MULTILEVEL_LOOKUP: "0"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

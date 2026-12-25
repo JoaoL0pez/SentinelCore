@@ -1,8 +1,9 @@
 # Finalização — lista fechada até a versão estável
 
-Estado em 2026-12-24: `v0.1.0-rc.1` publicada (prerelease), validação
-Windows integral verde na base exata e homologação visual 34/34.
-Isto é RC, não versão estável.
+Estado em 2026-12-25: `v0.1.0-rc.1` publicada (prerelease), validação
+Windows integral verde na base exata, homologação visual 34/34, push
+direto do notebook sem bundle provado e build automatizado verde
+(execução #4, run 51741150592). Isto é RC, não versão estável.
 
 ## O que falta para acabar
 
@@ -11,12 +12,17 @@ Isto é RC, não versão estável.
    mantenedor (Dev) e depende de SEC-01A e de build automatizado no
    GitHub Actions.
 2. **SEC-01A** — direitos do código herdado sem licença confirmada;
-   ver `docs/SEC-01A.md`. Contatos preparados, não enviados.
-3. **Build automatizado** — `.github/workflows/build-windows.yml`
-   preparado (manual); ativar gatilhos após primeira execução verde e
-   usá-lo como origem dos artefatos assinados.
+   ver `docs/SEC-01A.md`. Envio dos contatos aos autores autorizado
+   pelo mantenedor em 2026-12-25 pelos canais públicos (issues dos
+   repositórios de origem); fechar só com resposta registrada —
+   silêncio não é autorização.
+3. **Build automatizado** — verde em 2026-12-25 (run 51741150592);
+   gatilho por tag ativado (DESK-48) e disparo manual mantido. É a
+   origem dos artefatos para a futura assinatura.
 4. **Perfil residual de teste** `C:\Users\SC21BTest` no notebook de
-   validação: remover após reinício e confirmar a limpeza.
+   validação: reconferido em 2026-12-25, conta removida mas perfil
+   ainda carregado e notebook sem reiniciar desde 2026-12-22; remover
+   após reinício e confirmar a limpeza, sem forçar exclusão.
 5. **Máquina antiga** — verificar branch/status/log antes de qualquer
    sincronização de mão única; não criar uma segunda `main`.
 6. **Versão estável `v0.1.0`** — somente depois de 1 e 2, ou por

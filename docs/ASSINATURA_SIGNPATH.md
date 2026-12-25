@@ -1,6 +1,6 @@
 # Assinatura gratuita — SignPath Foundation (preparado, não enviado)
 
-Estado em 2026-12-24: **preparado, nada submetido**. A submissão é do
+Estado em 2026-12-25: **preparado, nada submetido**. A submissão é do
 mantenedor (Dev). Enquanto isso, releases seguem não assinadas, com
 aviso honesto de SmartScreen; assinatura não prova segurança.
 
@@ -33,7 +33,7 @@ source (signpath.org/terms.html).
 | Repositório público, releases com `.exe`/ZIP | OK |
 | Licença Apache-2.0 | OK para o código do mantenedor |
 | Todos os componentes sem proprietário | **Bloqueado por SEC-01A** (`docs/SEC-01A.md`) |
-| Build automatizado GitHub Actions | Preparado: `.github/workflows/build-windows.yml` (manual; ativar após 1ª execução verde) |
+| Build automatizado GitHub Actions | **OK**: execução #4 verde em 2026-12-25 (run 51741150592, 1 artefato); gatilho por tag ativado no DESK-48, disparo manual mantido |
 | Code signing policy no README | Preparada (seção no README) |
 | MFA da equipe | A confirmar pelo mantenedor |
 | Aprovador nomeado por release | A definir na submissão |
@@ -46,11 +46,21 @@ source (signpath.org/terms.html).
 > Repository: https://github.com/JoaoL0pez/SentinelCore
 > License: Apache-2.0 (see NOTICE for inherited-code attribution).
 > Releases: per-user installer and portable ZIP with SHA256SUMS on
-> GitHub Releases. Builds: GitHub Actions (windows-latest).
-> We request free code signing via SignPath Foundation.
+> GitHub Releases. Builds: GitHub Actions (windows-latest), artifact
+> uploaded by the workflow before submission.
+> Disclosure: SentinelCore evolved from two earlier public projects
+> whose repositories had no LICENSE file; credits are preserved in
+> AUTHORS.md/NOTICE and we have contacted the original authors to
+> confirm the original license or obtain written authorization for
+> the inherited parts under Apache-2.0 (tracked in docs/SEC-01A.md).
+> We request free code signing via SignPath Foundation and will
+> complete that confirmation before signing any release.
 
 Não enviar antes de resolver SEC-01A ou declarar a ressalva na
-submissão; esconder o ponto pode custar a aprovação.
+submissão (o texto acima já a declara); esconder o ponto pode custar
+a aprovação. Submissão continua sendo ato do mantenedor: MFA no
+GitHub/SignPath e aprovador nomeado por release precisam estar
+ativos antes do envio.
 
 ## Depois da aprovação (mantenedor)
 
