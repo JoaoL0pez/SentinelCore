@@ -631,3 +631,5 @@ DESK-18B candidato: fonte declarada somente fixture (URI fixa, terminal vazia, l
 DESK-18C candidato: UI honesta de verificação de versão somente leitura (dois gestos, consentimento vinculado, resultado volátil, sem botão baixar/instalar, desconhecido nunca conclusão, sem rede/download/instalação) sobre base candidata não formalizada. Ver `docs/evidencias/DESK-18C.md`.
 
 DESK-18D candidato: homologação integrada limitada documental/regressão, declaração limitada "verificação de versão somente leitura com fixtures e fontes declaradas; nenhum download, instalação ou rede de produção", visual não executada, sem homologação real. Ver `docs/evidencias/DESK-18D.md`.
+
+DESK-42: RC candidata após homologação visual; assinatura e SEC-01A seguem pendentes, binários não assinados.

@@ -24,7 +24,7 @@ from package_desktop_private import WEBVIEW2, checked_path
 FIXTURE_MARKER = '.sentinelcore-fixture-local'
 DATA_PRESERVED = ('%LOCALAPPDATA%\\SentinelCore', 'arquivos fora do manifesto')
 VERSION = re.compile(r'v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
-                     r'(?:-beta\.([1-9][0-9]*))?')
+                     r'(?:-(beta|rc)\.([1-9][0-9]*))?')
 
 
 def parse_version(text):
@@ -34,9 +34,10 @@ def parse_version(text):
     match = VERSION.fullmatch(text)
     if not match:
         return None
-    major, minor, patch, beta = match.groups()
+    major, minor, patch, stage, number = match.groups()
+    rank = {'beta': 0, 'rc': 1}.get(stage, 2)
     return (int(major), int(minor), int(patch),
-            (1, 0) if beta is None else (0, int(beta)))
+            (rank, int(number) if number else 0))
 
 
 def load_manifest(path):

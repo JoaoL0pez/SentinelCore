@@ -17,7 +17,7 @@ from check_desktop_build import copy_sources, invoke
 from contexto_integridade import fingerprint
 
 ARCHIVE = 'SentinelCore-Portable-x64-PRIVATE.zip'
-VERSION_RE = re.compile(r'v\d+\.\d+\.\d+(-beta\.\d+)?')
+VERSION_RE = re.compile(r'v\d+\.\d+\.\d+(-(beta|rc)\.\d+)?')
 
 def checked_version(version):
     if version is not None and not VERSION_RE.fullmatch(version):

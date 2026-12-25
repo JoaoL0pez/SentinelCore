@@ -462,3 +462,5 @@ Primeira versão do StationCare Enterprise, derivada do Otimizador Empresarial (
 - "Esvaziar a Lixeira de todos os usuários" só esvaziava a do usuário atual.
 - Correções eram montadas com `[scriptblock]::Create()` a partir de nomes de dispositivos (quebra ou injeção com `'`); agora são dados validados.
 - Modo automático sempre saía com código 0.
+
+- DESK-42: homologação visual das telas atuais e suporte a versão candidata `-rc.N` (beta < rc < estável) no pacote, instalador, ciclo de vida e atualizador.

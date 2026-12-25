@@ -6,9 +6,9 @@ using System.Text.RegularExpressions;
 namespace SentinelCore.Desktop;
 
 // A release identifier, not the legacy engine or assembly version. Closed subset of SemVer.
-internal readonly record struct UpdateVersion(int Major, int Minor, int Patch, int? Beta) : IComparable<UpdateVersion>
+internal readonly record struct UpdateVersion(int Major, int Minor, int Patch, int? Beta, bool Rc = false) : IComparable<UpdateVersion>
 {
-    private static readonly Regex Pattern = new(@"\Av(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})(?:-beta\.([1-9][0-9]{0,5}))?\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+    private static readonly Regex Pattern = new(@"\Av(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})(?:-(beta|rc)\.([1-9][0-9]{0,5}))?\z", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     internal static bool TryParse(string? value, out UpdateVersion version)
     {
         version = default;
@@ -16,7 +16,7 @@ internal readonly record struct UpdateVersion(int Major, int Minor, int Patch, i
         var m = Pattern.Match(value);
         if (!m.Success) return false;
         int N(int i) => int.Parse(m.Groups[i].Value, CultureInfo.InvariantCulture);
-        version = new(N(1), N(2), N(3), m.Groups[4].Success ? N(4) : null);
+        version = new(N(1), N(2), N(3), m.Groups[5].Success ? N(5) : null, m.Groups[4].Value == "rc");
         return true;
     }
     public int CompareTo(UpdateVersion other)
@@ -24,10 +24,12 @@ internal readonly record struct UpdateVersion(int Major, int Minor, int Patch, i
         int c = Major.CompareTo(other.Major);
         if (c == 0) c = Minor.CompareTo(other.Minor);
         if (c == 0) c = Patch.CompareTo(other.Patch);
-        if (c == 0) c = (Beta ?? int.MaxValue).CompareTo(other.Beta ?? int.MaxValue);
+        if (c == 0) c = StageRank.CompareTo(other.StageRank);
+        if (c == 0) c = (Beta ?? 0).CompareTo(other.Beta ?? 0);
         return c;
     }
-    public override string ToString() => FormattableString.Invariant($"v{Major}.{Minor}.{Patch}") + (Beta is int b ? FormattableString.Invariant($"-beta.{b}") : "");
+    private int StageRank => Beta is null ? 2 : Rc ? 1 : 0;
+    public override string ToString() => FormattableString.Invariant($"v{Major}.{Minor}.{Patch}") + (Beta is int b ? FormattableString.Invariant($"-{(Rc ? "rc" : "beta")}.{b}") : "");
 }
 internal enum UpdateChannel { Stable, Beta }
 internal sealed record UpdateObservation(string State, string? Version = null, string? Notes = null);
