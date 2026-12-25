@@ -14,8 +14,8 @@ internal static class UpdateCatalogueTests
         string Row(string tag, bool pre = false, bool draft = false, string? body = null) => JsonSerializer.Serialize(new { tag_name=tag, prerelease=pre, draft, body });
         UpdateObservation Evaluate(string json, UpdateChannel channel = UpdateChannel.Beta, string installed = "v2.1.0-beta.1", bool complete = true, CancellationToken token = default) => UpdateCatalogue.Evaluate(Encoding.UTF8.GetBytes(json),installed,channel,complete,token);
         string List(params string[] rows) => "["+string.Join(",",rows)+"]";
-        Check(V("v2.1.0-beta.10").CompareTo(V("v2.1.0-beta.2"))>0 && V("v2.1.0").CompareTo(V("v2.1.0-beta.999999"))>0 && V("v2.2.0-beta.1").CompareTo(V("v2.1.0"))>0,"numeric version and prerelease ordering");
-        Check(new[]{"2.1.0","v02.1.0","v2.1.0-beta.0","v2.1.0-beta.01","v2.1.0-rc.1","v2.1.0+meta","v2.1.0\n","v1000000.0.0"}.All(x=>!UpdateVersion.TryParse(x,out _)),"noncanonical and unsupported tags denied");
+        Check(V("v2.1.0-beta.10").CompareTo(V("v2.1.0-beta.2"))>0 && V("v2.1.0-rc.1").CompareTo(V("v2.1.0-beta.999999"))>0 && V("v2.1.0").CompareTo(V("v2.1.0-rc.999999"))>0 && V("v2.1.0-rc.1").ToString()=="v2.1.0-rc.1" && V("v2.2.0-beta.1").CompareTo(V("v2.1.0"))>0,"numeric version and prerelease ordering");
+        Check(new[]{"2.1.0","v02.1.0","v2.1.0-beta.0","v2.1.0-beta.01","v2.1.0-rc.0","v2.1.0-alpha.1","v2.1.0+meta","v2.1.0\n","v1000000.0.0"}.All(x=>!UpdateVersion.TryParse(x,out _)),"noncanonical and unsupported tags denied");
         var catalogue=List(Row("v3.0.0-beta.1",true),Row("v2.1.0"),Row("v9.0.0",draft:true));
         Check(Evaluate(catalogue,UpdateChannel.Stable).Version=="v2.1.0" && Evaluate(catalogue).Version=="v3.0.0-beta.1","stable and beta channel selection");
         Check(Evaluate(List(Row("v2.1.0-beta.2",true),Row("v2.1.0-beta.10",true))).Version=="v2.1.0-beta.10","highest candidate independent of order");
