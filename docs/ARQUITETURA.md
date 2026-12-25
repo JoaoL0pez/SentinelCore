@@ -144,125 +144,18 @@ UPD-01A/B (candidato): catálogo de releases em memória com versão canônica v
 
 O shell WPF carrega o HTML gerado por `tools/build_desktop.py` como recurso incorporado em WebView2. O adaptador de demonstração JavaScript responde apenas em memória; não há listener, token, ponte de mensagens ao host ou motor real nessa janela. A interface conserva o layout original e tem banner fixo de simulação. O executável é framework-dependent (.NET 10 x64) e exige WebView2 Runtime Evergreen; a compilação e a execução no Windows devem ser verificadas separadamente. Não confundir este protótipo com a arquitetura final de IPC do ADR-0004.
 
-## Visão geral
+## Painel legado histórico (resumo próprio)
 
-```
-StationCare.bat
-   │  powershell -File StationCare.ps1
-   ▼
-[1] Lançador (usuário comum)
-   │  escolhe porta livre + gera token
-   │  Start-Process -Verb RunAs  ──────────────►  [2] Servidor (administrador, janela minimizada)
-   │  aguarda /api/ping                              │  HttpListener em http://localhost:<porta>/
-   │  abre o navegador com #t=<token>                │  runspace "motor" persistente
-   ▼                                                 │
-Navegador ── fetch + cabeçalho X-Token ────────────► │  /api/* ──► Iniciar-Tarefa ──► motor (Executar-Tarefa)
-   ▲                                                 │                                   │
-   └──── polling /api/estado (700 ms) ◄──────────────┘◄── $Estado (hashtable sincronizada) ┘
-```
-
-O mesmo `StationCare.ps1` cumpre quatro papéis, escolhidos pelos parâmetros:
-
-| Papel | Parâmetros | Faz |
-|---|---|---|
-| Lançador | nenhum | Eleva, sobe o servidor e abre o navegador como usuário comum, depois fecha |
-| Servidor | `-Servidor -Porta -Token` | Serve a interface e a API, gerencia o runspace de tarefas |
-| Motor | `-ModoMotor` | Carregado por dot-source dentro do runspace: só define as funções |
-| Automático | `-Automatico` | Limpeza + diagnóstico sem interface, com código de saída |
-
-Abrir o navegador a partir do lançador evita que ele rode com privilégio de administrador.
-
-## Execução de tarefas
-
-- O servidor é single-thread: atende uma requisição por vez e nunca fica bloqueado, porque toda tarefa roda no **runspace motor** (`BeginInvoke`).
-- O motor é **persistente**: a última análise (lista de correções) e a lista de inicialização ficam em memória entre tarefas, e o painel envia só o `Id` da correção. Os parâmetros (ID de dispositivo, chave de registro) nunca vêm do navegador.
-- Só uma tarefa roda por vez. Uma segunda chamada a `/api/executar` recebe `409`.
-- Progresso: as funções chamam `Etapa "texto" pct` e `Log "msg" nivel`, que gravam no `$Estado` compartilhado e no arquivo de log. Comandos nativos (DISM, SFC, CHKDSK) passam por `Executar-Nativo`, que transmite a saída linha a linha e extrai a porcentagem.
-- FND-06A: `/api/cancelar` aceita somente `{ id, forcar: false }` de tarefa de consulta classificada e ativa. Liga `$Estado.Cancelar`, observado em checkpoints; não interrompe pipeline nem garante cancelamento efetivo. Encerramento HTTP recusado enquanto houver tarefa.
-- `Executar-Tarefa` considera como resultado apenas o **último objeto** emitido, o que protege a resposta contra saídas soltas de cmdlets.
-
-## API local
-
-Todas as rotas, exceto `/`, `/index.html` e `/favicon.ico`, exigem o token exclusivamente em `X-Token`. O ping tambem exige autenticacao.
-
-| Método | Rota | Descrição |
-|---|---|---|
-| GET | `/api/status` | Status ao vivo da estação (CPU, RAM, disco, uptime, desligamento, saúde) |
-| GET | `/api/estado?desde=N` | Estado da tarefa atual e linhas de log a partir de N; inclui `resultado` ao terminar |
-| POST | `/api/executar` | `{ tarefa, opcoes, confirmacaoRisco? }` inicia tarefa após classificação FND-06B |
-| POST | `/api/cancelar` | `{ id, forcar: false }` solicita cancelamento cooperativo de consulta ativa; 400 inválido, 409 inativa/divergente/protegida |
-| GET | `/api/historico` | Últimas 60 execuções |
-| GET | `/api/historico/exportar` | JSON minimizado, anexo fixo, últimas 60 linhas |
-| GET | `/api/relatorios` | Relatórios HTML e inventários CSV da pasta configurada |
-| GET | `/api/backup` | Valores de registro com backup e plano de energia guardado |
-| GET/POST | `/api/config` | Lê ou salva `config.json` |
-| POST | `/api/acao` | `abrir-pasta`, `abrir-logs`, `taskmgr`, `cancelar-reinicio` (confirmação FND-06B), `encerrar` |
-| GET | `/arquivo/<nome>` | Baixa HTML ou CSV (nome validado, sem caminhos; cabecalho autenticado) |
-
-Tarefas aceitas: `diagnostico`, `analise`, `corrigir`, `limpeza`, `otimizar`, `inicializacao`, `inicializacao-alterar`, `rede`, `reparo`, `atualizacoes-buscar`, `atualizacoes-instalar`, `inventario`, `completa`, `desfazer`.
-
-### Resultado de execução (FND-02A, em homologação)
-
-`/api/estado` acrescenta `statusExecucao`: `sucesso`, `parcial` ou `falha` após a execução. Histórico acrescenta `status` e mantém `ok` (verdadeiro apenas em sucesso). Registros antigos continuam legíveis. Para correções e instalação de atualizações, o estado considera os resultados reportados por item. Não confundir com saúde da estação nem com verificação pós-remediação. O servidor libera a próxima tarefa após `EndInvoke`.
-
-### Executor nativo e reparo (FND-02B1)
-
-`Executar-Nativo` resolve apenas aplicativos, limpa o código de saída anterior antes da invocação e retorna `-1` para falha de invocação ou ausência de código verificável. A saída ao vivo e a restauração de encoding são preservadas. O reparo agrega os estados de DISM, SFC e CHKDSK em `statusExecucao`; avisos produzem resultado parcial e ausência de etapas produz falha. Isso não comprova o resultado da manutenção no sistema operacional. Outros comandos nativos diretos, limpeza, rollback e tratamento de falhas de coleta permanecem pendentes.
-
-### Despachante de correções (FND-02B2)
-
-`Executar-Correcoes` usa `-ErrorAction Stop` em cmdlets de execução direta e o executor nativo para shutdown, powercfg, pnputil e ipconfig. Tipos desconhecidos e parâmetros de serviço/registro fora das listas existentes falham explicitamente. Renovação IP tenta renovar mesmo se release retornar falha. O indicador `reinicio` informa apenas agendamento aceito, não reinício realizado. `Ok` indica execução reportada, não validação pós-ação. Limpeza, gravação de registro/backup e coleta permanecem pendentes de revisão específica.
-
-### Coletas de diagnóstico (FND-02B3)
-
-`Invoke-ColetaDiag` captura falhas das consultas selecionadas com preferência local Stop; resultados parciais de uma consulta que falhou são descartados. `Coletar-SegurancaDiag` e `Coletar-BateriaDiag` distinguem `desconhecido` e `nao_aplicavel` dos estados existentes. A ausência de produto no Security Center é desconhecida, não prova de ausência de proteção; a interpretação de productState continua heurística. Bateria não retornada pelo provedor é não aplicável para essa coleta, não prova física. `desconhecidos` e `naoAplicaveis` são contadores adicionais; o índice numérico permanece baseado nos achados conhecidos e recebe rótulo de coleta incompleta. O histórico novo conserva o contador de desconhecidos; registros antigos não contêm essa informação. Não altera a classificação de execução das tarefas. Demais coletas, análise de problemas, métricas da visão geral, fórmula de saúde e remediação permanecem para revisão posterior.
-
-### Consolidação de execução (FND-02B4)
-
-Diagnóstico e análise com contador de desconhecidos positivo retornam `parcial`; achados críticos ou avisos de saúde não são por si falhas de execução. Resultado de diagnóstico ausente/inválido retorna `falha`. Manutenção completa agrega a presença de resultados de limpeza, diagnóstico e otimização quando solicitada; ainda não verifica o sucesso de cada operação de limpeza/otimização. Histórico usa o resultado da tarefa atual, não a saúde global anterior. Falha de gravação do histórico reduz sucesso a parcial e aparece no log. Painel e servidor não inferem sucesso sem estado explícito.
-
-Modo automático utiliza a mesma classificação para limpeza e diagnóstico. Mantém códigos 0 (sem achados adversos), 1 (avisos), 2 (críticos) para execução completa; código 3 tem precedência em falha técnica ou coleta incompleta. Histórico registra status conhecido; uma falha antes da gravação pode não produzir registro. Revisar consumidores RMM/GPO antes de implantar. Não altera ações de manutenção existentes. Segurança de limpeza, backup, cancelamento, auditoria integral e verificação pós-remediação continuam pendentes.
-
-## Segurança do painel
-
-- `HttpListener` com prefixo `http://localhost:<porta>/`; endereco remoto deve ser loopback, Host deve corresponder e Origin, se presente, deve ser a origem exata.
-- Token de 32 bytes criptograficamente aleatorios por abertura; autenticacao exata, sem query, com limite de formato. Nao protege contra processos locais que tenham acesso ao segredo.
-- Cabeçalhos `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` e `Cache-Control: no-store` e `Referrer-Policy: no-referrer`.
-- `/arquivo/` só aceita nomes `[\w\-. ]+\.(html|csv)` dentro da pasta de relatórios.
-- Encerramento automático após 30 minutos sem requisições, se nenhuma tarefa estiver rodando.
-
-## Arquivos gerados
-
-| Caminho | Conteúdo |
-|---|---|
-| `relatorios\PC_aaaa-mm-dd_hh-mm.html` | Relatório técnico (imprimível) |
-| `relatorios\PC_aaaa-mm-dd_hh-mm.json` | Mesmo relatório estruturado: `estacao, gerado, empresa, tecnico, chamado, saude, criticos, avisos, itens[], achados[]` |
-| `relatorios\PC_software_*.csv` | Inventário (separador `;`, UTF-8 com BOM para o Excel) |
-| `backup\registro.json` | Valor original de cada chave alterada (`Path, Name, Existed, Value, Type, Data`) |
-| `backup\plano_energia.txt` | GUID do plano de energia anterior |
-| `historico\historico.jsonl` | Uma linha JSON por execução |
-| `logs\PC_data.txt` | Log completo de cada sessão |
-| `config.json` | Empresa, técnico, pasta de relatórios, webhook |
-
-## Histórico versionado (FND-08A)
-
-O legado atribui UUID aleatório (`execucao_id`) ao aceitar uma tarefa, inclusive se o pipeline não iniciar. O ID numérico de sessão continua sendo o contrato de cancelamento; UUID não é segredo, autenticação ou autorização. A resposta de despacho e o snapshot expõem o UUID. Após EndInvoke (ou falha de início), o histórico registra `schema=1`, UUID, início/fim UTC ISO 8601, data local de exibição, duração em segundos (relógio de parede; recuo sinalizado e duração zero), tarefa/título fixos, status terminal, `ok` e pedido de cancelamento. As exceções históricas para consultas de inicialização e busca de atualizações permanecem.
-
-Os novos registros não gravam usuário, estação, mensagens livres, caminhos, opções ou achados brutos; resumo fixo com contagens diagnósticas validadas. `metricas` contém críticos, avisos, desconhecidos e não aplicáveis; campo indisponível é nulo, não zero. Saúde e política preservadas quando verificáveis; falha/cancelamento não publicam saúde do resultado. Registros antigos sem esquema/UUID permanecem no arquivo e na API, sem migração; a tabela identifica ausência de ID e não exibe a coluna usuário. Limite anterior de leitura por cauda e tolerância a JSON inválido mantidos. Não é trilha inviolável, prova de identidade ou anonimização do histórico anterior; arquivos de relatório, logs e outras saídas legadas ainda podem conter dados pessoais. Resultado por subetapa, correlação nos arquivos exportados, retenção, exportação anonimizada e proteção transacional permanecem pendentes. Desktop não alterado.
-
-## Índice de saúde
-
-FND-07B (HTTP legado): `saúde = max(0, 100 − 12 × críticos − 4 × avisos)`. Sete grupos explícitos de penalidade (CPU, RAM, uptime, reinício pendente, PnP, programas de inicialização e espaço livre no volume do sistema) retêm somente a maior severidade de cada grupo. Itens sem identificador reconhecido permanecem independentes; as evidências não são descartadas. Agrupar é uma política de pontuação, não prova de causa comum (inclusive múltiplos dispositivos PnP).
-
-O rótulo e a cor dependem da severidade conhecida, não do valor numérico: crítico se houver penalidade crítica, atenção se houver aviso, sem penalidades conhecidas caso contrário. Desconhecido indica coleta incompleta e não aplicável é contado separadamente; nenhum dos dois é OK ou penalidade. A pontuação é heurística, não certifica integridade, segurança ou conformidade. O formato numérico e pesos são preservados; os campos aditivos `politicaScore=agrupado-v1` e `nivelScore` identificam a nova semântica. Histórico anterior preservado e identificado como anterior/não identificado, sem recalcular ou comparar diretamente. Não há índice global desktop nesta entrega; as 14 regras nativas e leitura informativa do Defender são preservadas.
-
-## Inicialização: como o ativar/desativar funciona
-
-Usa o mesmo mecanismo do Gerenciador de Tarefas, as chaves `Explorer\StartupApproved` (`Run`, `Run32`, `StartupFolder`) do usuário (`HKU\<SID>`) ou da máquina (`HKLM`). Desativado = `03 00 00 00` + FILETIME. Ativado = `02` seguido de zeros. O valor anterior vai para o backup como `Binary` e é restaurado pelo Desfazer.
-
-## Build
-
-`tools/build.py` concatena `src/01` a `src/06`, insere `src/ui.html` como here-string `$Global:SCHtml = @' ... '@` e anexa `src/07_servidor.ps1`. A saída é gravada em UTF-8 **com BOM** e CRLF, exigência do PowerShell 5.1 para ler acentos corretamente. O build falha se o HTML contiver uma linha começando com `'@`.
+A árvore histórica contém um painel local em PowerShell
+(`src/01_base.ps1` a `src/07_servidor.ps1`, interface em
+`src/ui.html`, artefato gerado `StationCare.ps1`). Em termos
+funcionais, ele combinava coleta de diagnóstico, análise,
+limpeza/otimização, rede/reparo, tarefas e um servidor HTTP local
+com token. Esse painel não faz parte do instalador nem do ZIP
+portátil do SentinelCore atual, não deve ser iniciado para testar o
+produto e sua proveniência está auditada em
+`docs/SEC-01A_AUDITORIA_PROVENIENCIA.md`. A arquitetura vigente é a
+do aplicativo desktop descrita nas demais seções deste documento.
 
 ## Persistência do backup de registro (FND-03A)
 

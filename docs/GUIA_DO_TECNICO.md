@@ -144,66 +144,15 @@ Nenhuma alteração na janela UPD-01. A validação consolidada inclui 24 casos 
 
 No desktop de desenvolvimento, Configurações → Atualizações do aplicativo abre uma janela de simulação. A versão da compilação exibida não é a versão pública; a versão fictícia é v2.1.0-beta.1. Selecione canal beta e simule o catálogo de exemplo para ver v2.1.0-beta.2 e notas; no canal estável o mesmo exemplo não tem versão superior. Os cenários sem nova versão e indisponível são distintos. Trocar o canal limpa o resultado. Nenhuma consulta real, download ou instalação está habilitada. Não confundir com atualização do Windows ou Defender.
 
-## Fluxo recomendado de atendimento
+## Atendimento com o produto atual (resumo próprio)
 
-1. **Abra o painel** (`StationCare.bat`) e confira a **Visão geral**: tempo ligado, último desligamento, RAM e disco já costumam indicar o caminho.
-2. **Rode a Análise de problemas** com o número do chamado. Em 20 a 40 segundos ela lista o problema, a evidência e o que fazer.
-3. **Aplique as correções automáticas** que fizerem sentido. Se uma delas reinicia a máquina, o usuário recebe aviso de 2 minutos e o botão **Cancelar reinício agendado** fica disponível.
-4. **Auditoria de limpeza (FND-05A)**: consulta metadados de temporários do Windows e do perfil do processo, sem exclusão. O tamanho observado não é promessa de espaço recuperável.
-5. **Diagnóstico completo** no fim do atendimento: anexe o relatório HTML ao chamado.
-
-**Manutenção completa e modo automático estão suspensos durante FND-05A.** Não agende ou execute manutenção real para teste. Use diagnóstico separadamente.
-
-## Leitura rápida dos sinais
-
-| Sinal | Causa mais comum | Ação |
-|---|---|---|
-| Ligado há 5 dias ou mais | Inicialização Rápida: "Desligar" não reinicia o Windows | Reiniciar; orientar o usuário a usar **Reiniciar** |
-| Último desligamento inesperado | Queda de energia, botão, superaquecimento | Verificar nobreak, fonte e ventilação |
-| RAM acima de 85% | Abas/programas abertos ou memória insuficiente | Ver os maiores consumidores; avaliar upgrade para 16 GB |
-| Pente único | Memória sem dual channel | Adicionar pente igual |
-| Disco ocupado e fila alta | HD mecânico ou atualização em andamento | Aguardar; se for constante, trocar por SSD |
-| Tela azul `0x133` / `0xD1` | Driver de armazenamento ou de rede | Atualizar drivers e firmware do SSD |
-| Tela azul `0x1A` / `0x50` | Memória RAM | Correção "Diagnóstico de Memória" |
-| Câmera bloqueada por política | GPO/Intune | Tratar com quem administra o domínio |
-| Câmera "em uso" | Outro app segurando a câmera | Fechar o app listado |
-| IP 169.254.x.x | DHCP não respondeu | Cabo/Wi-Fi; correção "Renovar o endereço IP" |
-| Fila de impressão travada | Spooler preso | Correção "Reiniciar o serviço de impressão" |
-
-## Recomendações da tela Inicialização
-
-- **Manter**: antivírus, VPN, agentes de gestão (Intune, SCCM, RMM) e drivers. Desativar pede confirmação extra.
-- **Pode desativar**: atualizadores, launchers e apps pessoais (Spotify, Steam, Discord, WhatsApp…).
-- **Avaliar**: OneDrive, Teams, Zoom e acesso remoto. Mantenha se a empresa usa.
-
-Tudo que for desativado volta pela tela **Backups e desfazer**.
-
-## Riscos por módulo
-
-| Módulo | Risco | Observação |
-|---|---|---|
-| Diagnóstico, Análise, Rede (sem reset), Inventário | Somente leitura | Pode rodar a qualquer momento |
-| Auditoria de limpeza | Somente leitura dos alvos | Exclusão, Lixeira, DISM e alteração de serviços bloqueados; logs/histórico normais do motor permanecem |
-| Otimização, Inicialização | Baixo, reversível | Backup automático + ponto de restauração |
-| Reset de rede | Moderado | **Derruba acesso remoto**; exige reiniciar |
-| Atualizações | Moderado | Ponto de restauração antes; não reinicia sozinho |
-
-## Problemas com o próprio painel
-
-| Sintoma | Solução |
-|---|---|
-| "Permissão de administrador negada" | Execute com uma conta administradora ou peça a credencial ao responsável |
-| O navegador não abriu | Se nenhuma tarefa estiver em execução, encerre a instância anterior pela janela do servidor e abra pelo `.bat` novamente. O terminal não exibe o token. |
-| "Acesso não autorizado" no navegador | A credencial só permanece na memória da aba. Encerre a instância anterior e abra pelo `.bat` novamente. Não compartilhe o token. |
-| "Sem conexão" no topo | Verifique se o servidor ainda está em execução. Se necessário e sem tarefa ativa, encerre a instância anterior e abra pelo `.bat`. A expiração efetiva por inatividade ainda não foi homologada (FND-04B). |
-| Ponto de restauração não criado | O Windows permite 1 a cada 24 h, ou a proteção está desativada por política. As demais ações seguem normalmente |
-| Atualizações não encontradas | A máquina pode depender do WSUS da empresa; verifique a conectividade com o servidor |
-| Acentos estranhos no relatório | O `StationCare.ps1` precisa estar em UTF-8 **com BOM**: não salve o arquivo por editores que removam o BOM |
-
-Logs de cada sessão: **Relatórios e histórico › Logs** (pasta `logs\`).
-
-### Relatórios (FND-04A)
-HTML e CSV são baixados pelo botão Baixar com autenticação. Abra o HTML baixado localmente; links diretos com token na URL não são mais suportados.
+Use o aplicativo desktop das Releases: abra o SentinelCore, rode o
+diagnóstico, confira a vistoria de segurança ao lado do Defender e
+aplique somente ações com confirmação explícita (limpeza reversível
+com Desfazer, inicialização do usuário, reparos de catálogo
+fechado). “Sem sinais” não é garantia de limpo. O painel legado
+histórico não é roteiro de atendimento do produto atual; sua
+proveniência está em `docs/SEC-01A_AUDITORIA_PROVENIENCIA.md`.
 
 ## FND-05B — instâncias do painel legado
 

@@ -1,9 +1,6 @@
 # SEC-01A — direitos do código herdado (aberto)
 
-Estado em 2026-12-25: **aberto, contatos enviados em 2026-12-25, aguardando resposta**. O
-SentinelCore evoluiu de Otimizador Empresarial (PedroJcodificador) e
-StationCare Enterprise (Davi de Souza Freitas), creditados em
-`AUTHORS.md` e no `NOTICE`. Nenhum dos repositórios de origem tinha
+Estado em 2026-12-25: **aberto, contatos enviados em 2026-12-25, aguardando resposta; auditoria de proveniência DESK-51 concluída** (ver `docs/SEC-01A_AUDITORIA_PROVENIENCIA.md`). O mantenedor declarou que o SentinelCore desktop é desenvolvimento próprio e que Otimizador Empresarial (PedroJcodificador) e StationCare Enterprise (Davi de Souza Freitas) foram referência de ideia, creditados em `AUTHORS.md` e no `NOTICE`; a medição confirma sobreposição desprezível no desktop distribuído e quantifica o material literal restante na árvore legada histórica, removendo cópias exatas (capturas, documento e ferramenta) neste bloco. Nenhum dos repositórios de origem tinha
 arquivo `LICENSE` na cópia herdada nem nas conferências públicas de
 2026-12-24 e 2026-12-25 (API do GitHub: `license: null` nos dois
 repositórios de origem).

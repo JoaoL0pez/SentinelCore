@@ -456,26 +456,8 @@
 - DOC-03D (candidato): fluxo operacional prioritário em todos os modos, próxima ação explícita, limites e regressões; roadmap PROT-04I/M para segurança simplificada e catálogo visual de aplicativos, sem implementação de runtime.
 - DOC-03D-CHECKPOINT: 1337 testes, 31 etapas e 6/6 critérios funcionais confirmados; integração e teste de retomada em novo chat pendentes. Ver docs/evidencias/DOC-03D-CHECKPOINT.md.
 
-## 2.0.0 — 29/11/2026
+## Histórico anterior ao SentinelCore
 
-Primeira versão do StationCare Enterprise, derivada do Otimizador Empresarial (menu em console).
-
-### Novo
-- Painel web local aberto com 1 clique, com status ao vivo, painel de atividade (fase, etapa, progresso, log colorido) e cancelamento.
-- Índice de saúde da estação (0–100) na visão geral, no diagnóstico e no relatório.
-- Simulação da limpeza antes de apagar.
-- Ativar/desativar programas da inicialização no painel, com recomendação e backup.
-- Inventário de software com filtro e exportação CSV.
-- Relatório em JSON ao lado do HTML; nº do chamado, técnico e empresa no relatório.
-- Histórico de execuções por estação.
-- Rede: latência do gateway, tempo de resposta do DNS, proxy WinHTTP e fonte de horário.
-- Modo automático com código de saída (0/1/2/3) e alerta por webhook (Teams/Power Automate).
-- Tela de configurações (`config.json`) com comando de agendamento pronto.
-
-### Corrigido em relação ao original
-- Backup do registro ficava aninhado a partir do 3º valor no PowerShell 5.1 (`ConvertFrom-Json` não enumera arrays), o que podia quebrar o Desfazer.
-- "Esvaziar a Lixeira de todos os usuários" só esvaziava a do usuário atual.
-- Correções eram montadas com `[scriptblock]::Create()` a partir de nomes de dispositivos (quebra ou injeção com `'`); agora são dados validados.
-- Modo automático sempre saía com código 0.
+Versões anteriores de terceiros (Otimizador Empresarial e StationCare Enterprise) são creditadas em `AUTHORS.md`; o detalhamento delas não é reproduzido aqui. Ver `docs/SEC-01A_AUDITORIA_PROVENIENCIA.md`.
 
 - DESK-42: homologação visual das telas atuais e suporte a versão candidata `-rc.N` (beta < rc < estável) no pacote, instalador, ciclo de vida e atualizador.

@@ -37,10 +37,10 @@ empresariais/agendamento. Não contêm chunks de texto nem EXIF, mas:
 3. a autoria/direitos das capturas não têm registro suficiente para tratá-las
    como material público do SentinelCore.
 
-Disposição: quarentena documental. O README não as incorpora mais; os
-arquivos permanecem no histórico/repositório apenas como registro legado até
-decisão de direitos/substituição. Remover do HEAD não apaga o histórico Git
-nem resolve direitos.
+Disposição: quarentena documental até o DESK-51, quando a auditoria de
+proveniência confirmou cópia exata do repositório de origem e os arquivos
+foram removidos do HEAD. Remover do HEAD não apaga o histórico Git nem
+resolve direitos sobre o material histórico. Registro dos hashes removidos:
 
 | Arquivo | Bytes | SHA-256 |
 |---|---:|---|

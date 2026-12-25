@@ -17,175 +17,23 @@ quando aprovada, esta seção passará a declarar: "Free code signing
 provided by SignPath.io, certificate by SignPath Foundation".
 Assinatura identifica o publicador; não prova que o software é seguro.
 
-O restante deste README descreve o painel HTTP legado histórico; ele não é o roteiro de uso da beta desktop. Consulte [estado atual](docs/ESTADO_ATUAL.md) e [créditos](AUTHORS.md).
+## Origem e créditos
+
+O SentinelCore é o aplicativo desktop atual, desenvolvido pelo
+mantenedor. Projetos anteriores de terceiros foram consultados como
+referência de ideia e estão creditados em [`AUTHORS.md`](AUTHORS.md):
+Otimizador Empresarial (PedroJcodificador) e StationCare Enterprise
+(Davi de Souza Freitas). A auditoria de proveniência e o estado do
+código legado histórico estão em
+[`docs/SEC-01A.md`](docs/SEC-01A.md) e
+[`docs/SEC-01A_AUDITORIA_PROVENIENCIA.md`](docs/SEC-01A_AUDITORIA_PROVENIENCIA.md) e [`docs/MARCA_E_CAPTURAS.md`](docs/MARCA_E_CAPTURAS.md).
+
+O painel HTTP legado histórico (`src/`, `StationCare.ps1`) não faz
+parte do instalador nem do ZIP portátil das releases e não é o
+roteiro de uso do SentinelCore. Não o inicie para testar o produto
+atual; use o executável desktop das Releases.
 
 ![Ícone do SentinelCore](desktop/SentinelCore.Desktop/Assets/sentinelcore.png)
-
-> Versão empresarial do [Otimizador Empresarial](https://github.com/PedroJcodificador/otimizador-pc-windows), reescrita com painel interativo, correções de bugs e novos módulos. A análise técnica do projeto original está em [`docs/ANALISE_SISTEMA_ORIGINAL.md`](docs/ANALISE_SISTEMA_ORIGINAL.md).
-
----
-
-## Sumário
-
-- [Início rápido](#início-rápido)
-- [Telas](#telas)
-- [Módulos](#módulos)
-- [Modo automático (GPO, RMM, tarefa agendada)](#modo-automático)
-- [Segurança](#segurança)
-- [Estrutura do repositório](#estrutura-do-repositório)
-- [Desenvolvimento](#desenvolvimento)
-- [Documentação](#documentação)
-
-## Início rápido
-
-**Referência histórica do painel legado.** Para a regressão local autorizada, use o desktop já compilado (`SentinelCore.exe`); não inicie o motor elevado nem agende comandos legados para testar a identidade.
-
-> **FND-05A — estado de desenvolvimento:** limpeza real, manutenção completa e modo automático temporariamente bloqueados. A auditoria de temporários não exclui arquivos e não estima espaço recuperável. O modo automático retorna 3 antes da elevação. As descrições e imagens históricas de outros módulos não significam autorização ou homologação de remediações reais. Não publicar nem implantar sem os gates do projeto.
-
-1. Baixe o repositório (**Code › Download ZIP**) e extraia em uma pasta da estação, por exemplo `C:\TI\StationCare`.
-2. Dê dois cliques em **`StationCare.bat`**.
-3. Aceite a permissão de administrador (UAC). O painel abre no navegador padrão.
-
-Requisitos: Windows 10 ou 11, PowerShell 5.1 (nativo do Windows), conta com permissão de administrador e um navegador (o Edge já vem instalado). Não é preciso instalar nada nem baixar dependências.
-
-| Arquivo | Função |
-|---|---|
-| `StationCare.bat` | Abre o painel interativo (1 clique) |
-| `StationCare_Automatico.bat` | Suspenso em FND-05A (código 3) |
-| `StationCare.ps1` | O sistema completo: motor, servidor local e interface embutida |
-
-Pastas criadas na primeira execução, ao lado do script: `relatorios\`, `backup\`, `logs\`, `historico\`.
-
-## Telas
-
-As capturas históricas em `docs/img/` mostram o painel legado StationCare,
-com dados de demonstração, índice de saúde e ações administrativas que não
-representam a beta SentinelCore somente leitura. Elas foram retiradas da
-apresentação deste README e ficam em quarentena documental; ver
-[marca, ícone e capturas](docs/MARCA_E_CAPTURAS.md).
-
-Novas capturas públicas do SentinelCore só devem ser adicionadas com dados
-sintéticos ou sanitizados, sem nome de máquina, usuário, rede, histórico ou
-estado real de segurança, e sem prometer limpeza, reparo, proteção ou ganho
-de desempenho que a beta não entrega.
-
-## Módulos
-
-Cada módulo mostra, antes de executar, **o que faz**, **o que não faz**, **o tempo estimado** e **o nível de risco** (somente leitura, baixo/reversível ou moderado).
-
-| Grupo | Módulo | O que entrega |
-|---|---|---|
-| — | **Visão geral** | Índice de saúde (0–100), RAM, CPU, disco, tempo ligado, último desligamento (inesperado em destaque), alertas em tempo real e últimas execuções |
-| Diagnóstico | **Diagnóstico completo** | Identificação, hardware (SMART, pentes de RAM, bateria), segurança (antivírus, firewall, BitLocker, UAC), atualizações, rede e desempenho. Relatório **HTML imprimível + JSON**, com nº do chamado, técnico e empresa |
-| Diagnóstico | **Análise de problemas** | Mede CPU, memória e disco por 5 s e cruza com o histórico do Windows para explicar lentidão, telas azuis (15 códigos traduzidos), desligamentos inesperados, câmera, microfone, áudio, rede e impressão. Mostra evidência e recomendação |
-| Diagnóstico | **Correções automáticas** | Reiniciar (com aviso de 2 min e botão para cancelar), reiniciar dispositivo, reativar câmera, liberar privacidade, iniciar serviços, renovar IP, limpar DNS, destravar fila de impressão, teste de memória. Só executa o que o técnico marcar |
-| Manutenção | **Auditoria de limpeza** | Tamanho lógico observado de temporários do Windows e do perfil do processo, sem exclusão, com cobertura explícita |
-| Manutenção | **Otimização** | Ponto de restauração, alto desempenho (só em desktop), sem sugestões e apps patrocinados, sem atraso de inicialização, TRIM/desfragmentação. Animações e apps em segundo plano são opcionais |
-| Manutenção | **Inicialização** | Lista por usuário com estado e recomendação (Manter / Avaliar / Pode desativar). **Ativa e desativa no próprio painel**, com backup |
-| Manutenção | **Manutenção completa** | Suspensa em FND-05A |
-| Reparo | **Rede** | IP e velocidade do link, latência do gateway, tempo do DNS, HTTPS, proxy WinHTTP, fonte de horário, sinal do Wi-Fi. Reset de Winsock/TCP-IP opcional |
-| Reparo | **Reparo do Windows** | DISM RestoreHealth, SFC e CHKDSK com saída ao vivo e interpretação do resultado |
-| Reparo | **Atualizações** | Consulta WSUS, Intune ou Windows Update e instala só as selecionadas, com ponto de restauração |
-| Gestão | **Inventário de software** | Programas da máquina (32/64 bits) e dos perfis, com filtro e exportação **CSV** |
-| Gestão | **Relatórios e histórico** | Arquivos gerados e o histórico de execuções da estação |
-| Gestão | **Backups e desfazer** | Mostra cada valor alterado e restaura tudo de uma vez |
-| Gestão | **Configurações** | Empresa, técnico, pasta de rede dos relatórios e webhook de alerta |
-
-O **painel de atividade** (lateral) mostra a fase, a etapa atual, a barra de progresso, o tempo decorrido e o log colorido de tudo que está sendo feito, com solicitação de cancelamento cooperativo apenas para consultas classificadas. A parada forçada pelo painel foi retirada. A FND-06B exige confirmação de risco nas tarefas legadas classificadas, inclusive rede e busca de atualizações; não substitui autorização corporativa nem libera remediações do desktop.
-
-## Modo automático
-
-```bat
-StationCare_Automatico.bat -PastaRelatorio "\\servidor\ti\relatorios" -Empresa "Minha Empresa" -WebhookUrl "https://..."
-```
-
-Comando histórico: não executar/agendar nesta etapa. Retorna código 3 sem iniciar manutenção. Os códigos abaixo representam o contrato histórico, não uma execução disponível.
-
-| Código de saída | Significado |
-|---|---|
-| `0` | Estação saudável |
-| `1` | Pontos de atenção |
-| `2` | Problema crítico |
-| `3` | Falha na execução |
-
-Com `-WebhookUrl` (Teams via Workflows/Power Automate), envia um cartão adaptável quando houver problema crítico ou saúde abaixo de 85.
-
-Agendar toda sexta às 18h (prompt como administrador):
-
-```bat
-schtasks /Create /TN "StationCare Manutencao" /SC WEEKLY /D FRI /ST 18:00 /RU SYSTEM /RL HIGHEST /TR "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\TI\StationCare\StationCare.ps1 -Automatico"
-```
-
-## Segurança
-
-- O painel escuta **somente em `localhost`**, numa porta aleatória, e toda chamada de dados ou ação exige um **token** em cabeçalho, gerado a cada abertura. A página estática não contém a credencial. A expiração por atividade real será revisada na FND-04B.
-- O navegador abre com o usuário comum. Só o motor roda como administrador.
-- Todo valor de registro alterado é salvo em `backup\registro.json` **antes** da mudança, e a tela **Backups e desfazer** restaura tudo. Otimização e atualizações criam ponto de restauração do Windows.
-- As correções automáticas são dados validados (tipo + parâmetro) executados por um despachante fixo. Nenhum código é montado a partir de nomes de dispositivos.
-- Nunca apaga Documentos, Downloads, Área de Trabalho, histórico, senhas, cookies ou logins. Temporários com menos de 1 dia e arquivos em uso são preservados.
-- PowerShell puro, sem binários nem downloads de terceiros: todo o código pode ser auditado.
-
-Detalhes em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md#segurança-do-painel).
-
-## Estrutura do repositório
-
-```
-StationCare.ps1              Sistema completo (gerado a partir de src/)
-StationCare.bat              Lançador do painel (1 clique)
-StationCare_Automatico.bat   Lançador do modo automático
-src/                         Código-fonte dividido por módulo
-  01_base.ps1                Parâmetros, lançador, configuração, log, registro com backup, status ao vivo
-  02_diagnostico.ps1         Diagnóstico completo e relatório HTML/JSON
-  03_analise.ps1             Análise de causas prováveis e correções automáticas
-  04_limpeza_otimizacao.ps1  Limpeza (com simulação), otimização e inicialização
-  05_rede_reparo_updates.ps1 Rede, reparo, atualizações, inventário, manutenção completa, desfazer
-  06_tarefas.ps1             Histórico, webhook, despachante de tarefas e modo automático
-  07_servidor.ps1            Servidor HTTP local e runspace de tarefas
-  ui.html                    Interface do painel (HTML/CSS/JS sem dependências)
-tools/
-  build.py                   Monta o StationCare.ps1 (UTF-8 com BOM + CRLF)
-  pscheck.py                 Verificação de balanceamento de delimitadores do .ps1
-  mock_server.py             API simulada para desenvolver a interface fora do Windows
-docs/
-  ANALISE_SISTEMA_ORIGINAL.md
-  ARQUITETURA.md
-  GUIA_DO_TECNICO.md
-  img/                       Prints do painel
-```
-
-## Desenvolvimento
-
-Edite os arquivos em `src/` e gere o script final:
-
-```bash
-python tools/build.py          # gera StationCare.ps1 e os dois BATs na raiz
-python tools/build.py --check  # confere os três artefatos, sem gravá-los
-python tools/pscheck.py StationCare.ps1
-```
-
-Para trabalhar na interface sem Windows, use a API simulada:
-
-```bash
-python tools/mock_server.py 8765 5    # porta, duração da tarefa simulada (s)
-# abra a URL com #t= exibida pelo mock (credencial fictícia)
-```
-
-Não edite o `StationCare.ps1` diretamente: ele é sobrescrito pelo build.
-
-No Windows com SDK .NET 10, `python tools/check_desktop_build.py` compara dois builds limpos do desktop no mesmo caminho temporário. O validador consolidado também executa essa conferência após o build habitual. Não é garantia de reprodutibilidade entre computadores ou SDKs; não altera o aplicativo existente.
-
-## Documentação
-
-- [Guia do técnico](docs/GUIA_DO_TECNICO.md): fluxo de atendimento, interpretação do índice de saúde e solução de problemas do próprio painel.
-- [Arquitetura](docs/ARQUITETURA.md): lançador, servidor, runspace, API, formato dos relatórios e backups.
-- [Análise do sistema original](docs/ANALISE_SISTEMA_ORIGINAL.md): funcionalidades, pontos fortes e os 12 problemas corrigidos.
-- [Homologação em VM isolada](docs/HOMOLOGACAO_VM.md): matriz, critérios, evidências e gates; procedimento ainda não executado em VM.
-- [Identidade e compatibilidade](docs/IDENTIDADE_COMPATIBILIDADE.md): nomes exibidos, artefatos legados, migração futura e créditos.
-- [Histórico de versões](CHANGELOG.md).
-
----
-
-Davi de Souza Freitas · [github.com/davifreitax](https://github.com/davifreitax) · [linkedin.com/in/davifreitax](https://linkedin.com/in/davifreitax)
 
 ### FND-06C — estado terminal do legado
 

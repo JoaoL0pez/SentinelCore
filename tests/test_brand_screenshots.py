@@ -27,8 +27,8 @@ class BrandScreenshotsTests(unittest.TestCase):
 
     def test_legacy_screenshots_quarantine_notice(self):
         notice = (ROOT / 'docs/img/README.md').read_text(encoding='utf-8')
-        self.assertIn('legado StationCare', notice)
-        self.assertIn('não devem ser usadas', notice)
+        self.assertIn('removidas', notice)
+        self.assertIn('Não reutilizar', notice)
 
 if __name__ == '__main__':
     unittest.main()
