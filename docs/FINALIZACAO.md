@@ -12,9 +12,9 @@ direto do notebook sem bundle provado e build automatizado verde
    mantenedor (Dev) e depende de SEC-01A e de build automatizado no
    GitHub Actions.
 2. **SEC-01A** — direitos do código herdado sem licença confirmada;
-   ver `docs/SEC-01A.md`. Envio dos contatos aos autores autorizado
-   pelo mantenedor em 2026-12-25 pelos canais públicos (issues dos
-   repositórios de origem); fechar só com resposta registrada —
+   ver `docs/SEC-01A.md`. Contatos enviados em 2026-12-25 pelas
+   issues dos repositórios de origem (Pedro nº 2, Davi nº 3);
+   aguardando resposta — fechar só com resposta registrada,
    silêncio não é autorização.
 3. **Build automatizado** — verde em 2026-12-25 (run 51741150592);
    gatilho por tag ativado (DESK-48) e disparo manual mantido. É a

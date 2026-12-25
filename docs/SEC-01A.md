@@ -1,6 +1,6 @@
 # SEC-01A — direitos do código herdado (aberto)
 
-Estado em 2026-12-25: **aberto, contatos autorizados**. O
+Estado em 2026-12-25: **aberto, contatos enviados em 2026-12-25, aguardando resposta**. O
 SentinelCore evoluiu de Otimizador Empresarial (PedroJcodificador) e
 StationCare Enterprise (Davi de Souza Freitas), creditados em
 `AUTHORS.md` e no `NOTICE`. Nenhum dos repositórios de origem tinha
@@ -36,10 +36,11 @@ O mantenedor autorizou o envio pelos canais públicos. Conferência de
 2026-12-25: os dois repositórios de origem têm issues habilitadas e
 discussões desabilitadas; nenhum dos autores expõe e-mail público no
 perfil. O canal público é, portanto, uma issue em cada repositório de
-origem. Atenção: `davifreitax/stationcare-enterprise` já tinha uma
-issue fechada nº 2 intitulada "Pedido de autorização de uso e
-definição de licença" — conferir autor, conteúdo e desfecho antes de
-abrir outra, para não duplicar pedido já respondido.
+origem. A issue fechada nº 2 de `davifreitax/stationcare-enterprise`
+("Pedido de autorização de uso e definição de licença") era de
+terceiro, sem resposta visível do autor; por isso o contato do
+SentinelCore foi aberto como issue nova (nº 3), sem duplicar pedido
+respondido.
 
 Textos finais abaixo. Registrar data, canal, URL e texto integral de
 cada envio e de cada resposta neste arquivo. Silêncio não é
@@ -132,8 +133,14 @@ projeto derivado (SentinelCore)
 
 ## Registro de envios e respostas
 
-- (preencher: data, repositório, URL da issue, autor do envio)
-- (preencher: resposta integral de cada autor, com data e alcance)
+- 2026-12-25 — PedroJcodificador: issue nº 2 em
+  `PedroJcodificador/otimizador-pc-windows`,
+  https://github.com/PedroJcodificador/otimizador-pc-windows/issues/2
+- 2026-12-25 — Davi de Souza Freitas: issue nº 3 em
+  `davifreitax/stationcare-enterprise`,
+  https://github.com/davifreitax/stationcare-enterprise/issues/3
+- Respostas: nenhuma registrada até 2026-12-25; registrar aqui a
+  resposta integral de cada autor, com data e alcance, quando houver.
 
 Só declarar o SEC-01A fechado com licença original confirmada ou
 autorização escrita registrada acima, cobrindo os dois elos.

@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- DESK-49: registro dos contatos SEC-01A enviados em 2026-12-25 — issue nº 2 no repositório do PedroJcodificador e issue nº 3 no repositório do Davi de Souza Freitas; aguardando resposta dos autores (silêncio não é autorização).
+
 - DESK-48: build automatizado verde (run 51741150592) com gatilho por tag no workflow, textos finais e autorização de envio dos contatos SEC-01A pelos canais públicos, e texto de submissão SignPath com a ressalva declarada (nada submetido).
 
 - DESK-47 (roadmap, 25/12/2026): popup opcional de aviso de nova versão
