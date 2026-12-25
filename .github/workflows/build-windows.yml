@@ -1,6 +1,10 @@
-# DESK-43: automated Windows build preparation for SignPath Foundation.
+# DESK-43/44: automated Windows build preparation for SignPath Foundation.
 # Manual dispatch only until the first green run; then enable push/tag
 # triggers so signed artifacts come from GitHub-hosted runners.
+# DESK-44: build via tools/build_desktop.py (generates obj/desktop-mock.html
+# embedded resource; direct dotnet build fails CS1566 on a clean checkout),
+# actions pinned by SHA, version input only via env + closed-format check,
+# artifact path restricted to the packaged portable ZIP.
 name: Build Windows (manual, prepared)
 on:
   workflow_dispatch:
@@ -14,24 +18,32 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      VERSION: ${{ inputs.version }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Validate closed version
+        shell: pwsh
+        run: |
+          if ($env:VERSION -notmatch '^v\d+\.\d+\.\d+(-(beta|rc)\.\d+)?$') {
+            throw "Version not closed: $env:VERSION"
+          }
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - name: Python tests
         run: python -m unittest discover -s tests -p "test_*.py"
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: "10.0.x"
       - name: Build desktop
-        run: dotnet build desktop/SentinelCore.Desktop/SentinelCore.Desktop.csproj -c Release
+        run: python tools/build_desktop.py
       - name: Package portable ZIP
-        run: python tools/package_desktop_private.py --permitir-restore --versao ${{ inputs.version }}
+        shell: pwsh
+        run: python tools/package_desktop_private.py --permitir-restore --versao $env:VERSION
       - name: Upload unsigned artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: sentinelcore-unsigned-${{ inputs.version }}
-          path: |
-            **/*.zip
-          if-no-files-found: warn
+          name: sentinelcore-unsigned-${{ env.VERSION }}
+          path: relatorios/desenvolvimento/pacotes-privados/candidate-*/SentinelCore-${{ env.VERSION }}-Portable-x64.zip
+          if-no-files-found: error
