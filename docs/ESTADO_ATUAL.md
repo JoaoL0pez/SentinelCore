@@ -1,3 +1,7 @@
+# Estado atual — preparação DESK-43 (24/12/2026)
+
+RC1 pública; DESK-43 prepara assinatura SignPath (nada submetido, bloqueada por SEC-01A e build automatizado), SEC-01A (contatos preparados, não enviados) e lista fechada até a estável. Binários não assinados; não é antivírus completo. Ver `docs/FINALIZACAO.md`, `docs/SEC-01A.md` e `docs/ASSINATURA_SIGNPATH.md`.
+
 # Estado atual — fechamento DESK-41 (24/12/2026)
 
 Betas públicas 1–17 no GitHub (instalador por usuário não assinado + ZIP portátil + SHA256SUMS). DESK-41: avisos de perda de trabalho/processos filhos na quarentena de processo ativo, retenção/mesmo disco no backup ransomware, monitoramento de Downloads declarado enquanto a janela estiver aberta e README público alinhado ao escopo real. Não é antivírus completo; tempo real não intercepta execução; assinatura digital e SEC-01A seguem pendentes. Homologação visual das etapas recentes e validação integral registradas nas evidências de cada DESK.

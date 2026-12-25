@@ -7,6 +7,16 @@ O que funciona nas betas públicas: diagnóstico e vistoria de segurança ao lad
 
 Limites honestos: não é antivírus completo, não substitui o Defender, o tempo real não intercepta execução e tem cobertura parcial, e “sem sinais” nunca é garantia de limpo/seguro. Licença Apache-2.0 com ressalva no `NOTICE` sobre código herdado (SEC-01A).
 
+## Code signing policy
+
+Os binários atuais **não são assinados digitalmente**; o Windows
+SmartScreen pode avisar e o `SHA256SUMS.txt` de cada release deve ser
+conferido. A assinatura gratuita via SignPath Foundation está
+preparada e ainda não submetida (ver `docs/ASSINATURA_SIGNPATH.md`);
+quando aprovada, esta seção passará a declarar: "Free code signing
+provided by SignPath.io, certificate by SignPath Foundation".
+Assinatura identifica o publicador; não prova que o software é seguro.
+
 O restante deste README descreve o painel HTTP legado histórico; ele não é o roteiro de uso da beta desktop. Consulte [estado atual](docs/ESTADO_ATUAL.md) e [créditos](AUTHORS.md).
 
 ![Ícone do SentinelCore](desktop/SentinelCore.Desktop/Assets/sentinelcore.png)

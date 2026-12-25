@@ -1,0 +1,37 @@
+# DESK-43: automated Windows build preparation for SignPath Foundation.
+# Manual dispatch only until the first green run; then enable push/tag
+# triggers so signed artifacts come from GitHub-hosted runners.
+name: Build Windows (manual, prepared)
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Closed version, e.g. v0.1.0-rc.1"
+        required: true
+        default: "v0.1.0-rc.1"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python tests
+        run: python -m unittest discover -s tests -p "test_*.py"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build desktop
+        run: dotnet build desktop/SentinelCore.Desktop/SentinelCore.Desktop.csproj -c Release
+      - name: Package portable ZIP
+        run: python tools/package_desktop_private.py --permitir-restore --versao ${{ inputs.version }}
+      - name: Upload unsigned artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentinelcore-unsigned-${{ inputs.version }}
+          path: |
+            **/*.zip
+          if-no-files-found: warn
