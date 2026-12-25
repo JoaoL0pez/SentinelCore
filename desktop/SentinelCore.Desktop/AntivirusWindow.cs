@@ -37,6 +37,9 @@ internal sealed class AntivirusWindow : Window
         var ransomwareBackup = new Button { Content = "Proteção ransomware: escolher pasta e criar backup versionado…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var ransomwareCheck = new Button { Content = "Proteção ransomware: verificar alterações suspeitas da pasta…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var ransomwareRestore = new Button { Content = "Proteção ransomware: restaurar último backup da pasta…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var ransomwareExternal = new Button { Content = "Proteção ransomware: backup externo (escolher pasta e destino)…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var ransomwareExternalRestore = new Button { Content = "Proteção ransomware: restaurar backup externo…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var quarantineManager = new Button { Content = "Quarentena gerenciável: listar, restaurar ou excluir…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var urlBox = new TextBox { Margin = new Thickness(0, 3, 0, 3),
             ToolTip = "Cole um link recebido para conferir antes de abrir" };
         var urlCheck = new Button { Content = "Navegação segura: conferir link colado…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
@@ -53,7 +56,7 @@ internal sealed class AntivirusWindow : Window
         var reputation = new Button { Content = "Reputação de rede (opcional, só por gesto): escolher arquivo…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         var close = new Button { Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         panel.Children.Add(choose); panel.Children.Add(chooseFolder); panel.Children.Add(systemScan); panel.Children.Add(cancelScan); panel.Children.Add(result);
-        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(realtime); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(ransomwareBackup); panel.Children.Add(ransomwareCheck); panel.Children.Add(ransomwareRestore); panel.Children.Add(urlBox); panel.Children.Add(urlCheck); panel.Children.Add(urlOpen); panel.Children.Add(emailBox); panel.Children.Add(emailCheck); panel.Children.Add(emailFile); panel.Children.Add(feedUpdate); panel.Children.Add(feedStatus); panel.Children.Add(reputation); panel.Children.Add(close);
+        panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(realtime); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(ransomwareBackup); panel.Children.Add(ransomwareCheck); panel.Children.Add(ransomwareRestore); panel.Children.Add(ransomwareExternal); panel.Children.Add(ransomwareExternalRestore); panel.Children.Add(quarantineManager); panel.Children.Add(urlBox); panel.Children.Add(urlCheck); panel.Children.Add(urlOpen); panel.Children.Add(emailBox); panel.Children.Add(emailCheck); panel.Children.Add(emailFile); panel.Children.Add(feedUpdate); panel.Children.Add(feedStatus); panel.Children.Add(reputation); panel.Children.Add(close);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
         var flagged = new List<(string Path, AntivirusScanResult Scan)>();
@@ -421,6 +424,66 @@ internal sealed class AntivirusWindow : Window
             catch (OperationCanceledException) { result.Text = "Restauração cancelada."; }
             finally { ransomwareRestore.IsEnabled = true; }
         };
+        quarantineManager.Click += (_, _) =>
+            new QuarantineWindow(this, lifetime).ShowDialog();
+        ransomwareExternal.Click += async (_, _) =>
+        {
+            var folder = new OpenFolderDialog { Title = "Escolher pasta para proteger com backup externo" };
+            if (folder.ShowDialog(this) != true) return;
+            var destination = new OpenFolderDialog { Title = "Escolher destino do backup externo (ex.: disco externo)" };
+            if (destination.ShowDialog(this) != true) return;
+            var check = RansomwareBackup.ValidateExternalDestination(
+                folder.FolderName, destination.FolderName);
+            if (!check.Accepted)
+            { result.Text = $"Destino recusado ({check.State}); nada foi alterado."; return; }
+            if (MessageBox.Show(this,
+                    "Criar backup versionado externo desta pasta no destino escolhido? Os originais não são alterados. " +
+                    (check.SameDrive
+                        ? "Atenção: o destino está no mesmo disco da pasta protegida; isso não protege contra falha ou ransomware que atinja esse disco. "
+                        : "O destino está em outro disco, o que protege melhor contra falha ou ransomware no disco principal. ") +
+                    "São mantidos os 5 snapshots mais recentes desta pasta no destino.",
+                    "Backup externo opcional", MessageBoxButton.OKCancel,
+                    MessageBoxImage.Question) != MessageBoxResult.OK) return;
+            ransomwareExternal.IsEnabled = false;
+            try
+            {
+                var snap = await Task.Run(() => RansomwareBackup.CreateSnapshotExternal(
+                    folder.FolderName, destination.FolderName, lifetime));
+                result.Text = snap.Accepted
+                    ? $"Backup externo criado: {snap.Files} arquivo(s), {snap.Bytes} bytes{(snap.Truncated ? " (parcial, limite atingido)" : "")}. Originais intactos."
+                    : $"Backup externo não criado ({snap.State}); nada foi alterado.";
+            }
+            catch (OperationCanceledException) { result.Text = "Backup externo cancelado."; }
+            finally { ransomwareExternal.IsEnabled = true; }
+        };
+        ransomwareExternalRestore.Click += async (_, _) =>
+        {
+            var folder = new OpenFolderDialog { Title = "Escolher pasta para restaurar do backup externo" };
+            if (folder.ShowDialog(this) != true) return;
+            var destination = new OpenFolderDialog { Title = "Escolher destino onde está o backup externo" };
+            if (destination.ShowDialog(this) != true) return;
+            var latest = RansomwareBackup.LatestExternalSnapshot(
+                folder.FolderName, destination.FolderName);
+            if (latest is null)
+            { result.Text = "Nenhum backup externo desta pasta nesse destino; nada para restaurar."; return; }
+            if (MessageBox.Show(this,
+                    "Restaurar o último backup externo nesta pasta? Arquivos diferentes atuais serão preservados antes de serem substituídos; nada é excluído.",
+                    "Confirmar restauração externa", MessageBoxButton.OKCancel,
+                    MessageBoxImage.Warning) != MessageBoxResult.OK) return;
+            ransomwareExternalRestore.IsEnabled = false;
+            try
+            {
+                var restored = await Task.Run(() => RansomwareBackup.RestoreSnapshot(
+                    latest, folder.FolderName,
+                    RansomwareBackup.ExternalRoot(destination.FolderName),
+                    true, DateTimeOffset.Now, lifetime));
+                result.Text = restored.Accepted
+                    ? $"Restauração externa concluída: {restored.Restored} arquivo(s) restaurado(s), {restored.Skipped} já igual(is), {restored.Preserved} atual(is) preservado(s)."
+                    : $"Restauração externa não concluída ({restored.State}); confira antes de tentar de novo.";
+            }
+            catch (OperationCanceledException) { result.Text = "Restauração externa cancelada."; }
+            finally { ransomwareExternalRestore.IsEnabled = true; }
+        };
                 SafeUrlResult? lastUrl = null; string lastUrlText = "";
         urlCheck.Click += (_, _) =>
         {
@@ -477,7 +540,7 @@ internal sealed class AntivirusWindow : Window
                     SignatureFeed.FeedUrl + "\n\n" +
                     "Só acontece agora, pelo seu clique: nada é baixado ao abrir, em segundo plano ou por agendamento, e nenhum arquivo, hash ou dado pessoal é enviado — a requisição só baixa o feed. " +
                     "O feed é dado validado (formato, tamanho e cada assinatura), nunca código; feed inválido ou mais antigo é recusado e o feed local anterior é mantido. " +
-                    "Ele não é assinado digitalmente: a confiança é o HTTPS e o repositório oficial do projeto. " +
+                    "Ele é assinado digitalmente (ECDSA) pelo mantenedor e a assinatura é conferida no aplicativo; feed sem assinatura válida é recusado. " +
                     "Sem assinatura correspondente não é garantia de arquivo limpo; o Defender continua sendo a proteção principal.",
                     "Atualizar feed de assinaturas",
                     MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;

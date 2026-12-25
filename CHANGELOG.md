@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- DESK-53: quarentena gerenciável, backup externo e feed assinado — janela de quarentena lista itens do antivírus e da limpeza com origem/veredito/tamanho, restaura pelo Desfazer consentido e exclui permanentemente só com confirmação irreversível explícita e reconferência de identidade (nunca automático); backup ransomware ganha destino externo escolhido pelo usuário (subpasta dedicada, mesmo disco declarado, restauração externa preservando atuais); feed de assinaturas passa a schema 2 assinado com ECDSA P-256 do mantenedor (chave pública embutida, privada fora do repositório), feed sem assinatura válida recusado. Ver `docs/evidencias/DESK-53-QUARENTENA-EXTERNO-FEED.md`.
+
 - DESK-52: painel legado removido (SEC-01A) — `src/`, `StationCare.*`, `tools/build.py`, `tools/mock_server.py`, fixture mock do desktop e os 325 testes PowerShell saíram da árvore; validador redesenhado para 5 etapas (Python, build desktop, reprodutibilidade, ServiceLab, testes C#). Créditos de Pedro/Davi preservados; histórico Git anterior mantém o material, contatos aguardando resposta como cortesia.
 
 - DESK-50: popup opcional de aviso de nova versão (roadmap DESK-47) — opção "Avisar quando houver nova versão" na janela de atualizações, desligada por padrão; com o aceite, consulta no máximo 1x/dia às releases oficiais ao abrir e popup informativo (versão atual × nova) com "Atualizar agora" (fluxo de duas etapas DESK-26), "Depois" e "Não mostrar esta versão"; nada é baixado ou instalado automaticamente e falha de rede não declara "atualizado". Ver `docs/evidencias/DESK-50-POPUP-UPDATE.md`.

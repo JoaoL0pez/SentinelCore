@@ -696,7 +696,9 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('valid sha256 lookup url fixed circl host only hash', 'invalid hash never builds lookup url', 'known file response conhecido never safe verdict', 'known malicious response high risk despite trust', 'not found response desconhecido never clean or malicious', 'hash mismatch response unavailable never presumed', 'malformed oversized response unavailable', 'error status response unavailable', 'file name source sanitized bounded', 'describe declares only hash sent file never sent'), 1)] +
                          ['DESK-40 network reputation hash only gesture: 10 tests passed.'] +
                          [f'PASS: {i:02d}/08 {label}' for i, label in enumerate(('notice off by default never checks on open', 'enabled checks only with known installed version', 'at most one check per day clock back never checks', 'newer candidate shows notice once', 'equal older missing malformed never shows', 'dismissed version never repeats newer still shows', 'prefs round trip invalid or oversized falls back off', 'prefs saved atomically local absent means off'), 1)] +
-                         ['DESK-50 optional update notice popup: 8 tests passed.']) + "\n"
+                         ['DESK-50 optional update notice popup: 8 tests passed.'] +
+                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('quarantine manager lists antivirus item with origin', 'permanent delete without consent never deletes', 'quarantine manager restore path returns file', 'permanent delete rechecks hash diverged never deletes', 'permanent delete with consent removes only quarantined item', 'quarantine manager lists cleanup session', 'cleanup session permanent delete manifest files only', 'external backup destination inside protected folder refused', 'external backup same drive declared honestly', 'external backup snapshot created in dedicated subfolder', 'external backup restore preserves current differing file', 'quarantine entry description honest verdict origin'), 1)] +
+                         ['DESK-53 quarantine manager external backup: 12 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -935,7 +937,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17a_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 307]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 320]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -997,7 +999,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17c_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 266]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 279]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1729,7 +1731,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1103)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1115)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -2037,7 +2039,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1103)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1115)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

@@ -54,6 +54,7 @@
     <Compile Include="../SentinelCore.Desktop/EmailGuard.cs" Link="EmailGuard.cs" />
     <Compile Include="../SentinelCore.Desktop/RealtimeMonitor.cs" Link="RealtimeMonitor.cs" />
     <Compile Include="../SentinelCore.Desktop/SignatureFeed.cs" Link="SignatureFeed.cs" />
+    <Compile Include="../SentinelCore.Desktop/QuarantineManager.cs" Link="QuarantineManager.cs" />
     <Compile Include="../SentinelCore.Desktop/NetworkReputation.cs" Link="NetworkReputation.cs" />
     <Compile Include="../SentinelCore.Desktop/StartupProduction.cs" Link="StartupProduction.cs" />
     <Compile Include="../SentinelCore.Desktop/RepairProduction.cs" Link="RepairProduction.cs" />

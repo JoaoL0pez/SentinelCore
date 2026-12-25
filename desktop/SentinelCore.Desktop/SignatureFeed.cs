@@ -17,8 +17,10 @@ namespace SentinelCore.Desktop;
 // entry validated, invalid or older feeds are rejected and the previous
 // local feed is kept. Stored locally in the user app data and merged
 // (deduplicated) with embedded and user-maintained signatures. The feed
-// is not code-signed; trust rests on TLS plus the official repository,
-// which is declared in the UI. Absence of a signature is not a clean
+// DESK-53: the feed is signed (ECDSA P-256/SHA-256) by the maintainer
+// key whose public half is embedded below; unsigned or badly signed
+// feeds are rejected fail-closed, on top of TLS plus the official
+// repository. Absence of a signature match is not a clean
 // verdict; Defender remains the primary protection.
 internal sealed record SignatureFeedData(string Version, DateTimeOffset PublishedUtc,
     AntivirusSignature[] Signatures);
@@ -33,6 +35,32 @@ internal static class SignatureFeed
         "https://raw.githubusercontent.com/JoaoL0pez/SentinelCore/main/assinaturas/feed.json";
     internal const int MaxFeedBytes = 4 << 20;
     internal const int MaxSignatures = 10000;
+    // Maintainer feed-signing public key (SPKI, ECDSA P-256). The private
+    // half never lives in the repository; rotation ships in a new release.
+    internal const string PublicKeySpkiBase64 =
+        "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE5RfW/ykBTWDewiZ7ygwKVDFxoYH2tJIVurGUtUMymCHw2OWVWOzPW8cIMpqYN88jJLkZXt+a4OC635h6qK3zJw==";
+
+    // Canonical signed payload: fixed lines, signatures sorted by hash.
+    internal static string CanonicalPayload(string version, string publishedUtc,
+        IEnumerable<AntivirusSignature> signatures) =>
+        "sentinelcore-feed-v2\n" + version + "\n" + publishedUtc + "\n" +
+        string.Join("\n", signatures.OrderBy(x => x.Sha256, StringComparer.Ordinal)
+            .Select(x => $"{x.Sha256.ToLowerInvariant()}|{x.Name}|{x.Severity}"));
+
+    internal static bool VerifyFeedSignature(string payload, string signatureBase64,
+        string publicKeySpkiBase64)
+    {
+        try
+        {
+            using var key = ECDsa.Create();
+            key.ImportSubjectPublicKeyInfo(
+                Convert.FromBase64String(publicKeySpkiBase64), out _);
+            return key.VerifyData(Encoding.UTF8.GetBytes(payload),
+                Convert.FromBase64String(signatureBase64),
+                HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
+        }
+        catch { return false; }
+    }
 
     internal static string? ProductionFeedPath()
     {
@@ -49,7 +77,11 @@ internal static class SignatureFeed
 
     // Strict parse: any structural or entry problem rejects the whole
     // feed (fail closed), never a partial silent import.
-    internal static SignatureFeedData? ParseFeed(ReadOnlyMemory<byte> bytes)
+    internal static SignatureFeedData? ParseFeed(ReadOnlyMemory<byte> bytes) =>
+        ParseFeed(bytes, PublicKeySpkiBase64);
+
+    internal static SignatureFeedData? ParseFeed(ReadOnlyMemory<byte> bytes,
+        string publicKeySpkiBase64)
     {
         if (bytes.Length == 0 || bytes.Length > MaxFeedBytes) return null;
         try
@@ -60,7 +92,7 @@ internal static class SignatureFeed
             if (root.ValueKind != JsonValueKind.Object) return null;
             if (!root.TryGetProperty("schema", out var schema) ||
                 schema.ValueKind != JsonValueKind.Number ||
-                !schema.TryGetInt32(out var schemaValue) || schemaValue != 1)
+                !schema.TryGetInt32(out var schemaValue) || schemaValue != 2)
                 return null;
             if (!root.TryGetProperty("version", out var versionElement) ||
                 versionElement.ValueKind != JsonValueKind.String)
@@ -74,6 +106,11 @@ internal static class SignatureFeed
                     DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
                     out var published))
                 return null;
+            if (!root.TryGetProperty("signature", out var signatureElement) ||
+                signatureElement.ValueKind != JsonValueKind.String)
+                return null;
+            var signature = signatureElement.GetString() ?? "";
+            if (signature.Length is 0 or > 512) return null;
             if (!root.TryGetProperty("signatures", out var signatures) ||
                 signatures.ValueKind != JsonValueKind.Array)
                 return null;
@@ -102,6 +139,10 @@ internal static class SignatureFeed
                     return null;
                 list.Add(new AntivirusSignature(hash, name, severity));
             }
+            var payload = CanonicalPayload(version,
+                publishedElement.GetString() ?? "", list);
+            if (!VerifyFeedSignature(payload, signature, publicKeySpkiBase64))
+                return null;
             return new SignatureFeedData(version, published, list.ToArray());
         }
         catch { return null; }
@@ -129,7 +170,10 @@ internal static class SignatureFeed
         return 0;
     }
 
-    internal static SignatureFeedStatus LoadStatus(string? path)
+    internal static SignatureFeedStatus LoadStatus(string? path) =>
+        LoadStatus(path, PublicKeySpkiBase64);
+
+    internal static SignatureFeedStatus LoadStatus(string? path, string publicKeySpkiBase64)
     {
         try
         {
@@ -139,10 +183,10 @@ internal static class SignatureFeed
             if (info.Length > MaxFeedBytes)
                 return new(true, null, null, 0,
                     "assinaturas-feed.json grande demais; feed ignorado, usando embutidas e assinaturas.json.");
-            var data = ParseFeed(File.ReadAllBytes(path));
+            var data = ParseFeed(File.ReadAllBytes(path), publicKeySpkiBase64);
             return data is null
                 ? new(true, null, null, 0,
-                    "assinaturas-feed.json inválido; feed ignorado, usando embutidas e assinaturas.json.")
+                    "assinaturas-feed.json inválido ou assinatura não confere; feed ignorado, usando embutidas e assinaturas.json.")
                 : new(true, data.Version, data.PublishedUtc, data.Signatures.Length, null);
         }
         catch
@@ -152,7 +196,10 @@ internal static class SignatureFeed
         }
     }
 
-    internal static (AntivirusSignature[] Items, string? Warning) LoadFeedSignatures(string? path)
+    internal static (AntivirusSignature[] Items, string? Warning) LoadFeedSignatures(string? path) =>
+        LoadFeedSignatures(path, PublicKeySpkiBase64);
+
+    internal static (AntivirusSignature[] Items, string? Warning) LoadFeedSignatures(string? path, string publicKeySpkiBase64)
     {
         try
         {
@@ -160,9 +207,9 @@ internal static class SignatureFeed
             var info = new FileInfo(path);
             if (info.Length > MaxFeedBytes)
                 return ([], "assinaturas-feed.json grande demais; feed ignorado.");
-            var data = ParseFeed(File.ReadAllBytes(path));
+            var data = ParseFeed(File.ReadAllBytes(path), publicKeySpkiBase64);
             return data is null
-                ? ([], "assinaturas-feed.json inválido; feed ignorado.")
+                ? ([], "assinaturas-feed.json inválido ou assinatura não confere; feed ignorado.")
                 : (data.Signatures, null);
         }
         catch { return ([], "assinaturas-feed.json ilegível; feed ignorado."); }
@@ -170,13 +217,17 @@ internal static class SignatureFeed
 
     // Validate, refuse downgrade, then store atomically (temp + move) so
     // a failed update never corrupts the previous local feed.
-    internal static SignatureFeedUpdateResult StoreFeed(string path, byte[] bytes)
+    internal static SignatureFeedUpdateResult StoreFeed(string path, byte[] bytes) =>
+        StoreFeed(path, bytes, PublicKeySpkiBase64);
+
+    internal static SignatureFeedUpdateResult StoreFeed(string path, byte[] bytes,
+        string publicKeySpkiBase64)
     {
-        var data = ParseFeed(bytes);
+        var data = ParseFeed(bytes, publicKeySpkiBase64);
         if (data is null)
             return new(false, "feed-invalido", null, 0,
-                "Feed recusado: formato ou entradas inválidas; o feed local anterior foi mantido.");
-        var current = LoadStatus(path);
+                "Feed recusado: formato, entradas ou assinatura inválidos; o feed local anterior foi mantido.");
+        var current = LoadStatus(path, publicKeySpkiBase64);
         if (current is { Present: true, Version: not null })
         {
             int comparison = CompareVersions(data.Version, current.Version);
@@ -197,7 +248,7 @@ internal static class SignatureFeed
             {
                 File.WriteAllBytes(temp, bytes);
                 // Recheck what landed on disk before replacing the feed.
-                if (ParseFeed(File.ReadAllBytes(temp)) is null)
+                if (ParseFeed(File.ReadAllBytes(temp), publicKeySpkiBase64) is null)
                     return new(false, "feed-invalido", null, 0,
                         "Feed recusado na conferência local; o feed anterior foi mantido.");
                 File.Move(temp, path, overwrite: true);
@@ -309,16 +360,26 @@ internal static class SignatureFeed
             .OrderBy(s => s.Sha256, StringComparer.Ordinal).ToArray();
     }
 
-    internal static string FeedJsonForTests(string version,
-        params (string Hash, string Name, string Severity)[] signatures) =>
-        JsonSerializer.Serialize(new
+    internal static string FeedJsonForTests(string version, ECDsa signingKey,
+        params (string Hash, string Name, string Severity)[] signatures)
+    {
+        var items = signatures
+            .Select(s => new AntivirusSignature(s.Hash.ToLowerInvariant(), s.Name, s.Severity))
+            .ToArray();
+        var payload = CanonicalPayload(version, "2026-12-24T00:00:00Z", items);
+        var signature = Convert.ToBase64String(signingKey.SignData(
+            Encoding.UTF8.GetBytes(payload), HashAlgorithmName.SHA256,
+            DSASignatureFormat.Rfc3279DerSequence));
+        return JsonSerializer.Serialize(new
         {
-            schema = 1,
+            schema = 2,
             version,
             publishedUtc = "2026-12-24T00:00:00Z",
-            signatures = signatures.Select(s => new
-            { sha256 = s.Hash, name = s.Name, severity = s.Severity })
+            signature,
+            signatures = items.Select(s => new
+            { sha256 = s.Sha256, name = s.Name, severity = s.Severity })
         });
+    }
 
     internal static byte[] Utf8(string text) => Encoding.UTF8.GetBytes(text);
 }

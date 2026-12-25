@@ -1,1 +1,1 @@
-{"publishedUtc":"2026-12-24T00:00:00Z","schema":1,"signatures":[{"name":"EICAR-Test-File","severity":"alto","sha256":"275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f"}],"version":"2026.12.24.1"}
+{"schema":2,"version":"2026.12.25.1","publishedUtc":"2026-12-25T00:00:00Z","signature":"MEUCIDHes2IYY+78xlXwKRLABpNmmJI+ds4KhqPKEVaRkYkbAiEAm+dmBsNqbCJGGmvdZA6IsMCu0CvNaNGg7tsuSZRMbrM=","signatures":[{"name":"EICAR-Test-File","severity":"alto","sha256":"275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f"}]}

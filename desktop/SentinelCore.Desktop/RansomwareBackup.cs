@@ -315,6 +315,56 @@ internal static class RansomwareBackup
             signals.Count > 0, [.. signals.Take(32)]);
     }
 
+    // DESK-53: external backup destination chosen by the user (external
+    // drive or another folder). Snapshots live under a dedicated
+    // subfolder so retention only ever prunes our own snapshots there.
+    // Same-drive destinations are allowed but declared: they do not
+    // protect against that disk failing or being reached by ransomware.
+    internal const string ExternalFolderName = "SentinelCore-BackupRansomware";
+
+    internal static string ExternalRoot(string destination) =>
+        Path.Combine(Path.GetFullPath(destination), ExternalFolderName);
+
+    internal static (bool Accepted, string State, bool SameDrive) ValidateExternalDestination(
+        string folder, string destination)
+    {
+        try
+        {
+            if (!Directory.Exists(folder) || !Directory.Exists(destination))
+                return (false, "pasta-ou-destino-indisponivel", false);
+            var fullFolder = Path.GetFullPath(folder).TrimEnd(
+                Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var root = ExternalRoot(destination);
+            if (string.Equals(root, fullFolder, StringComparison.OrdinalIgnoreCase) ||
+                root.StartsWith(fullFolder + Path.DirectorySeparatorChar,
+                    StringComparison.OrdinalIgnoreCase) ||
+                fullFolder.StartsWith(root + Path.DirectorySeparatorChar,
+                    StringComparison.OrdinalIgnoreCase))
+                return (false, "destino-dentro-ou-contendo-a-pasta-protegida", false);
+            var sameDrive = string.Equals(Path.GetPathRoot(fullFolder),
+                Path.GetPathRoot(root), StringComparison.OrdinalIgnoreCase);
+            return (true, sameDrive ? "ok-mesmo-disco" : "ok", sameDrive);
+        }
+        catch { return (false, "destino-indisponivel", false); }
+    }
+
+    internal static BackupSnapshotResult CreateSnapshotExternal(
+        string folder, string destination, CancellationToken token)
+    {
+        var check = ValidateExternalDestination(folder, destination);
+        return !check.Accepted
+            ? new(false, check.State, null, 0, 0, false, 0)
+            : CreateSnapshot(folder, ExternalRoot(destination),
+                DateTimeOffset.Now, token);
+    }
+
+    internal static string? LatestExternalSnapshot(string folder, string destination)
+    {
+        var check = ValidateExternalDestination(folder, destination);
+        return !check.Accepted ? null
+            : LatestSnapshot(folder, ExternalRoot(destination));
+    }
+
     internal static BackupSnapshotResult CreateSnapshotProduction(
         string folder, CancellationToken token)
     {
