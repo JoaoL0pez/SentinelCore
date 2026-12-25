@@ -95,6 +95,7 @@ public partial class MainWindow : Window
                         Notice.Visibility = Visibility.Collapsed; Panel.Visibility = Visibility.Visible; NetworkToolsButton.IsEnabled = true; OperationLabButton.IsEnabled = true;
                         EnablePageActions(core);
                         await CollectDesktopAsync(core);
+                        await MaybeShowUpdateNoticeAsync();
                     }
                     else ShowError("O documento local abriu, mas a interface não foi inicializada.");
                 }
@@ -111,6 +112,47 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             if (!closed) ShowError("Não foi possível iniciar o painel. Confira o WebView2 Runtime Evergreen e execute sem elevação.\n" + ex.Message);
+        }
+    }
+
+    // DESK-50: aviso opcional de nova versao, desligado por padrao.
+    // Sem aceite, nenhuma rede ao abrir. Com aceite, no maximo uma
+    // consulta por dia (registrada antes da consulta, mesmo se falhar);
+    // falha e silenciosa e nunca declara "atualizado". O popup nao
+    // baixa nem instala: "Atualizar agora" abre o fluxo de duas etapas.
+    private async Task MaybeShowUpdateNoticeAsync()
+    {
+        try
+        {
+            if (closed || panelFailed || collecting || monitorModal || refreshBlocked) return;
+            var path = UpdateNotice.ProductionPrefsPath();
+            var prefs = UpdateNotice.Load(path);
+            var installed = UpdateProduction.InstalledVersionHere();
+            var now = DateTimeOffset.UtcNow;
+            if (!UpdateNotice.ShouldCheck(prefs, installed, now)) return;
+            prefs = prefs with { LastCheckUtc = now };
+            UpdateNotice.Save(path, prefs);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(closing.Token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(30));
+            var candidate = await UpdateProduction.CheckAsync(installed!, timeout.Token);
+            if (closed || panelFailed || collecting || monitorModal) return;
+            if (candidate is null ||
+                !UpdateNotice.ShouldShow(prefs, candidate.Version, installed)) return;
+            var dark = false;
+            try { dark = await ReadModalPaletteAsync(Panel.CoreWebView2); }
+            catch (Exception) { /* tema e apresentacao; popup segue no padrao */ }
+            if (closed || panelFailed || collecting || monitorModal) return;
+            var popup = new UpdateNoticeWindow(this, installed!, candidate);
+            RunMonitorModal(() => popup.ShowDialog());
+            if (popup.Choice == UpdateNoticeChoice.DismissVersion)
+                UpdateNotice.Save(path, UpdateNotice.Load(path) with
+                    { DismissedVersion = candidate.Version });
+            else if (popup.Choice == UpdateNoticeChoice.UpdateNow && !closed && !panelFailed)
+                RunMonitorModal(() => new UpdateRealWindow(this, dark, candidate).ShowDialog());
+        }
+        catch (Exception)
+        {
+            // Silencioso por desenho: sem popup e sem conclusao alguma.
         }
     }
 

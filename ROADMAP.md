@@ -353,7 +353,7 @@ nova versão disponível. Hoje a verificação é somente manual, pelo botão em
 Configurações (DESK-26); nada é consultado ao abrir. Item de implantação
 pós-estável — não bloqueia a `v0.1.0` nem altera o escopo da RC1.
 
-Desenho a implementar:
+Desenho a implementar (implementado no DESK-50; ver `docs/evidencias/DESK-50-POPUP-UPDATE.md`):
 
 - **Opcional e desligado por padrão**: opção em Configurações
   ("Avisar quando houver nova versão"); sem o aceite do usuário, nenhuma

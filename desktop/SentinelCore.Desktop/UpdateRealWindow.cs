@@ -12,7 +12,7 @@ namespace SentinelCore.Desktop;
 // Sem downgrade, sem verificacao automatica, sem token.
 internal sealed class UpdateRealWindow : Window
 {
-    internal UpdateRealWindow(Window owner, bool dark)
+    internal UpdateRealWindow(Window owner, bool dark, UpdateCandidate? initialCandidate = null)
     {
         Owner = owner;
         Title = "SentinelCore · Atualizações";
@@ -51,6 +51,18 @@ internal sealed class UpdateRealWindow : Window
         };
         panel.Children.Add(check);
         panel.Children.Add(status);
+        var noticePrefs = UpdateNotice.Load(UpdateNotice.ProductionPrefsPath());
+        var notice = new CheckBox
+        {
+            Content = "Avisar quando houver nova versão (consulta no máximo 1x por dia ao abrir; nada é baixado automaticamente)",
+            IsChecked = noticePrefs.Enabled,
+            Margin = new Thickness(0, 3, 0, 8)
+        };
+        notice.Checked += (_, _) => UpdateNotice.Save(UpdateNotice.ProductionPrefsPath(),
+            UpdateNotice.Load(UpdateNotice.ProductionPrefsPath()) with { Enabled = true });
+        notice.Unchecked += (_, _) => UpdateNotice.Save(UpdateNotice.ProductionPrefsPath(),
+            UpdateNotice.Load(UpdateNotice.ProductionPrefsPath()) with { Enabled = false });
+        panel.Children.Add(notice);
         Label("Se houver versão mais nova, o instalador oficial é baixado e o SHA-256 é conferido " +
               "contra o SHA256SUMS.txt da própria release antes de qualquer execução. " +
               "Versões iguais ou mais antigas nunca são instaladas (sem downgrade). " +
@@ -59,7 +71,13 @@ internal sealed class UpdateRealWindow : Window
         panel.Children.Add(close);
         close.Click += (_, _) => Close();
 
-        UpdateCandidate? candidate = null;
+        UpdateCandidate? candidate = initialCandidate;
+        if (candidate is not null)
+        {
+            status.Text = $"Nova versão disponível: {candidate.Version} " +
+                          $"(instalador de {candidate.SetupSize / (1024 * 1024)} MB).\n{candidate.Notes}";
+            install.IsEnabled = true;
+        }
         check.Click += async (_, _) =>
         {
             check.IsEnabled = false; install.IsEnabled = false; candidate = null;

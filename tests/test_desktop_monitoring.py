@@ -40,7 +40,7 @@ class PortableMonitoringTests(unittest.TestCase):
 
     def test_foreground_and_modal_guards(self):
         self.assertIn('!IsActive || WindowState == WindowState.Minimized || monitorModal || monitorMenu?.IsOpen == true', self.monitor)
-        self.assertEqual(self.host.count('RunMonitorModal('),3)
+        self.assertEqual(self.host.count('RunMonitorModal('),5)
         self.assertIn('monitorModal = true;', self.monitor)
         self.assertIn('monitorModal = false;', self.monitor)
         self.assertIn('ExportCurrentReport(currentReport)', self.host)

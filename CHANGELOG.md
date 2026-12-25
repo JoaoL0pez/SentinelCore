@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- DESK-50: popup opcional de aviso de nova versão (roadmap DESK-47) — opção "Avisar quando houver nova versão" na janela de atualizações, desligada por padrão; com o aceite, consulta no máximo 1x/dia às releases oficiais ao abrir e popup informativo (versão atual × nova) com "Atualizar agora" (fluxo de duas etapas DESK-26), "Depois" e "Não mostrar esta versão"; nada é baixado ou instalado automaticamente e falha de rede não declara "atualizado". Ver `docs/evidencias/DESK-50-POPUP-UPDATE.md`.
+
 - DESK-49: registro dos contatos SEC-01A enviados em 2026-12-25 — issue nº 2 no repositório do PedroJcodificador e issue nº 3 no repositório do Davi de Souza Freitas; aguardando resposta dos autores (silêncio não é autorização).
 
 - DESK-48: build automatizado verde (run 51741150592) com gatilho por tag no workflow, textos finais e autorização de envio dos contatos SEC-01A pelos canais públicos, e texto de submissão SignPath com a ressalva declarada (nada submetido).
