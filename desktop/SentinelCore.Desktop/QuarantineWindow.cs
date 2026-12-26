@@ -67,6 +67,8 @@ internal sealed class QuarantineWindow : Window
             {
                 var result = await Task.Run(() =>
                     QuarantineManager.RestoreProduction(entry, lifetime));
+                ActionHistory.RecordProduction("quarentena", "restaurar",
+                    result.State, entry.Name, entry.Bytes, 1);
                 Reload();
                 status.Text = result.Accepted
                     ? $"Restaurado: {entry.Name}."
@@ -89,6 +91,9 @@ internal sealed class QuarantineWindow : Window
             {
                 var result = await Task.Run(() =>
                     QuarantineManager.DeleteProduction(entry, true, lifetime));
+                ActionHistory.RecordProduction("quarentena",
+                    "excluir-permanente", result.State, entry.Name,
+                    entry.Bytes, 1);
                 Reload();
                 status.Text = result.Accepted
                     ? $"Excluído permanentemente: {entry.Name}."
@@ -100,3 +105,4 @@ internal sealed class QuarantineWindow : Window
         Reload();
     }
 }
+

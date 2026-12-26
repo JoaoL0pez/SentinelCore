@@ -7,6 +7,8 @@ if (args.Length != 0)
 {
     if (args.Length == 1 && args[0] == "--desk55-homolog")
         return SentinelCore.ReadTests.Desk55Homologation.Run();
+    if (args.Length == 1 && args[0] == "--desk57-homolog")
+        return SentinelCore.ReadTests.Desk57Homologation.Run();
     if (args.Length == 1 && args[0] == "--hash-budget-lab")
         return SentinelCore.ReadTests.HashBudgetLab.Run();
     if (args.Length == 1 && args[0] == "--wmi-lab-authorized")
@@ -289,6 +291,8 @@ try
     SentinelCore.ReadTests.UpdateNoticeTests.Run();
     SentinelCore.ReadTests.QuarantineExternalTests.Run();
     SentinelCore.ReadTests.AdvancedMaintenanceTests.Run();
+    SentinelCore.ReadTests.ActionHistoryTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
+

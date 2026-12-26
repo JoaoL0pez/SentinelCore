@@ -61,6 +61,8 @@
     <Compile Include="../SentinelCore.Desktop/SystemAudit.cs" Link="SystemAudit.cs" />
     <Compile Include="../SentinelCore.Desktop/GuidedRepairs.cs" Link="GuidedRepairs.cs" />
     <Compile Include="../SentinelCore.Desktop/AntivirusExtras.cs" Link="AntivirusExtras.cs" />
+    <Compile Include="../SentinelCore.Desktop/ActionHistory.cs" Link="ActionHistory.cs" />
+    <Compile Include="../SentinelCore.Desktop/ScheduledMaintenance.cs" Link="ScheduledMaintenance.cs" />
     <Compile Include="../SentinelCore.Desktop/StartupProduction.cs" Link="StartupProduction.cs" />
     <Compile Include="../SentinelCore.Desktop/RepairProduction.cs" Link="RepairProduction.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenanceCleanupFlow.cs" Link="MaintenanceCleanupFlow.cs" />
@@ -108,3 +110,4 @@
     <Error Condition="!Exists('$(TargetDir)ServiceLab/SentinelCore.ServiceLab.exe') Or !Exists('$(TargetDir)ServiceLab/SentinelCore.ServiceLab.dll') Or !Exists('$(TargetDir)ServiceLab/SentinelCore.ServiceLab.runtimeconfig.json') Or !Exists('$(TargetDir)ServiceLab/SentinelCore.ServiceLab.deps.json') Or !Exists('$(TargetDir)ServiceLab/SentinelCore.Core.dll') Or !Exists('$(TargetDir)ServiceLab/System.Management.dll')" Text="Incomplete copied ServiceLab build." />
   </Target>
 </Project>
+

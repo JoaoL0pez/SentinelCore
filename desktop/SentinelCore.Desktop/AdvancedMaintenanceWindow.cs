@@ -169,6 +169,9 @@ internal sealed class AdvancedMaintenanceWindow : Window
                 var result = await Task.Run(() => DeepCleanup.ExecuteProduction(
                     selected, token, (done, total) => SetProgress(done, total)), token);
                 deepSession = result.SessionId;
+                ActionHistory.RecordProduction("limpeza", "limpeza-profunda",
+                    result.State, result.SessionId ?? "", result.MovedBytes,
+                    result.Moved);
                 deepUndo.IsEnabled = result.Moved > 0 && deepSession is not null;
                 deepOut.Text = result.Accepted
                     ? $"Limpeza profunda {result.State}: {result.Moved} movido(s) " +
@@ -185,6 +188,9 @@ internal sealed class AdvancedMaintenanceWindow : Window
                 var session = deepSession;
                 var result = await Task.Run(() =>
                     DeepCleanup.UndoProduction(session, token), token);
+                ActionHistory.RecordProduction("limpeza",
+                    "desfazer-limpeza-profunda", result.State, session,
+                    null, result.Restored);
                 deepOut.Text = result.Accepted
                     ? $"Desfazer {result.State}: {result.Restored} restaurado(s), {result.Skipped} ignorado(s)."
                     : "Desfazer indisponível.";
@@ -244,6 +250,9 @@ internal sealed class AdvancedMaintenanceWindow : Window
             await RunAsync("Aguardando UAC e limpando sistema…", async token =>
             {
                 var ok = await Task.Run(() => DeepCleanup.LaunchSystemElevated(ids), token);
+                ActionHistory.RecordProduction("limpeza", "limpeza-sistema",
+                    ok ? "concluido" : "nao-concluido",
+                    string.Join(",", ids));
                 systemOut.Text = ok
                     ? "Limpeza do sistema concluída para a quarentena. Use Desfazer se precisar."
                     : "Limpeza do sistema não concluída ou UAC recusado; nada foi presumido.";
@@ -260,6 +269,9 @@ internal sealed class AdvancedMaintenanceWindow : Window
             {
                 var ok = await Task.Run(() =>
                     DeepCleanup.LaunchSystemUndoElevated(session), token);
+                ActionHistory.RecordProduction("limpeza",
+                    "desfazer-limpeza-sistema",
+                    ok ? "concluido" : "nao-concluido", session);
                 systemOut.Text = ok ? "Limpeza do sistema desfeita."
                     : "Desfazer não concluído ou UAC recusado.";
             }, systemOut);
@@ -373,6 +385,8 @@ internal sealed class AdvancedMaintenanceWindow : Window
                 {
                     var result = await Task.Run(() =>
                         GuidedRepairs.Run(repair.Id, token), token);
+                    ActionHistory.RecordProduction("reparo", repair.Id,
+                        result.State, result.LogPath);
                     repairOut.Text = result.Accepted
                         ? $"{repair.Title}: {result.State} (código {result.ExitCode}). " +
                           $"Log: {result.LogPath}. Teste o sintoma; isso não prova correção."
@@ -494,6 +508,9 @@ internal sealed class AdvancedMaintenanceWindow : Window
             {
                 var ok = await Task.Run(() =>
                     AntivirusRulesSchedule.SetScheduledProduction(true, config), token);
+                ActionHistory.RecordProduction("varredura",
+                    "agendar-varredura", ok ? "concluido" : "indisponivel",
+                    config.Mode + "/" + config.Frequency);
                 scheduleOut.Text = ok
                     ? $"Agendamento salvo ({config.Frequency}, {config.Mode}). " +
                       $"Próxima referência: {AntivirusRulesSchedule.NextRun(config, DateTimeOffset.Now):g}. Somente relatório."
@@ -510,6 +527,9 @@ internal sealed class AdvancedMaintenanceWindow : Window
             {
                 var ok = await Task.Run(() => AntivirusRulesSchedule
                     .SetScheduledProduction(false, current), token);
+                ActionHistory.RecordProduction("varredura",
+                    "remover-agendamento-varredura",
+                    ok ? "concluido" : "indisponivel", "");
                 scheduleOut.Text = ok ? "Agendamento removido."
                     : "Não foi possível remover; nada foi presumido.";
             }, scheduleOut);
@@ -529,10 +549,174 @@ internal sealed class AdvancedMaintenanceWindow : Window
             {
                 var result = await Task.Run(() =>
                     QuarantineRetention.DeleteOlderThan(30, true, token), token);
+                ActionHistory.RecordProduction("quarentena", "retencao-30-dias",
+                    "concluido", "", result.Bytes, result.Deleted);
                 avOut.Text = $"Retenção: {result.Deleted} item(ns) excluído(s), " +
                              $"{Bytes(result.Bytes)} liberados.";
             }, avOut);
         };
+
+
+        // ---- DESK-57 action history + report-only scheduled maintenance ----
+        Label("8 · Histórico de ações e manutenção agendada (só relatório)", true);
+        Label("Histórico local auditável de limpeza, quarentena, reparos, " +
+              "varreduras e manutenção agendada (últimos 1.000 eventos, neste " +
+              "computador, nada é enviado). É um registro local não autenticado: " +
+              "processos do seu usuário podem editá-lo e a ausência de um item " +
+              "não prova que a ação não ocorreu. Exporte em JSON ou CSV para um " +
+              "arquivo novo escolhido por você e revise antes de compartilhar, " +
+              "pois detalhes podem conter nomes/caminhos.");
+        var historyOut = Output();
+        void ShowHistory()
+        {
+            var (events, invalid) = ActionHistory.Load(
+                ActionHistory.ProductionPath());
+            historyOut.Text = events.Length == 0
+                ? "Nenhuma ação registrada ainda neste computador."
+                : string.Join("\n\n", events.TakeLast(50).Reverse()
+                      .Select(ActionHistory.Describe)) +
+                  (invalid > 0
+                      ? $"\n\n{invalid} linha(s) inválida(s) ignorada(s)."
+                      : "");
+        }
+        var historyShow = Btn("Ver histórico de ações (últimos 50)");
+        historyShow.Click += (_, _) => ShowHistory();
+        void ExportHistory(bool json)
+        {
+            var (events, _) = ActionHistory.Load(
+                ActionHistory.ProductionPath());
+            if (events.Length == 0)
+            { historyOut.Text = "Nada para exportar ainda."; return; }
+            var dialog = new SaveFileDialog
+            {
+                Title = json ? "Exportar histórico de ações (JSON, arquivo novo)"
+                             : "Exportar histórico de ações (CSV, arquivo novo)",
+                Filter = json ? "JSON (*.json)|*.json" : "CSV (*.csv)|*.csv",
+                FileName = "SentinelCore-historico-acoes-" +
+                           DateTime.Now.ToString("yyyyMMdd-HHmmss"),
+                AddExtension = true, CheckPathExists = true,
+                OverwritePrompt = true
+            };
+            if (dialog.ShowDialog(this) != true) return;
+            try
+            {
+                ActionHistory.SaveExportNew(dialog.FileName, json
+                    ? ActionHistory.ExportJson(events, DateTimeOffset.UtcNow)
+                    : ActionHistory.ExportCsv(events));
+                historyOut.Text = $"Histórico exportado ({events.Length} " +
+                    $"evento(s)) para {dialog.FileName}. Revise antes de " +
+                    "compartilhar.";
+            }
+            catch (Exception ex)
+            { historyOut.Text = "Exportação não concluída: " + ex.Message; }
+        }
+        var historyJson = Btn("Exportar histórico em JSON…");
+        historyJson.Click += (_, _) => ExportHistory(true);
+        var historyCsv = Btn("Exportar histórico em CSV…");
+        historyCsv.Click += (_, _) => ExportHistory(false);
+
+        Label("Manutenção agendada opcional, desligada por padrão e somente " +
+              "relatório: estima limpeza profunda/sistema e resume a " +
+              "quarentena em relatório local. Nunca limpa, move, quarentena, " +
+              "repara ou exclui automaticamente; agir exige você confirmar " +
+              "depois aqui no aplicativo.");
+        var maintenanceOut = Output();
+        void ShowMaintenance()
+        {
+            var config = ScheduledMaintenance.LoadConfig(
+                ScheduledMaintenance.ProductionConfigPath());
+            var last = ScheduledMaintenance.LoadLastReport(
+                ScheduledMaintenance.ProductionReportPath());
+            maintenanceOut.Text =
+                (config.Enabled
+                    ? $"Ativa ({config.Frequency}, {config.Day} " +
+                      $"{config.Hour:D2}:{config.Minute:D2}); próxima " +
+                      $"referência {ScheduledMaintenance.NextRun(config, DateTimeOffset.Now):g}. Somente relatório."
+                    : "Desligada (padrão). Nada roda automaticamente.") +
+                (last is null ? "\nNenhum relatório gerado ainda."
+                    : $"\nÚltimo relatório {last.CompletedUtc.ToLocalTime():g}: " +
+                      $"{last.DeepCandidates} candidato(s) de limpeza " +
+                      $"profunda ({Bytes(last.DeepBytes)}), " +
+                      $"{last.SystemFiles} de sistema ({Bytes(last.SystemBytes)}), " +
+                      $"quarentena {last.QuarantineItems} item(ns) " +
+                      $"({Bytes(last.QuarantineBytes)}). Nada foi alterado.");
+        }
+        ShowMaintenance();
+        var maintenanceFrequency = new ComboBox { Margin = new Thickness(0, 4, 0, 4) };
+        maintenanceFrequency.Items.Add("Semanal");
+        maintenanceFrequency.Items.Add("Diária");
+        maintenanceFrequency.SelectedIndex = 0;
+        panel.Children.Add(new TextBlock { Text = "Manutenção agendada: frequência" });
+        panel.Children.Add(maintenanceFrequency);
+        var maintenanceDay = new ComboBox { Margin = new Thickness(0, 4, 0, 4) };
+        foreach (var day in new[] { "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo" })
+            maintenanceDay.Items.Add(day);
+        maintenanceDay.SelectedIndex = 0;
+        panel.Children.Add(new TextBlock { Text = "Manutenção agendada: dia (semanal)" });
+        panel.Children.Add(maintenanceDay);
+        var maintenanceHour = new ComboBox { Margin = new Thickness(0, 4, 0, 4) };
+        for (var h = 0; h < 24; h++) maintenanceHour.Items.Add($"{h:D2}:00");
+        maintenanceHour.SelectedIndex = 9;
+        panel.Children.Add(new TextBlock { Text = "Manutenção agendada: hora" });
+        panel.Children.Add(maintenanceHour);
+        var maintenanceSave = Btn("Ativar manutenção agendada (só relatório)");
+        maintenanceSave.Click += async (_, _) =>
+        {
+            var days = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+                DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
+            var config = new MaintenanceScheduleConfig(true,
+                maintenanceFrequency.SelectedIndex == 1 ? "diaria" : "semanal",
+                days[Math.Max(0, maintenanceDay.SelectedIndex)],
+                Math.Max(0, maintenanceHour.SelectedIndex), 0);
+            if (MessageBox.Show(this,
+                    "Agendar manutenção que só gera relatório local de " +
+                    "estimativas? Nunca limpa, move, quarentena, repara ou " +
+                    "exclui automaticamente.",
+                    "Confirmar manutenção agendada", MessageBoxButton.OKCancel,
+                    MessageBoxImage.Question) != MessageBoxResult.OK) return;
+            await RunAsync("Salvando manutenção agendada…", async token =>
+            {
+                var ok = await Task.Run(() =>
+                    ScheduledMaintenance.SetScheduledProduction(true, config), token);
+                ActionHistory.RecordProduction("manutencao-agendada",
+                    "ativar", ok ? "concluido" : "indisponivel",
+                    config.Frequency);
+                if (!ok) maintenanceOut.Text =
+                    "Não foi possível ativar; nada foi presumido.";
+                else ShowMaintenance();
+            }, maintenanceOut);
+        };
+        var maintenanceRemove = Btn("Desativar manutenção agendada");
+        maintenanceRemove.Click += async (_, _) =>
+        {
+            var current = ScheduledMaintenance.LoadConfig(
+                ScheduledMaintenance.ProductionConfigPath());
+            await RunAsync("Desativando manutenção agendada…", async token =>
+            {
+                var ok = await Task.Run(() =>
+                    ScheduledMaintenance.SetScheduledProduction(false, current), token);
+                ActionHistory.RecordProduction("manutencao-agendada",
+                    "desativar", ok ? "concluido" : "indisponivel", "");
+                if (!ok) maintenanceOut.Text =
+                    "Não foi possível desativar; nada foi presumido.";
+                else ShowMaintenance();
+            }, maintenanceOut);
+        };
+        var maintenanceNow = Btn("Gerar relatório de manutenção agora (só relatório)");
+        maintenanceNow.Click += async (_, _) => await RunAsync(
+            "Gerando relatório de manutenção (somente leitura)…", async token =>
+            {
+                var report = await Task.Run(() =>
+                    ScheduledMaintenance.RunProductionReportOnly(token), token);
+                maintenanceOut.Text = report.Accepted
+                    ? $"Relatório gerado: {report.DeepCandidates} candidato(s) " +
+                      $"de limpeza profunda ({Bytes(report.DeepBytes)}), " +
+                      $"{report.SystemFiles} de sistema " +
+                      $"({Bytes(report.SystemBytes)}), quarentena " +
+                      $"{report.QuarantineItems} item(ns). Nada foi " +
+                      "limpo ou alterado; confirme aqui se quiser agir."
+                    : $"Relatório não concluído ({report.State}); nada foi alterado.";
+            }, maintenanceOut);
 
         var close = Btn("Fechar");
         close.Click += (_, _) => Close();
@@ -558,3 +742,4 @@ internal sealed class AdvancedMaintenanceWindow : Window
         _ = section;
     }
 }
+

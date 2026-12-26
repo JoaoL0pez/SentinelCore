@@ -32,10 +32,28 @@ public partial class App : Application
                 AntivirusRulesSchedule.ProductionSchedulePath());
             var report = AntivirusRulesSchedule.ProductionReportPath();
             if (config is { Enabled: true } && report is not null)
-                AntivirusRulesSchedule.RunScheduledScan(config.Folder, report,
+            {
+                var result = AntivirusRulesSchedule.RunScheduledScan(config.Folder, report,
                     AntivirusScan.LoadAllProductionSignatures().Items,
                     AntivirusRulesSchedule.LoadLocalRules(AntivirusRulesSchedule.ProductionRulesPath()),
                     default);
+                ActionHistory.RecordProduction("varredura", "varredura-agendada",
+                    result.State, result.Folder, null, result.Flagged);
+            }
+            Shutdown(0);
+            return;
+        }
+        if (e.Args.Length == 1 && e.Args[0] == ScheduledMaintenance.ScheduledFlag)
+        {
+            // DESK-57 report-only scheduled maintenance: off unless the
+            // user enabled it; never cleans, quarantines or repairs.
+            var config = ScheduledMaintenance.LoadConfig(
+                ScheduledMaintenance.ProductionConfigPath());
+            if (config.Enabled)
+            {
+                try { ScheduledMaintenance.RunProductionReportOnly(default); }
+                catch { /* report failure never becomes an action */ }
+            }
             Shutdown(0);
             return;
         }
@@ -55,7 +73,11 @@ public partial class App : Application
                     "SentinelCore · Alerta em tempo real",
                     MessageBoxButton.OKCancel, MessageBoxImage.Warning);
                 if (answer == MessageBoxResult.OK)
-                    AntivirusScan.QuarantineProduction(alert.Path, alert.Sha256, default);
+                {
+                    var moved = AntivirusScan.QuarantineProduction(alert.Path, alert.Sha256, default);
+                    ActionHistory.RecordProduction("quarentena", "tempo-real",
+                        moved.State, alert.Name);
+                }
             });
             Shutdown(0);
             return;
@@ -76,3 +98,4 @@ public partial class App : Application
         new MainWindow().Show();
     }
 }
+

@@ -700,7 +700,9 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('quarantine manager lists antivirus item with origin', 'permanent delete without consent never deletes', 'quarantine manager restore path returns file', 'permanent delete rechecks hash diverged never deletes', 'permanent delete with consent removes only quarantined item', 'quarantine manager lists cleanup session', 'cleanup session permanent delete manifest files only', 'external backup destination inside protected folder refused', 'external backup same drive declared honestly', 'external backup snapshot created in dedicated subfolder', 'external backup restore preserves current differing file', 'quarantine entry description honest verdict origin'), 1)] +
                          ['DESK-53 quarantine manager external backup: 12 tests passed.'] +
                          [f'PASS: {i:02d}/25 {label}' for i, label in enumerate(('deep cleanup recursive known caches estimated per category', 'deep cleanup recent and executable files never candidates', 'browser cache skipped while browser open', 'deep cleanup moves selection to quarantine', 'deep cleanup undo restores nested paths', 'deep cleanup traversal refused', 'disk analyzer largest and exact duplicates report only', 'disk analyzer never deletes or moves', 'startup launcher recommendation explained', 'startup security protected never recommended disable', 'startup sync protected', 'startup machine entry read only here', 'startup unknown reviewed not auto disabled', 'antivirus hash exclusion active recorded', 'antivirus expired exclusion never applies', 'explorer context command quotes selected path', 'zip script entry inspected without extraction', 'scheduled scan daily system configurable', 'scheduled scan weekly folder remains compatible', 'guided repairs fixed catalog elevation declared', 'guided repairs arbitrary command refused', 'system cleanup recycle windows old report only', 'system scan reports recycle without offering deletion', 'quarantine retention without consent deletes nothing', 'antivirus coverage extensions and folder limits expanded'), 1)] +
-                         ['DESK-54 advanced maintenance complete effective: 25 tests passed.']) + "\n"
+                         ['DESK-54 advanced maintenance complete effective: 25 tests passed.'] +
+                         [f'PASS: {i:02d}/16 {label}' for i, label in enumerate(('action history appends cleanup and repair events', 'action history loads recorded events in order', 'action history invalid lines counted never trusted', 'action history sanitizes category lengths controls negatives', 'action history json export declares unauthenticated local record', 'action history csv export quotes and guards formula injection', 'action history export creates new file never overwrites', 'action history export refuses non json csv extension', 'scheduled maintenance off by default absent config', 'scheduled maintenance invalid config falls back off', 'scheduled maintenance config round trips local only', 'scheduled maintenance task arguments fixed limited report flag', 'scheduled maintenance daily next run computed', 'scheduled maintenance report estimates cleanup and quarantine', 'scheduled maintenance report only never moves or deletes', 'scheduled maintenance records history with honest limit note'), 1)] +
+                         ['DESK-57 action history scheduled maintenance: 16 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -939,7 +941,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17a_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 346]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 363]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1001,7 +1003,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17c_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 279]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 296]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1733,7 +1735,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1140)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1156)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -2041,7 +2043,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1140)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1156)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 
@@ -2101,3 +2103,4 @@ class ValidationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
