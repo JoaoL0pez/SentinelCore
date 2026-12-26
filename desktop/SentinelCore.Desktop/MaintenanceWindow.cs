@@ -309,9 +309,9 @@ internal sealed class MaintenanceWindow : Window
         // the normal beta flow until their own real-execution gates.
         // DESK-17C: honest read-only security inspection UI (explicit
         // gesture, per-source progress, volatile result, no threat action).
-        Label("Segurança · vistoria somente leitura", true);
+        Label("Segurança", true);
         Label("Postura e histórico do Defender ou antivírus principal, com alertas e orientação para a Segurança do Windows. Complementar ao antivírus, nunca substituto; nenhuma ação sobre ameaça.");
-        var inspectionButton = new Button { Content = "Vistoria de segurança (somente leitura)", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,3,0,3) };
+        var inspectionButton = new Button { Content = "Verificar segurança", Padding = new Thickness(10,6,10,6), Margin = new Thickness(0,3,0,3) };
         inspectionButton.Click += (_, _) => new SecurityInspectionWindow(this, lifetime, dark).ShowDialog();
         panel.Children.Add(inspectionButton);
         var advancedButton = new Button { Content = "Central avançada completa…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };

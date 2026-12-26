@@ -36,8 +36,8 @@ class PageActionsTests(unittest.TestCase):
     def test_actions_are_located_in_corresponding_pages_and_disabled_initially(self):
         parser = ActionsParser(); parser.feed(self.html)
         self.assertEqual(parser.actions, [
-            ('dashboard','refresh',True),('dashboard','maintenance',True),('dashboard','startup',True),('dashboard','antivirus',True),('dashboard','advanced',True),('diagnostico','refresh',True),('diagnostico','export',True),
-            ('diagnostico','network',True),('seguranca','integrity',True),('seguranca','antivirus',True),('solucoes','maintenance',True),('solucoes','startup',True),('solucoes','repairs',True),('solucoes','advanced',True),('solucoes','refresh',True),('solucoes','network',True),('historico','save-history',True),('historico','open-history',True),
+            ('dashboard','refresh',True),('dashboard','maintenance',True),('dashboard','startup',True),('dashboard','antivirus',True),('dashboard','advanced',True),('diagnostico','refresh',True),('diagnostico','maintenance',True),('diagnostico','startup',True),('diagnostico','repairs',True),('diagnostico','export',True),
+            ('diagnostico','network',True),('seguranca','antivirus',True),('seguranca','refresh',True),('seguranca','integrity',True),('seguranca','antivirus',True),('solucoes','maintenance',True),('solucoes','startup',True),('solucoes','repairs',True),('solucoes','antivirus',True),('solucoes','maintenance',True),('solucoes','startup',True),('solucoes','repairs',True),('solucoes','advanced',True),('solucoes','refresh',True),('solucoes','network',True),('historico','save-history',True),('historico','open-history',True),
             ('historico','timing',True),('historico','auto-history',True),('configuracoes','monitor-off',True),
             ('configuracoes','monitor-5',True),('configuracoes','monitor-15',True),('configuracoes','updates',True)])
 

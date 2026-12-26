@@ -1,5 +1,5 @@
 // Local navigation, filters and read-only triage. No network or page-to-host bridge in this script.
-const pages = Object.freeze({dashboard:['Dashboard','Visão geral da estação e ferramentas de suporte'],diagnostico:['Diagnóstico','Resultados e orientações por categoria'],seguranca:['Segurança','Estado das proteções do Windows'],solucoes:['Soluções rápidas','Consultas e prioridades do diagnóstico atual'],historico:['Histórico','Resumos das coletas locais desta sessão'],configuracoes:['Configurações','Preferências e informações do produto']});
+const pages = Object.freeze({dashboard:['Dashboard','Como está seu PC'],diagnostico:['Diagnóstico','Verifique e escolha o que corrigir'],seguranca:['Segurança','Proteção e verificação de arquivos'],solucoes:['Soluções rápidas','Limpar, otimizar e reparar'],historico:['Histórico','Suas verificações anteriores'],configuracoes:['Configurações','Tema e preferências']});
 const buttons = document.querySelectorAll('nav button[data-page]');
 for (const button of buttons) button.addEventListener('click', () => {
   const page = button.dataset.page;
@@ -69,20 +69,20 @@ for (const choice of document.querySelectorAll('input[name="theme"]')) {
 const catalogue = Object.freeze([
   ['CPU-001','Uso de CPU','Hardware','basic'],
   ['RAM-001','Uso de memória RAM','Hardware','basic'],
-  ['DISK-001','Espaço livre do disco do sistema','Hardware','basic'],
+  ['DISK-001','Espaço livre no disco','Hardware','basic'],
   ['SVC-001','RPC (RpcSs)','Ambiente','environment'],
   ['SVC-002','Log de Eventos (EventLog)','Ambiente','environment'],
   ['SVC-003','WMI (Winmgmt)','Ambiente','environment'],
-  ['SEC-001','UAC — configuração EnableLUA','Segurança','environment'],
+  ['SEC-001','Permissão do Windows (UAC)','Segurança','environment'],
   ['NET-001','Disponibilidade de interface de rede','Rede','environment'],
-  ['SEC-002','Antivírus — Central de Segurança','Segurança','security'],
-  ['SEC-003','Firewall — Central de Segurança','Segurança','security'],
-  ['SEC-004','BitLocker — proteção do volume do sistema','Segurança','security'],
-  ['NET-002','Endereço IPv4 não APIPA','Rede','network'],
-  ['NET-003','Gateway IPv4 configurado','Rede','network'],
-  ['NET-004','Servidor DNS configurado','Rede','network']
+  ['SEC-002','Antivírus','Segurança','security'],
+  ['SEC-003','Firewall','Segurança','security'],
+  ['SEC-004','BitLocker (disco protegido)','Segurança','security'],
+  ['NET-002','Endereço IP','Rede','network'],
+  ['NET-003','Roteador (gateway)','Rede','network'],
+  ['NET-004','DNS','Rede','network']
 ]);
-const stateLabels = Object.freeze({saudavel:['Sem alerta','good'],elevado:['Elevado (sem alerta)','elevated'],atencao:['Atenção','attention'],critico:['Crítico','critical'],desconhecido:['Desconhecido','unknown'],pending:['Aguardando','unknown']});
+const stateLabels = Object.freeze({saudavel:['Tudo certo','good'],elevado:['Uso alto','elevated'],atencao:['Atenção','attention'],critico:['Crítico','critical'],desconhecido:['Não foi possível verificar','unknown'],pending:['Verificando…','unknown']});
 const groups = {basic:undefined,environment:undefined,security:undefined,network:undefined};
 let snapshot, snapshotFailure, selectedFilter='Todos';
 const byId = id => document.getElementById(id);
@@ -104,13 +104,14 @@ function ruleData(entry) {
   const item=matches.length===1 ? matches[0] : null;
   const state=data===undefined ? 'pending' : item && ['saudavel','elevado','atencao','critico','desconhecido'].includes(item.Estado) ? item.Estado : 'desconhecido';
   const value=state==='pending'||state==='desconhecido' ? '—' : typeof item.Valor==='number' && Number.isFinite(item.Valor) ? `${item.Valor} ${knownText(item.Unidade)}` : knownText(item.Valor);
-  const advice=item && typeof item.Orientacao==='string' ? item.Orientacao : state==='pending' ? 'Aguardando a fonte local.' : 'Não foi possível confirmar esta condição.';
+  const advice=state==='saudavel' ? 'Tudo certo aqui.' : state==='elevado' ? 'Uso alto no momento.' : state==='pending' ? 'Verificando…' : state==='desconhecido' ? 'Não foi possível verificar agora.' : (item && typeof item.Orientacao==='string' ? item.Orientacao : 'Vale verificar.');
   return {id,title,category,state,value,advice,at:data?.ColetaUtc};
 }
 function ruleElement(rule) {
   const row=node('div',undefined,'rule');
   const title=node('div');
-  title.append(node('strong',rule.title),node('small',rule.id+' · '+rule.category),node('small','Medição: '+rule.value),node('small','Amostra: '+(rule.at ? timestamp(rule.at):'—')));
+  title.append(node('strong',rule.title));
+  row.title=rule.id+' · '+rule.category+' · '+rule.value;
   const [label,css]=stateLabels[rule.state];
   row.append(title,node('p',rule.advice),node('span',label,'tag '+css));
   return row;
@@ -120,19 +121,19 @@ function renderRules() {
   const list=rules.filter(rule=>selectedFilter==='Todos'||selectedFilter===rule.category);
   byId('rules-list').replaceChildren(...list.map(ruleElement));
   byId('security-list').replaceChildren(...rules.filter(rule=>rule.category==='Segurança').map(ruleElement));
-  text('rules-count',`${list.length} de ${rules.length} regras exibidas`);
+  text('rules-count',`${list.length} de ${rules.length} itens`);
   for (const [id,state] of [['good','saudavel'],['elevated','elevado'],['attention','atencao'],['critical','critico']]) text('count-'+id,rules.filter(rule=>rule.state===state).length);
   text('count-unknown',rules.filter(rule=>['pending','desconhecido'].includes(rule.state)).length);
   // Network summary describes only the three passive address/gateway/DNS rules.
   const net=rules.filter(rule=>['NET-002','NET-003','NET-004'].includes(rule.id));
-  const netText=net.some(rule=>rule.state==='atencao'||rule.state==='critico')?'Atenção':net.every(rule=>rule.state==='saudavel')?'Presença confirmada':net.some(rule=>rule.state==='pending')?'Aguardando':'Desconhecido';
+  const netText=net.some(rule=>rule.state==='pending')?'Verificando…':net.every(rule=>rule.state==='saudavel')?'Conectado':net.some(rule=>rule.state==='saudavel')?'Atenção':'Sem conexão';
   text('metric-network',netText);
   const av=rules.find(rule=>rule.id==='SEC-002');
-  text('metric-antivirus',stateLabels[av.state][0]);
+  text('metric-antivirus',av.state==='saudavel'||av.state==='elevado'?'Protegido':av.state==='pending'?'Verificando…':av.state==='desconhecido'?'Não foi possível verificar':'Atenção necessária');
   byId('metric-antivirus').className='value '+stateLabels[av.state][1];
   if (Object.values(groups).every(value=>value!==undefined)) {
     const unknown=rules.filter(rule=>rule.state==='desconhecido').length;
-    text('collection-status', (unknown===14?'Coleta indisponível.':unknown?'Coleta parcial.':'Coleta concluída.')+' '+(14-unknown)+' de 14 condições conhecidas; sem índice global.');
+    text('collection-status', unknown===14?'Não foi possível verificar agora.':unknown?'Verificação parcial — alguns itens não responderam.':'Verificação concluída.');
   }
 }
 for (const button of document.querySelectorAll('[data-rule-filter]')) button.addEventListener('click',()=>{
@@ -377,14 +378,17 @@ window.setDesktopNetworkDetails=function(value,failure) {
   const boundedText=x=>x===null||(typeof x==='string'&&x.length>0&&x.length<=256);
   const addresses=x=>x===null||(Array.isArray(x)&&x.length<=32&&x.every(a=>typeof a==='string'&&a.length>0&&a.length<=80));
   const states={ativa:'Ativa',inativa:'Inativa',desconhecida:'Desconhecida'};
-  const valid=value?.Schema===1&&Number.isFinite(Date.parse(value.ColetaUtc))&&Object.hasOwn(softwareStates,value.Estado)&&typeof value.EnumeracaoCompleta==='boolean'&&Array.isArray(rows)&&rows.length<=64&&rows.every(a=>a&&boundedText(a.Nome)&&boundedText(a.Tipo)&&boundedText(a.Mac)&&Object.hasOwn(states,a.Estado)&&(a.Dhcp===null||typeof a.Dhcp==='boolean')&&addresses(a.IPv4)&&addresses(a.Gateways)&&addresses(a.Dns));
-  text('network-details-status',valid?'Amostra: '+timestamp(value.ColetaUtc)+' · '+softwareStates[value.Estado]:failure==='timeout'?'Tempo limite da leitura de rede.':'Configuração de rede indisponível.');
+  const valid=value?.Schema===1&&Number.isFinite(Date.parse(value.ColetaUtc))&&Object.hasOwn(softwareStates,value.Estado)&&typeof value.EnumeracaoCompleta==='boolean'&&Array.isArray(rows)&&rows.length<=64&&rows.every(a=>a&&boundedText(a.Nome)&&boundedText(a.Tipo)&&boundedText(a.Mac)&&Object.hasOwn(states,a.Estado)&&(a.Dhcp===null||typeof a.Dhcp==='boolean')&&addresses(a.IPv4)&&addresses(a.Gateways)&&addresses(a.Dns)&&(a.VelocidadeMbps===null||a.VelocidadeMbps===undefined||(Number.isFinite(a.VelocidadeMbps)&&a.VelocidadeMbps>0&&a.VelocidadeMbps<=1000000)));
+  text('network-details-status',valid?'Verificado em '+timestamp(value.ColetaUtc):failure==='timeout'?'A verificação de rede demorou demais.':'Não foi possível verificar a rede.');
+  const active=valid?rows.find(a=>a.Estado==='ativa'&&Array.isArray(a.IPv4)&&a.IPv4.length):null;
+  if(active) text('sub-network','IP '+active.IPv4[0]+(active.VelocidadeMbps?' · conexão de até '+active.VelocidadeMbps.toLocaleString('pt-BR')+' Mbps':''));
   const list=byId('network-details-list');
   const describe=a=>a===null?'Desconhecido':a.length?a.join(', '):'Não informado pela interface';
   const result=valid?rows.map(a=>{
     const row=node('div',undefined,'software-entry');
     row.style.overflowWrap='anywhere';
-    row.append(node('strong',knownText(a.Nome)+' · '+states[a.Estado]),node('p','Tipo: '+knownText(a.Tipo)+' · MAC: '+knownText(a.Mac),'small muted'),node('p','DHCP IPv4: '+(a.Dhcp===null?'Desconhecido':a.Dhcp?'Habilitado':'Desabilitado'),'small muted'),node('p','IPv4: '+describe(a.IPv4),'small muted'),node('p','Gateway: '+describe(a.Gateways),'small muted'),node('p','DNS: '+describe(a.Dns),'small muted'));
+    row.append(node('strong',knownText(a.Nome)+' · '+states[a.Estado]),node('p','IP: '+describe(a.IPv4)+(a.VelocidadeMbps?' · conexão de até '+a.VelocidadeMbps.toLocaleString('pt-BR')+' Mbps':''),'small muted'),node('p','Roteador: '+describe(a.Gateways)+' · DNS: '+describe(a.Dns),'small muted'));
+    row.title=knownText(a.Tipo)+' · MAC: '+knownText(a.Mac);
     return row;
   }):[];
   if(valid&&!result.length) result.push(node('p',value.Estado==='consultada'?'Nenhum adaptador não loopback encontrado.':'Nenhum adaptador disponível; coleta incompleta.','small muted'));
@@ -848,7 +852,7 @@ function renderTrendWindow(item,rules) {
       node('p',`${m.values.join('% → ')}% · ${m.delta>0?'+':''}${m.delta} p.p. · ${fmt(m.from)} a ${fmt(m.to)}`,'small muted'));
     row.append(node('strong',m.label),details); return row;
   }));
-  const labels={persistent:'Alerta nas três amostras',cleared:'Sem alerta após duas amostras adversas',clearedElevated:'Sem alerta após duas amostras adversas; uso ainda elevado (sem alerta)',point:'Alerta apenas na amostra intermediária',new:'Alerta apenas na amostra mais recente'};
+  const labels={persistent:'Atenção nas três verificações',cleared:'Melhorou nas últimas verificações',clearedElevated:'Melhorou, mas o uso continua alto',point:'Atenção só na verificação do meio',new:'Atenção só na verificação mais recente'};
   byId('trend-condition-list').replaceChildren(...(conditions.length?conditions.map(c=>{
     const row=node('div',undefined,'data-row');
     const details=node('div');details.append(node('strong',labels[c.state]),node('p',c.states.map(s=>stateLabels[s][0]).join(' → ')+' · '+fmt(c.from)+' a '+fmt(c.to),'small muted'));

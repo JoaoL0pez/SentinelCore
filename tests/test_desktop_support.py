@@ -50,7 +50,7 @@ class SupportTests(unittest.TestCase):
         self.assertEqual(sum('disabled' in b and 'data-native-action' not in b for b in self.controls), 0)
         for absent in ('Reiniciar spooler','Reiniciar serviço de áudio','Reiniciar Explorer','Atualizar Defender','Limpar cache DNS','Verificar Windows Update','Verificar horário','Planejado','Atualizações do aplicativo'):
             self.assertNotIn(absent, self.html)
-        self.assertIn('Ações reais só após seleção e confirmação', self.html)
+        self.assertIn('Você escolhe e confirma antes de qualquer mudança', self.html)
         maintenance = (D / 'MaintenanceWindow.cs').read_text(encoding='utf-8-sig')
         for absent in ('Preparar limpeza da seleção','Confirmar limpeza destes itens','Inicialização seletiva (somente leitura)','reparos seletivos (somente leitura)'):
             self.assertNotIn(absent, maintenance)

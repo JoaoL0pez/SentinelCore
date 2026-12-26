@@ -85,7 +85,7 @@ class DesktopLayoutTests(unittest.TestCase):
         shortcuts = [b for b in actions if 'data-local-page' in b]
         self.assertEqual([b['data-local-page'] for b in shortcuts], ['seguranca','diagnostico'])
         self.assertEqual(len([b for b in actions if 'data-native-action' not in b and 'data-local-page' not in b]), 0)
-        self.assertEqual(len([b for b in actions if 'data-native-action' in b]), 24)
+        self.assertEqual(len([b for b in actions if 'data-native-action' in b]), 33)
         self.assertTrue(all('disabled' in b for b in actions if 'data-local-page' not in b))
         self.assertTrue(all('disabled' not in b for b in shortcuts))
 
@@ -105,7 +105,7 @@ class DesktopLayoutTests(unittest.TestCase):
             self.assertNotIn(term,self.html)
         self.assertIn('Sem série histórica disponível',self.html)
         self.assertIn('Nenhuma coleta concluída nesta sessão',self.html)
-        self.assertIn('sem índice global',self.html)
+        self.assertIn('Verificar agora',self.html)
 
     def test_snapshot_renderer_no_html_injection(self):
         for method in ('Snapshot','Environment','Security','Network'):

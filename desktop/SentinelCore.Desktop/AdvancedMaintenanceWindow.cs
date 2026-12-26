@@ -287,7 +287,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
         {
             var dialog = new OpenFolderDialog { Title = "Escolher pasta para analisar" };
             if (dialog.ShowDialog(this) != true) return;
-            await RunAsync("Analisando espaço (somente leitura)…", async token =>
+            await RunAsync("Analisando espaço…", async token =>
             {
                 var result = await Task.Run(() => DiskAnalyzer.Analyze(
                     dialog.FolderName, token, entries => SetProgress(entries, DiskAnalyzer.MaxEntries)), token);
@@ -315,7 +315,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
         var startupButton = Btn("Analisar inicialização e recomendações");
         var startupOut = Output();
         startupButton.Click += async (_, _) => await RunAsync(
-            "Coletando inicialização (somente leitura)…", async token =>
+            "Verificando inicialização…", async token =>
             {
                 var items = await Task.Run(() =>
                     StartupIntelligence.CollectProduction(token), token);
@@ -356,8 +356,8 @@ internal sealed class AdvancedMaintenanceWindow : Window
         // ---- Audit ----
         Label("5 · Diagnóstico e auditoria de segurança", true);
         Label("SSD/bateria/dispositivos/update e firewall/UAC/SMB/RDP/compartilhamentos/" +
-              "admins/extensões/autoruns, com cobertura por item. Somente leitura.");
-        var auditButton = Btn("Executar diagnóstico e auditoria (somente leitura)");
+              "administradores, extensões e programas que abrem sozinhos.");
+        var auditButton = Btn("Verificar o PC");
         var auditOut = Output();
         auditButton.Click += async (_, _) => await RunAsync("Auditando fontes locais…",
             async token =>
@@ -704,7 +704,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
         };
         var maintenanceNow = Btn("Gerar relatório de manutenção agora (só relatório)");
         maintenanceNow.Click += async (_, _) => await RunAsync(
-            "Gerando relatório de manutenção (somente leitura)…", async token =>
+            "Gerando relatório…", async token =>
             {
                 var report = await Task.Run(() =>
                     ScheduledMaintenance.RunProductionReportOnly(token), token);

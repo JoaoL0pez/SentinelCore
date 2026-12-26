@@ -20,13 +20,13 @@ internal sealed class UpdateWindow : Window
 {
     internal UpdateWindow(Window owner, bool dark)
     {
-        Owner = owner; Title = "SentinelCore · Atualizações · Verificação somente leitura";
+        Owner = owner; Title = "SentinelCore · Atualizações";
         Width = 640; Height = 620; MinWidth = 440; MinHeight = 380;
         ShowInTaskbar = false; WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var panel = new StackPanel { Margin = new Thickness(20) };
         void Label(string text, bool heading = false) => panel.Children.Add(new TextBlock
         { Text = text, TextWrapping = TextWrapping.Wrap, FontWeight = heading ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 4, 0, 8) });
-        Label("Atualizações do aplicativo · verificação somente leitura", true);
+        Label("Atualizações", true);
         foreach (var line in UpdateCheckUi.InitialLines()) Label(line);
         var stable = new RadioButton { Content = "Canal estável", IsChecked = true, GroupName = "update-channel", Margin = new Thickness(0, 4, 0, 4) };
         var beta = new RadioButton { Content = "Canal beta (inclui versões estáveis)", GroupName = "update-channel", Margin = new Thickness(0, 4, 0, 8) };
@@ -48,7 +48,7 @@ internal sealed class UpdateWindow : Window
         panel.Children.Add(output);
         Label("A consulta real, o download e a instalação dependem de gates separados de distribuição e confiança. Nenhum arquivo será baixado ou alterado por esta janela.");
         panel.Children.Add(close);
-        System.Windows.Automation.AutomationProperties.SetName(output, "Resultado temporário da verificação de versão somente leitura");
+        System.Windows.Automation.AutomationProperties.SetName(output, "Resultado da verificação de versão");
 
         // Fixture declarada como unica fonte; com versao publica nao
         // atribuida o fluxo nem a consulta. Nenhuma rede aqui.
@@ -114,7 +114,7 @@ internal sealed class UpdateWindow : Window
             active = source; userCancelled = false;
             run.IsEnabled = confirm.IsEnabled = back.IsEnabled = close.IsEnabled = stable.IsEnabled = beta.IsEnabled = false;
             cancel.IsEnabled = true;
-            status.Text = "Verificando somente leitura…";
+            status.Text = "Verificando…";
             output.Text = "Verificação em andamento; nenhum resultado publicado ainda.";
             try
             {

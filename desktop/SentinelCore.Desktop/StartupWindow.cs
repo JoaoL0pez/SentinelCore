@@ -96,7 +96,7 @@ internal sealed class StartupWindow : Window
             using var source = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
             active = source; userCancelled = false;
             collect.IsEnabled = close.IsEnabled = list.IsEnabled = prepareButton.IsEnabled = false;
-            cancel.IsEnabled = true; counts.Text = "Coletando inventário somente leitura…";
+            cancel.IsEnabled = true; counts.Text = "Verificando programas de inicialização…";
             try
             {
                 var snapshot = await ReadStartup.CollectAsync(source.Token);

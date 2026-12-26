@@ -10,7 +10,7 @@ class UpdatePreviewTests(unittest.TestCase):
         for source in sources:
             for forbidden in ('HttpClient', 'WebClient', 'Process.Start', 'File.', 'Directory.', 'Registry.', 'https://', 'Authorization', 'DownloadFile'):
                 self.assertNotIn(forbidden, source)
-        self.assertIn('verificação somente leitura', sources[1])
+        self.assertIn('SentinelCore · Atualizações', sources[1])
         self.assertIn('Nenhum arquivo será baixado', sources[1])
         self.assertIn('versão disponível é desconhecida', sources[1])
 

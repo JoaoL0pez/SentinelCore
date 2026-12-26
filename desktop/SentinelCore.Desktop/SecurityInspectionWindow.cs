@@ -16,14 +16,14 @@ internal sealed class SecurityInspectionWindow : Window
 {
     internal SecurityInspectionWindow(Window owner, CancellationToken lifetime, bool dark)
     {
-        Owner = owner; Title = "SentinelCore · Segurança · Vistoria somente leitura"; Width = 740; Height = 720;
+        Owner = owner; Title = "SentinelCore · Segurança"; Width = 740; Height = 720;
         MinWidth = 460; MinHeight = 400; ShowInTaskbar = false; WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var panel = new StackPanel { Margin = new Thickness(20) };
         void Label(string text, bool heading = false) => panel.Children.Add(new TextBlock
         { Text = text, TextWrapping = TextWrapping.Wrap, FontWeight = heading ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 4, 0, 8) });
-        Label("Vistoria de segurança · somente leitura", true);
+        Label("Verificar segurança", true);
         Label("Lê a postura do Defender, as categorias da Central de Segurança, BitLocker e UAC, e o histórico de detecções apenas do Defender, e mostra alertas com motivo e orientação. O antivírus principal não é identificado por nome e o histórico dele não é consultado aqui. Não substitui a verificação do antivírus e não altera nenhuma proteção. Nada é salvo: o resultado vale só nesta janela.");
-        var run = new Button { Content = "Fazer vistoria (somente leitura)", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
+        var run = new Button { Content = "Verificar agora", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3) };
         // Confirmacao em dois gestos: o primeiro abre o painel de
         // escopo; so o botao de confirmar emite a confirmacao
         // vinculada e inicia a coleta. Voltar nao coleta nada.
@@ -54,7 +54,7 @@ internal sealed class SecurityInspectionWindow : Window
         details.Content = detailText;
         panel.Children.Add(details);
         panel.Children.Add(close);
-        System.Windows.Automation.AutomationProperties.SetName(summary, "Resumo da vistoria somente leitura");
+        System.Windows.Automation.AutomationProperties.SetName(summary, "Resumo da verificação de segurança");
         System.Windows.Automation.AutomationProperties.SetName(alerts, "Alertas da vistoria com motivo e orientação");
         System.Windows.Automation.AutomationProperties.SetName(history, "Histórico de detecções do Defender apenas descrito");
 
@@ -124,7 +124,7 @@ internal sealed class SecurityInspectionWindow : Window
                         progressBar.Value = progress.Total == 0 ? 0 : (double)progress.Concluidas / progress.Total;
                         progressText.Text = progress.Terminou
                             ? $"Fonte concluída: {progress.Rotulo} ({progress.Concluidas} de {progress.Total})."
-                            : $"Consultando somente leitura: {progress.Rotulo}…";
+                            : $"Verificando: {progress.Rotulo}…";
                     }), source.Token);
                 if (state == SecurityInspectionFlowState.Completed && flow.Result is { } result)
                 {

@@ -12,7 +12,7 @@ namespace SentinelCore.Desktop;
 
 // Local display only. Null means unavailable; an empty array means no entries reported.
 internal sealed record AdapterDetails(string? Nome, string? Tipo, string Estado, string? Mac, bool? Dhcp,
-    string[]? IPv4, string[]? Gateways, string[]? Dns);
+    string[]? IPv4, string[]? Gateways, string[]? Dns, long? VelocidadeMbps = null);
 internal sealed record NetworkDetailsSnapshot(int Schema, DateTimeOffset ColetaUtc, string Estado, bool EnumeracaoCompleta, AdapterDetails[] Adaptadores);
 internal sealed record AdapterScan(AdapterDetails[] Rows, bool Partial);
 internal static class ReadNetworkDetails
@@ -42,7 +42,8 @@ internal static class ReadNetworkDetails
         string? mac = Clean(a.Mac);
         if (mac is not null && (mac.Length > 64 || mac.Length % 2 != 0 || !mac.All(Uri.IsHexDigit))) mac = null;
         return new(Clean(a.Nome), Clean(a.Tipo), a.Estado is "ativa" or "inativa" ? a.Estado : "desconhecida", mac, a.Dhcp,
-            Validate(a.IPv4, true), Validate(a.Gateways), Validate(a.Dns));
+            Validate(a.IPv4, true), Validate(a.Gateways), Validate(a.Dns),
+            a.VelocidadeMbps is > 0 and <= 1_000_000 ? a.VelocidadeMbps : null);
     }
     internal static NetworkDetailsSnapshot Collect(Func<CancellationToken, AdapterScan> scan, CancellationToken token)
     {
@@ -72,12 +73,15 @@ internal static class ReadNetworkDetails
                 rows.Add(new(Read(() => adapter.Name), Read(() => adapter.NetworkInterfaceType.ToString()), state,
                     Read(() => adapter.GetPhysicalAddress().ToString()), ReadDhcp(() => props?.GetIPv4Properties()?.IsDhcpEnabled),
                     Read(() => Addresses(props?.UnicastAddresses.Where(x => x.Address.AddressFamily == AddressFamily.InterNetwork).Select(x => x.Address))),
-                    Read(() => Addresses(props?.GatewayAddresses.Select(x => x.Address))), Read(() => Addresses(props?.DnsAddresses))));
+                    Read(() => Addresses(props?.GatewayAddresses.Select(x => x.Address))), Read(() => Addresses(props?.DnsAddresses)),
+                    ReadSpeed(adapter)));
             }
             catch (Exception ex) when (ReadFailure(ex)) { partial = true; }
         }
         return new(rows.ToArray(), partial);
     }
+    private static long? ReadSpeed(NetworkInterface adapter)
+    { try { long mbps = adapter.Speed / 1_000_000; return mbps > 0 ? mbps : null; } catch (Exception ex) when (ReadFailure(ex)) { return null; } }
     internal static async Task<NetworkDetailsSnapshot> CollectAsync(CancellationToken closing)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(closing);

@@ -16,7 +16,7 @@ class TrendTests(unittest.TestCase):
         for name in ('trend-overview', 'trend-window-status', 'trend-metric-list', 'trend-condition-list'):
             self.assertEqual(self.html.count(f'id="{name}"'), 1)
         self.assertLess(self.html.index('id="trend-condition-list"'), self.html.index('id="archive-history-panel"'))
-        self.assertIn('Arquivos importados não entram nesta análise.', self.html)
+        self.assertIn('Se o alerta sumiu, verifique de novo para confirmar.', self.html)
         self.assertNotIn('trendWindow', self.js.split('window.setDesktopArchive=function')[1])
 
     def test_closed_policy(self):
@@ -49,14 +49,14 @@ class TrendTests(unittest.TestCase):
         self.assertNotIn('priority[', self.block)
 
     def test_rule_patterns_require_known_three_samples(self):
-        for term in ('samples.some(s=>s.state===null)', 'adverse(a)&&adverse(b)&&adverse(c)', "adverse(a)&&adverse(b)&&c==='saudavel'", "adverse(a)&&adverse(b)&&c==='elevado'", "clearedElevated", "uso ainda elevado (sem alerta)", "calm(a)&&adverse(b)&&calm(c)", "calm(a)&&calm(b)&&adverse(c)", "const calm=s=>s==='saudavel'||s==='elevado'"):
+        for term in ('samples.some(s=>s.state===null)', 'adverse(a)&&adverse(b)&&adverse(c)', "adverse(a)&&adverse(b)&&c==='saudavel'", "adverse(a)&&adverse(b)&&c==='elevado'", "clearedElevated", "uso continua alto", "calm(a)&&adverse(b)&&calm(c)", "calm(a)&&calm(b)&&adverse(c)", "const calm=s=>s==='saudavel'||s==='elevado'"):
             self.assertIn(term, self.block)
         self.assertIn('comparable++', self.block)
 
     def test_coverage_and_limits_visible(self):
         for term in ('${available}/3 métricas', '${comparable}/14 condições comparáveis', 'Evidência insuficiente', 'Não é previsão nem novo alerta de saúde', 'Não comprova continuidade, causa ou recuperação'):
             self.assertIn(term, self.block)
-        self.assertIn('Sem alerta após alertas não comprova reparo.', self.html)
+        self.assertIn('Se o alerta sumiu, verifique de novo para confirmar.', self.html)
 
     def test_no_effects_or_private_raw_fields(self):
         for term in ('innerHTML','outerHTML','postMessage','fetch(','localStorage','sessionStorage','indexedDB','window.open','setInterval(','eval(','Provedor','Usuario','Estacao','MedicaoOriginal'):

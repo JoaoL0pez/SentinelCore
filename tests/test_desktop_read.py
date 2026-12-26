@@ -108,7 +108,7 @@ class DesktopReadTests(unittest.TestCase):
 
     def test_native_diagnosis_only_from_host(self):
         html=d.render_desktop()
-        self.assertIn('Coleta parcial',html)
+        self.assertIn('Verificação parcial',html)
         cs=(d.ROOT/d.PROJECT/'MainWindow.xaml.cs').read_text()
         self.assertIn('ReadDiagnosis.Evaluate(snapshot)',cs)
         self.assertIn('JsonSerializer.Serialize(diagnosis)',cs)

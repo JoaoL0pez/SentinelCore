@@ -1029,7 +1029,7 @@ class ValidationTests(unittest.TestCase):
                       "nada foi salvo", "nao comprova ausencia de ameacas",
                       "nenhuma acao sobre eles e oferecida", "Clear()", "Dispose()"):
             self.assertIn(token, flow)
-        for token in ("Fazer vistoria (somente leitura)", "Cancelar vistoria",
+        for token in ("Verificar agora", "Cancelar vistoria",
                       "Alertas", "Histórico de detecções do Defender",
                       "Detalhes técnicos", "flow.Clear()", "flow.Dispose()"):
             self.assertIn(token, window)

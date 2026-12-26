@@ -1,3 +1,14 @@
+# Estado atual — DESK-59 usabilidade simples (26/12/2026)
+
+Sobre a base DESK-58 `288cd2a` (luz/LED e diálogos no tema, RC6 ainda
+não publicada): dashboard e seções simplificados por feedback do Dev
+— botões objetivos Limpar/Otimizar/Verificar/Reparar, ação principal
+em cada seção, jargão removido da tela principal, Rede com
+Conectado/IP/velocidade do link e Antivírus com Protegido/Atenção.
+Consentimentos e padrões de segurança inalterados. SignPath aguardando
+resposta, nada assinado; SEC-01A sem fechamento jurídico; estável não
+lançada. Ver `docs/evidencias/DESK-59-UX-SIMPLES.md`.
+
 # Estado atual — DESK-56 documentação e evidências (25/12/2026)
 
 RC5 pública é a base `2e7899c` (tag `v0.1.0-rc.5`, DESK-55): validação Windows integral 5/5 na base exata, 1.824 testes; homologação isolada 19/19 em fixtures descartáveis, sem ação destrutiva real e sem arquivos pessoais como alvo. DESK-56 só alinha documentação (FINALIZACAO/ESTADO_ATUAL) à RC5 e prepara o pacote de evidências DESK-50–55 para o canal/revisão cruzada; nenhum código distribuído muda, logo nenhuma release nova. SignPath: candidatura submetida em 2026-12-25, aguardando resposta, nada assinado. SEC-01A: legado removido da árvore atual no DESK-52, créditos de Pedro/Davi mantidos, contatos enviados aguardando cortesia, histórico Git anterior ainda contém o material removido, silêncio não é autorização, sem fechamento jurídico declarado. Perfil residual `C:\Users\SC21BTest` reconferido carregado (`Loaded=True`), notebook sem reiniciar desde 2026-12-22 20:21 -03; remover só após reinício, sem forçar. Estável `v0.1.0` preparada (checklist em `docs/FINALIZACAO.md`, rascunho em `docs/RELEASE_V0.1.0_RASCUNHO.md`) e NÃO lançada: aguarda assinatura + SEC-01A ou decisão expressa do mantenedor. Binários não assinados; não é antivírus completo, trabalha ao lado do Defender. Ver `docs/evidencias/DESK-56-DOCS-EVIDENCIAS.md`.
