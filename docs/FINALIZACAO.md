@@ -1,10 +1,10 @@
 # Finalização — lista fechada até a versão estável
 
-Estado em 2026-12-25: `v0.1.0-rc.4` é a base pública mais recente
-(commit `ca47e93`), com validação Windows integral e homologação
-visual registradas na evidência do DESK-54. O DESK-55 fecha o
-registro honesto de assinatura/SEC-01A, homologa ações reais em
-fixtures descartáveis e prepara a estável aguardando assinatura.
+Estado em 2026-12-25: `v0.1.0-rc.5` é a base pública mais recente
+(commit `2e7899c`, DESK-55), com validação Windows integral 5/5
+na base exata (1.824 testes) e homologação de ações reais em
+fixtures descartáveis 19/19. O DESK-56 alinha esta documentação à
+RC5 e prepara o pacote de evidências para revisão cruzada.
 Isto continua sendo RC, não versão estável: nenhuma tag ou release
 `v0.1.0` foi criada.
 
