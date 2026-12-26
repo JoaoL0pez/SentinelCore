@@ -119,7 +119,7 @@ internal sealed class MaintenanceWindow : Window
         {
             var selection = SelectedRows();
             if (active is not null || !MaintenancePhysicalSelection.Eligible(selection)) return;
-            var confirm = MessageBox.Show(this,
+            var confirm = SentinelDialog.Show(this,
                 $"Mover {selection.Length} arquivo(s) temporário(s) antigo(s) ({Bytes(selection.Sum(r => r.LogicalBytes))}) para a quarentena do SentinelCore?\n\nNada é excluído de forma permanente: você poderá desfazer. Somente temporários do usuário atual com pelo menos 7 dias.",
                 "Confirmar limpeza reversível", MessageBoxButton.OKCancel, MessageBoxImage.Question);
             if (confirm != MessageBoxResult.OK) return;
@@ -257,7 +257,7 @@ internal sealed class MaintenanceWindow : Window
         {
             var selection = SelectedCache();
             if (active is not null || selection.Length == 0) return;
-            var confirm = MessageBox.Show(this,
+            var confirm = SentinelDialog.Show(this,
                 $"Mover {selection.Length} arquivo(s) de cache antigo(s) ({Bytes(selection.Sum(s => s.Bytes))}) para a quarentena do SentinelCore?\n\nNada é excluído de forma permanente: você poderá desfazer.",
                 "Confirmar limpeza de caches reversível", MessageBoxButton.OKCancel, MessageBoxImage.Question);
             if (confirm != MessageBoxResult.OK) return;
@@ -319,6 +319,7 @@ internal sealed class MaintenanceWindow : Window
         panel.Children.Add(advancedButton);
         panel.Children.Add(close);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        SentinelTheme.Apply(this, dark);
         System.Windows.Automation.AutomationProperties.SetName(output, "Resultado da análise de temporários");
         if (dark && !SystemParameters.HighContrast)
         {

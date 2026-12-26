@@ -168,6 +168,7 @@ internal sealed class UpdateWindow : Window
         };
         close.Click += (_, _) => Close();
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        SentinelTheme.Apply(this, dark);
         if (dark && !SystemParameters.HighContrast)
         {
             Background = new SolidColorBrush(Color.FromRgb(16, 28, 41)); Foreground = new SolidColorBrush(Color.FromRgb(235, 245, 255));

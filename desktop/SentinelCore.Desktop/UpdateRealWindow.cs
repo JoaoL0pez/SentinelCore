@@ -21,6 +21,7 @@ internal sealed class UpdateRealWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var panel = new StackPanel { Margin = new Thickness(20) };
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        SentinelTheme.Apply(this, dark);
         void Label(string text, bool heading = false) => panel.Children.Add(new TextBlock
         {
             Text = text, TextWrapping = TextWrapping.Wrap,
@@ -106,7 +107,7 @@ internal sealed class UpdateRealWindow : Window
         install.Click += async (_, _) =>
         {
             if (candidate is null) return;
-            var confirm = MessageBox.Show(this,
+            var confirm = SentinelDialog.Show(this,
                 $"Baixar o instalador oficial {candidate.Version}, conferir o SHA-256 e abri-lo?\n\n" +
                 "O SentinelCore será fechado para o instalador substituir os arquivos. " +
                 "Se o hash divergir, o download é apagado e nada é executado.",

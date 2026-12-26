@@ -28,6 +28,7 @@ internal sealed class NetworkProbeWindow : Window
         Label("Nome DNS completo autorizado (ex.: nome.seudominio.local). Sem destino automático. Usa o resolvedor do Windows, inclusive cache; não comprova resposta de um servidor DNS específico.");
         panel.Children.Add(target); panel.Children.Add(dns); panel.Children.Add(output);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        SentinelTheme.Apply(this, SentinelTheme.CurrentDark);
         gateway.Click += async (_, _) => await Run(async token => {
             var current = await ReadNetworkDetails.CollectAsync(token);
             var ip = NetworkProbe.SelectGateway(current);

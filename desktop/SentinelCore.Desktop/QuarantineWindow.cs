@@ -9,7 +9,7 @@ namespace SentinelCore.Desktop;
 // confirmation. Nothing is deleted by age or automatically.
 internal sealed class QuarantineWindow : Window
 {
-    internal QuarantineWindow(Window owner, CancellationToken lifetime)
+    internal QuarantineWindow(Window owner, CancellationToken lifetime, bool dark = true)
     {
         Owner = owner; Title = "SentinelCore · Quarentena gerenciável";
         Width = 720; Height = 560; MinWidth = 460; MinHeight = 380;
@@ -35,6 +35,7 @@ internal sealed class QuarantineWindow : Window
         panel.Children.Add(refresh); panel.Children.Add(restore);
         panel.Children.Add(delete); panel.Children.Add(close);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        SentinelTheme.Apply(this, dark);
 
         var entries = Array.Empty<QuarantineEntry>();
         void Reload()
@@ -55,7 +56,7 @@ internal sealed class QuarantineWindow : Window
         {
             if (list.SelectedIndex < 0) return;
             var entry = entries[list.SelectedIndex];
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     $"Restaurar \"{entry.Name}\" ao local de origem?\n\n" +
                     (entry.Kind == "antivirus"
                         ? "Este item foi sinalizado pelo antivírus. Só restaure se tiver certeza de que é falso positivo."
@@ -80,7 +81,7 @@ internal sealed class QuarantineWindow : Window
         {
             if (list.SelectedIndex < 0) return;
             var entry = entries[list.SelectedIndex];
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     $"Excluir PERMANENTEMENTE \"{entry.Name}\" da quarentena?\n\n" +
                     "Esta ação é irreversível: o item não poderá ser restaurado depois. " +
                     "Nada fora da quarentena será tocado.",

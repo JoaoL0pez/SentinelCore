@@ -374,6 +374,25 @@ html[data-theme="light"] .page-action,html[data-theme="light"] .filter,html[data
 html[data-theme="light"] .chips span { background:#FBFAF7; color:var(--muted); }
 html[data-theme="light"] .brand svg { filter:none; }
 @media(max-width:760px){.hero{min-height:128px}.ring{width:80px;height:80px}.panel{padding:16px}}
+
+/* DESK-58 LED identity restored: light shapes and LED glow over matte surfaces. */
+.facets,.shell>.ambient { display:block !important; }
+.page-banner::after { display:block !important; }
+.shell { background:radial-gradient(ellipse at 95% 100%,#0b3544 0,transparent 48%),var(--bg); }
+.sidebar { background:linear-gradient(160deg,#1C2127,#141a20 60%,#10222b); }
+.hero { background:linear-gradient(110deg,#20262D,#16232c 62%,#14303a); box-shadow:inset 0 1px 0 #7df9e32b,0 0 24px #11e6cb14; }
+.page-banner { background:linear-gradient(110deg,#20262D,#16232c 65%,#143a3d); }
+.ring { box-shadow:0 0 18px #1cf4c255,inset 0 0 18px #12d2ad26; }
+.tag::before { box-shadow:0 0 8px currentColor; }
+.brand svg { filter:drop-shadow(0 0 8px #2af0cf55); }
+nav button[aria-current="page"] { box-shadow:inset 3px 0 var(--warn),0 0 16px #00dac622; }
+.quick-action:not(:disabled):hover,.page-action:not(:disabled):hover { border-color:var(--accent); box-shadow:0 0 16px #2af0cf22; }
+html[data-theme="light"] .shell { background:radial-gradient(ellipse at 95% 100%,#b8e1e6,transparent 48%),var(--bg); }
+html[data-theme="light"] .sidebar { background:linear-gradient(160deg,#E9E6DE,#dfe9e4 65%); }
+html[data-theme="light"] .hero,html[data-theme="light"] .page-banner { background:linear-gradient(110deg,#EFECE4,#e2efe9 65%); }
+html[data-theme="light"] .ring { box-shadow:0 0 14px #08776d33; }
+@media(max-width:760px){.side-foot,.sidebar .facets{display:none !important}}
+@media(forced-colors:active){.facets,.shell>.ambient{display:none !important}}
 </style>
 </head>
 <body>

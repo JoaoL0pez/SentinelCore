@@ -53,13 +53,16 @@ class DesktopLayoutTests(unittest.TestCase):
         self.assertNotIn('position:fixed', block)
 
     def test_matte_identity_replaces_generic_ai_patterns(self):
-        block = self.html.split('/* DESK-54 matte identity:', 1)[1].split('</style>', 1)[0]
+        block = self.html.split('/* DESK-54 matte identity:', 1)[1].split('/* DESK-58 LED identity', 1)[0]
         self.assertIn('.facets,.shell>.ambient,.page-banner::after { display:none !important; }', block)
         self.assertIn('background:var(--surface)', block)
         self.assertIn('border-radius:14px 14px 14px 4px', block)
         self.assertIn('--bg:#F3F1EC', block)
         self.assertNotIn('linear-gradient', block)
         self.assertNotIn('radial-gradient', block)
+        led = self.html.split('/* DESK-58 LED identity', 1)[1].split('</style>', 1)[0]
+        self.assertIn('.facets,.shell>.ambient { display:block !important; }', led)
+        self.assertIn('box-shadow:0 0 18px', led)
         self.assertNotIn('backdrop-filter', block)
         self.assertIn('Você confirma cada ação', self.html)
 

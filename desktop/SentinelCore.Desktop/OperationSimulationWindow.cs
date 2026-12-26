@@ -40,6 +40,7 @@ internal sealed class OperationSimulationWindow : Window
         scenarios.Items.Add(new Choice<SimulationScenario>(SimulationScenario.Replay, "Segunda tentativa com a mesma concessão"));
         panel.Children.Add(scenarios); panel.Children.Add(run); panel.Children.Add(output); panel.Children.Add(history);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        SentinelTheme.Apply(this, SentinelTheme.CurrentDark);
         operations.SelectionChanged += (_, _) => UpdateButton();
         scenarios.SelectionChanged += (_, _) => UpdateButton();
         run.Click += (_, _) => RunScenario();

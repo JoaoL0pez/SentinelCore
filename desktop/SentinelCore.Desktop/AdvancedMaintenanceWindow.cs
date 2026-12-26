@@ -158,7 +158,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
                 checkByCategory.TryGetValue(c.CategoryId, out var check) &&
                 check.IsChecked == true).Take(DeepCleanup.MaxFiles).ToArray();
             if (selected.Length == 0) { deepOut.Text = "Marque ao menos uma categoria."; return; }
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     $"Mover {selected.Length} arquivo(s) ({Bytes(selected.Sum(c => c.Bytes))}) " +
                     "para quarentena reversível?\n\nNada é excluído permanentemente e há Desfazer. " +
                     "O espaço só é liberado após exclusão permanente da quarentena.",
@@ -242,7 +242,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
             var ids = systemCheckById.Where(kv => kv.Value.IsChecked == true)
                 .Select(kv => kv.Key).ToArray();
             if (ids.Length == 0) { systemOut.Text = "Marque ao menos uma categoria."; return; }
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     "Mover as categorias marcadas do sistema para quarentena reversível?\n\n" +
                     "O Windows pedirá confirmação de administrador (UAC). Arquivos em uso são ignorados.",
                     "Confirmar limpeza do sistema", MessageBoxButton.OKCancel,
@@ -262,7 +262,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
         {
             var session = DeepCleanup.LastSystemSession();
             if (session is null) { systemOut.Text = "Nenhuma sessão de sistema registrada."; return; }
-            if (MessageBox.Show(this, "Restaurar a última limpeza do sistema (UAC)?",
+            if (SentinelDialog.Show(this, "Restaurar a última limpeza do sistema (UAC)?",
                     "Confirmar desfazer", MessageBoxButton.OKCancel,
                     MessageBoxImage.Question) != MessageBoxResult.OK) return;
             await RunAsync("Aguardando UAC e restaurando…", async token =>
@@ -343,7 +343,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
             var delayButton = Btn(text);
             delayButton.Click += (_, _) =>
             {
-                if (MessageBox.Show(this,
+                if (SentinelDialog.Show(this,
                         $"Aplicar {text.ToLowerInvariant()} para o usuário atual?",
                         "Confirmar atraso", MessageBoxButton.OKCancel,
                         MessageBoxImage.Question) != MessageBoxResult.OK) return;
@@ -377,7 +377,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
             var button = Btn($"{repair.Title}{(repair.Elevated ? " (UAC)" : "")} — {repair.Description}");
             button.Click += async (_, _) =>
             {
-                if (MessageBox.Show(this,
+                if (SentinelDialog.Show(this,
                         $"{repair.Description}\n\nAviso: {repair.Warning}\n\nExecutar agora?",
                         "Confirmar reparo guiado", MessageBoxButton.OKCancel,
                         MessageBoxImage.Warning) != MessageBoxResult.OK) return;
@@ -404,7 +404,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
         contextButton.Click += (_, _) =>
         {
             var install = !AntivirusExtras.ContextMenuInstalled();
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     install ? "Adicionar análise do SentinelCore ao menu de arquivos/pastas do Explorador (só seu usuário)?"
                             : "Remover a análise do SentinelCore do menu do Explorador?",
                     "Menu do Explorador", MessageBoxButton.OKCancel,
@@ -428,7 +428,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
                     AntivirusScan.ScanProduction(dialog.FileName, token), token);
                 if (!scan.Accepted || scan.Sha256.Length != 64)
                 { avOut.Text = "Não foi possível calcular o hash; exclusão não criada."; return; }
-                if (MessageBox.Show(this,
+                if (SentinelDialog.Show(this,
                         $"Excluir somente este hash por 30 dias?\n{scan.Name}\n{scan.Sha256}\n\n" +
                         "Se o arquivo mudar, o hash muda e a exclusão não vale. Isso pode esconder um arquivo perigoso se a decisão estiver errada.",
                         "Confirmar exclusão por hash", MessageBoxButton.OKCancel,
@@ -445,7 +445,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
         {
             var dialog = new OpenFolderDialog { Title = "Escolher pasta para excluir da vistoria" };
             if (dialog.ShowDialog(this) != true) return;
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     $"Excluir esta pasta da vistoria por 30 dias?\n{dialog.FolderName}\n\n" +
                     "Atenção: qualquer arquivo perigoso colocado nela também será ignorado. Prefira exclusão por hash.",
                     "Confirmar exclusão por caminho", MessageBoxButton.OKCancel,
@@ -500,7 +500,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
                 Mode = system ? "sistema" : "pasta",
                 Frequency = scheduleFrequency.SelectedIndex == 1 ? "diaria" : "semanal"
             };
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     "Agendar varredura que só gera relatório local? Nunca quarentena, exclui ou executa arquivos.",
                     "Confirmar agendamento", MessageBoxButton.OKCancel,
                     MessageBoxImage.Question) != MessageBoxResult.OK) return;
@@ -540,7 +540,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
             var old = QuarantineRetention.OlderThan(30, DateTimeOffset.UtcNow);
             if (old.Length == 0)
             { avOut.Text = "Nenhum item de quarentena com 30+ dias."; return; }
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     $"Excluir permanentemente {old.Length} item(ns) antigo(s) da quarentena " +
                     $"({Bytes(old.Sum(e => e.Bytes))})?\n\nIsso libera espaço e não tem desfazer.",
                     "Confirmar retenção", MessageBoxButton.OKCancel,
@@ -668,7 +668,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
                 maintenanceFrequency.SelectedIndex == 1 ? "diaria" : "semanal",
                 days[Math.Max(0, maintenanceDay.SelectedIndex)],
                 Math.Max(0, maintenanceHour.SelectedIndex), 0);
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     "Agendar manutenção que só gera relatório local de " +
                     "estimativas? Nunca limpa, move, quarentena, repara ou " +
                     "exclui automaticamente.",
@@ -732,6 +732,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
                 active.Cancel();
             }
         };
+        SentinelTheme.Apply(this, dark);
         if (dark && !SystemParameters.HighContrast)
         {
             Background = new SolidColorBrush(Color.FromRgb(13, 27, 40));

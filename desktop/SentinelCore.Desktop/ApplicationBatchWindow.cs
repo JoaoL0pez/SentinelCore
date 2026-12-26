@@ -51,6 +51,7 @@ internal sealed class ApplicationBatchWindow : Window
         var actions = new WrapPanel(); actions.Children.Add(run); actions.Children.Add(cancel); panel.Children.Add(actions);
         Label("Progresso geral — arquivos finalizados"); panel.Children.Add(overall); Label("Leitura do arquivo atual"); panel.Children.Add(individual); panel.Children.Add(status);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        SentinelTheme.Apply(this, darkStyle is not null);
         System.Windows.Automation.AutomationProperties.SetName(search, "Pesquisar aplicativos do lote");
         System.Windows.Automation.AutomationProperties.SetName(catalog, "Selecionar aplicativos para lote");
         System.Windows.Automation.AutomationProperties.SetName(output, "Revisão e resultados do lote");
@@ -108,7 +109,7 @@ internal sealed class ApplicationBatchWindow : Window
     {
         if (active is not null || closing.IsCancellationRequested || plan is not { EligibleCount: > 0 } frozen) return;
         var targets = frozen.Rows.Where(x => x.Path is not null).Select(x => $"{x.Name} ({entries[x.Index].CandidateSource})\n{x.Path}");
-        if (MessageBox.Show(this, $"Confirmar {frozen.EligibleCount} arquivo(s) conhecido(s)? As sugestões podem apontar para auxiliares. Sem assinatura ou veredito de segurança.\n\n" + string.Join("\n\n", targets), "Confirmar alvos do lote", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (SentinelDialog.Show(this, $"Confirmar {frozen.EligibleCount} arquivo(s) conhecido(s)? As sugestões podem apontar para auxiliares. Sem assinatura ou veredito de segurança.\n\n" + string.Join("\n\n", targets), "Confirmar alvos do lote", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         using var request = CancellationTokenSource.CreateLinkedTokenSource(closing);
         active = request; SetBusy(true); overall.Value = individual.Value = 0; output.Clear(); status.Text = "Iniciando lote…";
         IProgress<BatchReadProgress> progress = new Progress<BatchReadProgress>(p =>

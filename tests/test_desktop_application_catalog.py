@@ -27,7 +27,7 @@ class ApplicationCatalogContractTests(unittest.TestCase):
 
     def test_shared_guard_and_target_visible(self):
         w = (D / 'FileIntegrityWindow.cs').read_text(encoding='utf-8')
-        for mark in ('if (active is not null || closing.IsCancellationRequested) return;', 'SetBusy(true)', 'active = null; SetBusy(false);', 'path.Text = suggestedPath ?? ""', 'ResetResult()', 'MessageBox.Show(this', 'request.Token.ThrowIfCancellationRequested();'):
+        for mark in ('if (active is not null || closing.IsCancellationRequested) return;', 'SetBusy(true)', 'active = null; SetBusy(false);', 'path.Text = suggestedPath ?? ""', 'ResetResult()', 'SentinelDialog.Show(this', 'request.Token.ThrowIfCancellationRequested();'):
             self.assertIn(mark, w)
         self.assertEqual(w.count('active = request;'), 2)
 

@@ -64,6 +64,7 @@ internal sealed class AntivirusWindow : Window
         panel.Children.Add(quarantine); panel.Children.Add(undo); panel.Children.Add(active); panel.Children.Add(realtime); panel.Children.Add(monitor); panel.Children.Add(schedule); panel.Children.Add(ransomwareBackup); panel.Children.Add(ransomwareCheck); panel.Children.Add(ransomwareRestore); panel.Children.Add(ransomwareExternal); panel.Children.Add(ransomwareExternalRestore); panel.Children.Add(quarantineManager); panel.Children.Add(urlBox); panel.Children.Add(urlCheck); panel.Children.Add(urlOpen); panel.Children.Add(emailBox); panel.Children.Add(emailCheck); panel.Children.Add(emailFile); panel.Children.Add(feedUpdate); panel.Children.Add(feedStatus); panel.Children.Add(reputation); panel.Children.Add(advanced); panel.Children.Add(close);
         var flagged = new List<(string Path, AntivirusScanResult Scan)>();
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        SentinelTheme.Apply(this, dark);
         if (!string.IsNullOrWhiteSpace(initialPath))
             Loaded += async (_, _) =>
             {
@@ -163,7 +164,7 @@ internal sealed class AntivirusWindow : Window
             var roots = AntivirusScan.ProductionSystemRoots();
             if (roots.Length == 0)
             { result.Text = "Nenhuma unidade local fixa pronta encontrada; varredura não iniciada."; return; }
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     $"Varrer o sistema nas unidades locais fixas ({string.Join(", ", roots)})?\n\n" +
                     $"Limites: até {AntivirusScan.MaxSystemFiles} arquivos de risco/documento, " +
                     $"profundidade {AntivirusScan.MaxSystemDepth}, {AntivirusScan.MaxSystemEntries} entradas e " +
@@ -215,7 +216,7 @@ internal sealed class AntivirusWindow : Window
         };
         quarantine.Click += async (_, _) =>
         {
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     $"Mover {flagged.Count} arquivo(s) sinalizado(s) para quarentena reversível? Nada é excluído; há Desfazer.",
                     "Confirmar quarentena", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
                 return;
@@ -260,7 +261,7 @@ internal sealed class AntivirusWindow : Window
                 { result.Text = "Nenhum processo ativo sinalizado pelas regras locais; isso não é garantia de sistema limpo."; return; }
                 foreach (var proc in flaggedProcesses)
                 {
-                    var answer = MessageBox.Show(this,
+                    var answer = SentinelDialog.Show(this,
                         $"Processo ativo sinalizado: {proc.Name} (PID {proc.Pid}) — {proc.Scan.Verdict}.\n{proc.Path}\n\nEncerrar somente este processo escolhido e mover o executável para quarentena reversível? Trabalho não salvo desse processo pode ser perdido e processos filhos podem encerrar ou continuar. Nada é excluído; há Desfazer do arquivo, não do trabalho perdido. Cancelar mantém o processo rodando.",
                         "Confirmar quarentena de processo ativo",
                         MessageBoxButton.OKCancel, MessageBoxImage.Warning);
@@ -298,7 +299,7 @@ internal sealed class AntivirusWindow : Window
                 {
                     var findings = string.Join("\n", alert.Scan.Findings.Select(
                         f => $"[{f.Severity}] {f.Rule}: {f.Detail}"));
-                    var answer = MessageBox.Show(this,
+                    var answer = SentinelDialog.Show(this,
                         $"Arquivo sinalizado em Downloads: {alert.Scan.Name} — {alert.Scan.Verdict}.\n{findings}\n\nMover para quarentena reversível? Nada é excluído; há Desfazer. Cancelar mantém o arquivo onde está.",
                         "SentinelCore · Alerta em Downloads",
                         MessageBoxButton.OKCancel, MessageBoxImage.Warning);
@@ -351,7 +352,7 @@ internal sealed class AntivirusWindow : Window
         {
             bool enable = !RealtimeMonitor.IsEnabledProduction();
             var roots = string.Join(", ", AntivirusScan.ProductionSystemRoots());
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     enable
                         ? $"Ligar o monitoramento em tempo real opcional nas unidades locais fixas ({roots})? Um agente do seu usuário (sem administrador) observa arquivos novos/alterados e alerta os sinalizados; quarentena só com sua confirmação, nada é excluído ou enviado. Limites: não intercepta execução (um arquivo pode executar antes da vistoria), não cobre áreas sem seu acesso, outros usuários nem mídia removível/rede; sem alerta não é garantia de limpo e o Defender continua principal. Ele inicia no logon até você desligar aqui."
                         : "Desligar o monitoramento em tempo real? A tarefa de logon é removida e o agente encerra.",
@@ -382,7 +383,7 @@ internal sealed class AntivirusWindow : Window
             if (downloads is null) { result.Text = "Pasta Downloads não encontrada; agendamento não alterado."; return; }
             bool enable = current is not { Enabled: true };
             var config = new ScheduledScanConfig(enable, downloads, DayOfWeek.Monday, 9, 0);
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     enable
                         ? "Agendar varredura semanal de Downloads (segunda, 09:00)? Ela só gera relatório local; nunca quarentena, exclui ou executa arquivos."
                         : "Remover a varredura agendada semanal?",
@@ -402,7 +403,7 @@ internal sealed class AntivirusWindow : Window
         {
             var dialog = new OpenFolderDialog { Title = "Escolher pasta para proteger com backup versionado" };
             if (dialog.ShowDialog(this) != true) return;
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     "Criar backup versionado local desta pasta? Os originais não são alterados. O backup fica neste computador (mesmo disco); ele não garante recuperação se o disco de backup também for atingido. São mantidos os 5 snapshots mais recentes desta pasta: criar um novo pode remover o snapshot próprio mais antigo.",
                     "Proteção ransomware opcional", MessageBoxButton.OKCancel,
                     MessageBoxImage.Question) != MessageBoxResult.OK) return;
@@ -447,7 +448,7 @@ internal sealed class AntivirusWindow : Window
             var latest = root is null ? null :
                 RansomwareBackup.LatestSnapshot(dialog.FolderName, root);
             if (root is null || latest is null) { result.Text = "Nenhum backup desta pasta ainda; nada para restaurar."; return; }
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     "Restaurar o último backup versionado nesta pasta? Arquivos diferentes atuais serão preservados antes de serem substituídos; nada é excluído.",
                     "Confirmar restauração", MessageBoxButton.OKCancel,
                     MessageBoxImage.Warning) != MessageBoxResult.OK) return;
@@ -464,7 +465,7 @@ internal sealed class AntivirusWindow : Window
             finally { ransomwareRestore.IsEnabled = true; }
         };
         quarantineManager.Click += (_, _) =>
-            new QuarantineWindow(this, lifetime).ShowDialog();
+            new QuarantineWindow(this, lifetime, dark).ShowDialog();
         ransomwareExternal.Click += async (_, _) =>
         {
             var folder = new OpenFolderDialog { Title = "Escolher pasta para proteger com backup externo" };
@@ -475,7 +476,7 @@ internal sealed class AntivirusWindow : Window
                 folder.FolderName, destination.FolderName);
             if (!check.Accepted)
             { result.Text = $"Destino recusado ({check.State}); nada foi alterado."; return; }
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     "Criar backup versionado externo desta pasta no destino escolhido? Os originais não são alterados. " +
                     (check.SameDrive
                         ? "Atenção: o destino está no mesmo disco da pasta protegida; isso não protege contra falha ou ransomware que atinja esse disco. "
@@ -505,7 +506,7 @@ internal sealed class AntivirusWindow : Window
                 folder.FolderName, destination.FolderName);
             if (latest is null)
             { result.Text = "Nenhum backup externo desta pasta nesse destino; nada para restaurar."; return; }
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     "Restaurar o último backup externo nesta pasta? Arquivos diferentes atuais serão preservados antes de serem substituídos; nada é excluído.",
                     "Confirmar restauração externa", MessageBoxButton.OKCancel,
                     MessageBoxImage.Warning) != MessageBoxResult.OK) return;
@@ -540,7 +541,7 @@ internal sealed class AntivirusWindow : Window
                 : lastUrl.Verdict == "suspeito"
                 ? "\n\nHá sinais suspeitos acima; confira o domínio letra a letra."
                 : "\n\nSem sinais não é garantia de site seguro.";
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     $"Abrir no navegador o destino real {lastUrl.Scheme}://{lastUrl.Host}?{warn}",
                     "Confirmar abertura de link", MessageBoxButton.OKCancel,
                     MessageBoxImage.Warning) != MessageBoxResult.OK) return;
@@ -574,7 +575,7 @@ internal sealed class AntivirusWindow : Window
         };
         feedUpdate.Click += async (_, _) =>
         {
-            if (MessageBox.Show(this,
+            if (SentinelDialog.Show(this,
                     "Baixar o feed de assinaturas da origem oficial?\n\n" +
                     SignatureFeed.FeedUrl + "\n\n" +
                     "Só acontece agora, pelo seu clique: nada é baixado ao abrir, em segundo plano ou por agendamento, e nenhum arquivo, hash ou dado pessoal é enviado — a requisição só baixa o feed. " +
@@ -605,7 +606,7 @@ internal sealed class AntivirusWindow : Window
                 var scan = await Task.Run(() => AntivirusScan.ScanProduction(dialog.FileName, lifetime));
                 if (!scan.Accepted || !NetworkReputation.IsValidSha256(scan.Sha256))
                 { result.Text = $"Reputação não consultada: vistoria local indisponível ({scan.State}); nada foi enviado."; return; }
-                if (MessageBox.Show(this,
+                if (SentinelDialog.Show(this,
                         $"Consultar a reputação de rede de {scan.Name}?\n\n" +
                         $"Vistoria local: {scan.Verdict} · {scan.Bytes} bytes.\n" +
                         $"SHA-256: {scan.Sha256}\n\n" +

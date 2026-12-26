@@ -23,6 +23,7 @@ internal sealed class UpdateNoticeWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var panel = new StackPanel { Margin = new Thickness(20) };
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        SentinelTheme.Apply(this, SentinelTheme.CurrentDark);
         void Label(string text, bool heading = false) => panel.Children.Add(new TextBlock
         {
             Text = text, TextWrapping = TextWrapping.Wrap,

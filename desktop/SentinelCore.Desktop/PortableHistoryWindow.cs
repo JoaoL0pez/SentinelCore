@@ -23,7 +23,7 @@ public partial class MainWindow
         if (portableHistory.Count == 0) return;
         RunMonitorModal(() =>
         {
-            var choice = MessageBox.Show(this,
+            var choice = SentinelDialog.Show(this,
                 "Salvar automaticamente até 20 resumos em um JSON local nesta sessão?\n\nSim: criar arquivo novo com a última coleta.\nNão: selecionar um histórico existente para acrescentar as próximas coletas (substituição do JSON).\nCancelar: não ativar.\n\nO arquivo não é autenticado. O consentimento termina ao fechar o aplicativo.",
                 "SentinelCore — histórico automático", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
             if (choice == MessageBoxResult.Cancel) return;
@@ -49,7 +49,7 @@ public partial class MainWindow
             catch (Exception)
             {
                 autoHistory = null; autoHistoryFailed = true;
-                if (!closed) MessageBox.Show(this, "Não foi possível ativar o histórico automático. Confira o formato, ordem, permissões e local do arquivo.",
+                if (!closed) SentinelDialog.Show(this, "Não foi possível ativar o histórico automático. Confira o formato, ordem, permissões e local do arquivo.",
                     "SentinelCore", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         });
@@ -86,7 +86,7 @@ public partial class MainWindow
             AddExtension = true, CheckPathExists = true, OverwritePrompt = true };
         if (dialog.ShowDialog(this) != true) return;
         PortableHistory.SaveNew(dialog.FileName, portableHistory.ToArray());
-        MessageBox.Show(this, "Histórico salvo. Não é um registro de auditoria autenticado.", "SentinelCore", MessageBoxButton.OK, MessageBoxImage.Information);
+        SentinelDialog.Show(this, "Histórico salvo. Não é um registro de auditoria autenticado.", "SentinelCore", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private async Task HistoryActionAsync(bool open)
@@ -96,7 +96,7 @@ public partial class MainWindow
         monitorTimer?.Stop();
         PublishPageActions();
         try { if (open) await OpenPortableHistoryAsync(); else SavePortableHistory(); }
-        catch (Exception) { if (!closed) MessageBox.Show(this, "Não foi possível abrir ou salvar o histórico. Confira o formato, tamanho e local; use um nome novo para salvar.", "SentinelCore", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception) { if (!closed) SentinelDialog.Show(this, "Não foi possível abrir ou salvar o histórico. Confira o formato, tamanho e local; use um nome novo para salvar.", "SentinelCore", MessageBoxButton.OK, MessageBoxImage.Warning); }
         finally { monitorModal = false; ArmAutomaticMonitoring(); PublishPageActions(); }
     }
 

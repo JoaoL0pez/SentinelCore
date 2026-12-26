@@ -366,11 +366,11 @@ public partial class MainWindow : Window
         try
         {
             ReadReport.SaveNew(dialog.FileName, dialog.FilterIndex == 1, currentReport);
-            MessageBox.Show(this, "Relatório salvo. Revise antes de compartilhar.", "SentinelCore", MessageBoxButton.OK, MessageBoxImage.Information);
+            SentinelDialog.Show(this, "Relatório salvo. Revise antes de compartilhar.", "SentinelCore", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception)
         {
-            MessageBox.Show(this, "Não foi possível salvar o relatório. Escolha um arquivo novo e um local permitido.", "SentinelCore", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SentinelDialog.Show(this, "Não foi possível salvar o relatório. Escolha um arquivo novo e um local permitido.", "SentinelCore", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

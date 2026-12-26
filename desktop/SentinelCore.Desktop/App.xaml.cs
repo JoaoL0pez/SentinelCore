@@ -68,7 +68,7 @@ public partial class App : Application
             RealtimeAgent.Run(alert =>
             {
                 var findings = string.Join("\n", alert.Findings);
-                var answer = MessageBox.Show(
+                var answer = SentinelDialog.Show(null,
                     $"Arquivo sinalizado pelo monitoramento em tempo real: {alert.Name} — {alert.Verdict}.\n{alert.Path}\n{findings}\n\nMover para quarentena reversível? Nada é excluído; há Desfazer na janela do antivírus. Cancelar mantém o arquivo onde está.",
                     "SentinelCore · Alerta em tempo real",
                     MessageBoxButton.OKCancel, MessageBoxImage.Warning);
@@ -85,7 +85,7 @@ public partial class App : Application
         using var identity = WindowsIdentity.GetCurrent();
         if (new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
         {
-            MessageBox.Show("Abra o SentinelCore sem privilégios administrativos. Reparos de serviço pedem UAC apenas no item confirmado.", "SentinelCore", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SentinelDialog.Show(null, "Abra o SentinelCore sem privilégios administrativos. Reparos de serviço pedem UAC apenas no item confirmado.", "SentinelCore", MessageBoxButton.OK, MessageBoxImage.Warning);
             Shutdown(1);
             return;
         }

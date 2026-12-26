@@ -74,6 +74,7 @@ internal sealed class FileIntegrityWindow : Window
         Label(technical, "A igualdade compara somente os bytes lidos. Sem verificação independente da cadeia, revogação atual, carimbo de tempo ou reputação. Não é isolamento contra alteração concorrente de caminhos.");
         details.Content = technical; panel.Children.Add(details);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        SentinelTheme.Apply(this, dark);
         // Reuse the owner's branded template; otherwise keep the complete native palette.
         if (dark && !SystemParameters.HighContrast && owner.TryFindResource("ToolbarButtonStyle") is Style buttonStyle)
             ApplyDarkPalette(buttonStyle);
@@ -189,7 +190,7 @@ internal sealed class FileIntegrityWindow : Window
         if (!FileIntegrity.IsLocalPath(selected) || (expected.Length != 0 && !FileIntegrity.IsReference(expected)))
         { summary.Text = "Selecione um arquivo local e, se desejar, informe uma referência SHA-256 válida."; return; }
         if (suggestedPath is not null && string.Equals(selected, suggestedPath, StringComparison.OrdinalIgnoreCase) &&
-            MessageBox.Show(this, "Analisar " + (catalog.SelectedItem as CatalogVisualEntry)?.Entry.Name + "? O arquivo associado abaixo pode ser auxiliar. Confirme somente se for conhecido e autorizado.\nOrigem: " + candidateSource + "\n\n" + selected,
+            SentinelDialog.Show(this, "Analisar " + (catalog.SelectedItem as CatalogVisualEntry)?.Entry.Name + "? O arquivo associado abaixo pode ser auxiliar. Confirme somente se for conhecido e autorizado.\nOrigem: " + candidateSource + "\n\n" + selected,
                 "Confirmar análise", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         using var request = CancellationTokenSource.CreateLinkedTokenSource(closing);
         active = request; request.CancelAfter(TimeSpan.FromSeconds(20)); SetBusy(true);
