@@ -157,8 +157,11 @@ collectionTerminal = true;
 renderCollectionProgress(rules(5)); out.push(snap());
 console.log(JSON.stringify(out));
 """
+        # Node emite stdout em UTF-8; sem encoding explicito, text=True
+        # decodifica pelo locale (cp1252 no runner Windows) e corrompe
+        # caracteres como as reticencias. Fixar UTF-8 nos dois sentidos.
         result = subprocess.run([node, '-e', harness], capture_output=True,
-                                text=True, timeout=30)
+                                text=True, encoding='utf-8', timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
         out = json.loads(result.stdout)
 
