@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-effects="full" data-theme="dark">
+<html lang="pt-BR" data-effects="full" data-theme="dark" data-text="normal">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -395,6 +395,199 @@ html[data-theme="light"] .hero,html[data-theme="light"] .page-banner { backgroun
 html[data-theme="light"] .ring { box-shadow:0 0 14px #08776d33; }
 @media(max-width:760px){.side-foot,.sidebar .facets{display:none !important}}
 @media(forced-colors:active){.facets,.shell>.ambient{display:none !important}}
+
+/* DESK-60 UX/acessibilidade: detalhe clicavel, foco visivel, contraste
+   medido (WCAG), alto contraste sem LED competindo, fonte maior e
+   layout 820x600 sem corte. Identidade luz/LED preservada fora do
+   alto contraste; nenhum consentimento ou acao muda. */
+:root { --line:#6B7A86; }
+html[data-theme="light"] { --line:#857D6B; }
+body { font-size:15px; line-height:1.55; }
+.small { font-size:13px; }
+.brand small { font-size:11px; }
+.side-foot { font-size:13px; }
+.notice { font-size:13px; }
+.chips { font-size:13px; }
+.metric .small { font-size:13px; }
+.action p,.tool p,.rule p,.event { font-size:13px; }
+.rule small,.data-row small,.effects-options small { font-size:12px; }
+.tag { font-size:12px; }
+.footer { font-size:12px; }
+button,input,select { min-height:40px; }
+nav button,.page-action,.filter,.minor-btn,.detail-toggle { min-height:44px; }
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible {
+  outline:3px solid var(--focus); outline-offset:3px;
+  box-shadow:0 0 0 6px color-mix(in srgb,var(--focus) 28%,transparent);
+}
+.detail-toggle { display:inline-flex; align-items:center; gap:6px; margin-top:8px;
+  padding:8px 12px; border:1px solid var(--line); border-radius:8px;
+  background:var(--surface-2); color:var(--text); font-size:13px; font-weight:600; cursor:pointer; }
+.detail-toggle::after { content:'\25BE'; color:var(--accent); }
+.detail-toggle[aria-expanded="true"]::after { content:'\25B4'; }
+.detail-toggle:hover { border-color:var(--accent); }
+.detail-region { margin-top:8px; padding:10px 12px; border-left:3px solid var(--accent);
+  background:var(--surface-2); border-radius:6px; font-size:13px; overflow-wrap:anywhere; }
+.rule .detail-wrap { grid-column:1/-1; }
+.detail-wrap .detail-toggle { margin-top:2px; }
+.page-action:disabled,.quick-action:disabled { opacity:.85; }
+html[data-text="large"] body { font-size:17px; }
+html[data-text="large"] .small,html[data-text="large"] .rule p,html[data-text="large"] .tool p,
+html[data-text="large"] .action p,html[data-text="large"] .event,html[data-text="large"] .detail-region,
+html[data-text="large"] .detail-toggle { font-size:15px; }
+html[data-text="large"] nav button { font-size:17px; }
+html[data-text="large"] h1 { font-size:31px; }
+html[data-text="large"] h2 { font-size:20px; }
+html[data-text="large"] .hero h3 { font-size:32px; }
+html[data-text="large"] .quick-action strong { font-size:18px; }
+html[data-text="large"] .quick-action span { font-size:15px; }
+@media(max-width:900px) {
+  .shell { grid-template-columns:176px minmax(0,1fr); }
+  main { padding:16px 14px 12px; }
+  .brand strong { font-size:16px; }
+  nav button { font-size:14px; padding:10px 9px; gap:8px; }
+  .hero { gap:14px; padding:16px; min-height:0; }
+  .ring { width:88px; height:88px; }
+  .hero-copy { padding-left:14px; }
+  .metrics { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .quick-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .lower,.inner-grid { grid-template-columns:1fr; }
+  .device { max-width:320px; }
+}
+@media(max-width:900px) and (max-height:640px) {
+  .sidebar { padding:14px 8px 10px; }
+  .sidebar .brand { margin-bottom:10px; }
+  .sidebar nav button { padding:7px 9px; min-height:40px; }
+  .side-foot { padding-top:6px; }
+  main { padding-top:12px; }
+  .top { margin-bottom:8px; }
+  .notice { margin-bottom:8px; }
+  .panel { padding:15px; }
+  .hero { padding:13px 15px; }
+}
+@media(forced-colors:active) {
+  .facets,.shell>.ambient,.page-banner::after { display:none !important; }
+  .beam,.edge-pulse,.ambient-light,.light-flow { animation:none !important; display:none !important; }
+  .shell,.sidebar,.panel,.hero,.page-banner,.metric,.action,.tool,.rule,.quick-action,
+  .detail-region,.notice,.callout,.chips span { background:Canvas !important; color:CanvasText !important;
+    border-color:CanvasText !important; box-shadow:none !important; }
+  .muted,.small,.brand small,.side-foot,.chips span,.quick-action span,.action p,.tool p,
+  .rule p,.rule small,.data-row small,.setting-value,.hero h3,.good,.elevated,.attention,
+  .critical,.unknown { color:CanvasText !important; }
+  nav button,.page-action,.filter,.minor-btn,.detail-toggle,.effects-options label {
+    background:ButtonFace !important; color:ButtonText !important; border:1px solid ButtonText !important;
+    box-shadow:none !important; forced-color-adjust:none; }
+  nav button[aria-current="page"],.filter[aria-pressed="true"],.page-action.primary {
+    background:Highlight !important; color:HighlightText !important; border-color:Highlight !important; }
+  .page-action:disabled,.quick-action:disabled,.minor-btn:disabled { color:GrayText !important; opacity:1; }
+  button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible {
+    outline:3px solid Highlight !important; outline-offset:3px; box-shadow:none !important; }
+  .tag { border-color:CanvasText !important; color:CanvasText !important; }
+  .tag::before { background:CanvasText !important; box-shadow:none !important; animation:none !important; }
+  .ring { border-color:CanvasText !important; background:Canvas !important; box-shadow:none !important; }
+  .track { background:Canvas !important; border:1px solid CanvasText; }
+  .track span { background:Highlight !important; }
+  .brand svg,.icon,.heading .icon,.metric-label .icon,.page-banner>.icon { color:CanvasText !important; filter:none !important; }
+  a { color:LinkText !important; }
+}
+@media(prefers-contrast:more) {
+  .facets,.shell>.ambient { opacity:.35; }
+  .beam,.edge-pulse,.ambient-light { animation:none !important; }
+}
+/* DESK-63 progresso da verificacao: barra LED integrada a faixa,
+   preenchimento derivado dos itens ja respondidos (nunca por tempo),
+   brilho em movimento somente enquanto ha item pendente. */
+.collection-notice { padding:10px 14px 12px; }
+.collection-line { display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
+.collection-led { align-self:center; width:8px; height:8px; border-radius:50%;
+  background:var(--accent); box-shadow:0 0 8px var(--accent); flex:none; }
+.collection-notice[data-state="partial"] .collection-led { background:var(--warn); box-shadow:0 0 8px var(--warn); }
+.collection-notice[data-state="failed"] .collection-led { background:var(--danger); box-shadow:0 0 8px var(--danger); }
+.collection-notice[data-state="loading"] .collection-led { animation:collection-led-pulse 1.6s ease-in-out infinite; }
+@keyframes collection-led-pulse { 0%,100% {opacity:.45} 50% {opacity:1} }
+.collection-progress { position:relative; height:6px; margin-top:9px; border-radius:3px;
+  background:color-mix(in srgb,var(--line) 55%,transparent); overflow:hidden; }
+.collection-progress-fill { display:block; height:100%; width:0; border-radius:3px;
+  background:linear-gradient(90deg,var(--accent),var(--blue));
+  box-shadow:0 0 10px color-mix(in srgb,var(--accent) 65%,transparent);
+  transition:width .45s ease; }
+.collection-notice[data-state="partial"] .collection-progress-fill {
+  background:linear-gradient(90deg,var(--warn),#e8c07a); box-shadow:0 0 10px color-mix(in srgb,var(--warn) 55%,transparent); }
+.collection-notice[data-state="failed"] .collection-progress-fill {
+  background:var(--danger); box-shadow:none; }
+.collection-notice[data-state="loading"] .collection-progress::after {
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(100deg,transparent 20%,color-mix(in srgb,var(--accent) 36%,transparent) 50%,transparent 80%);
+  transform:translateX(-100%); animation:collection-shimmer 1.8s ease-in-out infinite; }
+@keyframes collection-shimmer { to { transform:translateX(100%); } }
+html[data-effects="static"] .collection-progress::after,
+html[data-effects="static"] .collection-led { animation:none !important; }
+html[data-paused="true"] .collection-progress::after,
+html[data-paused="true"] .collection-led { animation-play-state:paused !important; }
+.page-action[data-busy="true"]::before { content:''; display:inline-block; width:13px; height:13px;
+  margin-right:8px; vertical-align:-2px; border-radius:50%;
+  border:2px solid color-mix(in srgb,currentColor 30%,transparent); border-top-color:currentColor;
+  animation:collection-spin .9s linear infinite; }
+@keyframes collection-spin { to { transform:rotate(360deg); } }
+.visually-hidden { position:absolute; width:1px; height:1px; margin:-1px; padding:0;
+  overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+@media(max-width:900px) and (max-height:640px) {
+  .collection-notice { padding:8px 12px 10px; }
+  .collection-progress { margin-top:7px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .collection-progress::after,.collection-led,.page-action[data-busy="true"]::before {
+    animation:none !important; }
+  .collection-progress-fill { transition:none !important; }
+}
+@media(forced-colors:active) {
+  .collection-progress { background:Canvas !important; border:1px solid CanvasText; }
+  .collection-progress-fill { background:Highlight !important; box-shadow:none !important; }
+  .collection-progress::after { display:none !important; }
+  .collection-led { background:CanvasText !important; box-shadow:none !important; animation:none !important; }
+  .page-action[data-busy="true"]::before { border-color:ButtonText; border-top-color:transparent; animation:none !important; }
+}
+/* DESK-63 logo viva: mesma marca, respiro lento do nucleo/halo e
+   varredura de luz discreta pelo escudo/placa em intervalos longos.
+   So opacity/transform/stroke-dashoffset, sem animar layout e sem
+   filtro novo. A cor da logo nao afirma protecao nem saude do PC;
+   o estado (html[data-collection]) so muda o ritmo do movimento. */
+.brand-logo .logo-core,.brand-logo .logo-core-detail { transform-origin:32px 32px; }
+.brand-logo .logo-halo { transform-origin:32px 32px; }
+html[data-effects="full"] .brand-logo .logo-core { animation:logo-breathe 6s ease-in-out infinite; }
+html[data-effects="full"] .brand-logo .logo-halo { animation:logo-halo-breathe 6s ease-in-out infinite; }
+html[data-effects="full"] .brand-logo .logo-shield-sweep { animation:logo-sweep 14s ease-in-out infinite; }
+html[data-effects="full"] .brand-logo .logo-plate-sweep { animation:logo-sweep 14s ease-in-out infinite; animation-delay:-7s; }
+html[data-effects="balanced"] .brand-logo .logo-core { animation:logo-breathe 10s ease-in-out infinite; }
+html[data-effects="balanced"] .brand-logo .logo-halo { animation:logo-halo-breathe 10s ease-in-out infinite; }
+@keyframes logo-breathe { 0%,100% {transform:scale(1)} 50% {transform:scale(1.07)} }
+@keyframes logo-halo-breathe { 0%,100% {opacity:.08; transform:scale(.94)} 50% {opacity:.2; transform:scale(1.05)} }
+@keyframes logo-sweep { 0%,72% {stroke-dashoffset:18; opacity:0} 78% {opacity:.85} 92%,100% {stroke-dashoffset:-82; opacity:0} }
+/* Analisando: pulso um pouco mais presente, no ritmo da faixa. */
+html[data-collection="loading"][data-effects="full"] .brand-logo .logo-core { animation-duration:2.4s; }
+html[data-collection="loading"][data-effects="full"] .brand-logo .logo-halo { animation-duration:2.4s; }
+html[data-collection="loading"][data-effects="full"] .brand-logo .logo-shield-sweep { animation-duration:5s; }
+html[data-collection="loading"][data-effects="balanced"] .brand-logo .logo-core { animation-duration:4s; }
+html[data-collection="loading"][data-effects="balanced"] .brand-logo .logo-halo { animation-duration:4s; }
+/* Conclusao: um unico pulso suave e volta ao repouso. */
+html[data-collection="done"][data-effects="full"] .brand-logo,
+html[data-collection="partial"][data-effects="full"] .brand-logo,
+html[data-collection="failed"][data-effects="full"] .brand-logo { animation:logo-settle 1.2s ease-out 1; }
+@keyframes logo-settle { 0% {transform:scale(1)} 35% {transform:scale(1.045)} 100% {transform:scale(1)} }
+html[data-theme="light"] .brand-logo .logo-halo { opacity:.1; }
+html[data-paused="true"] .brand-logo,html[data-paused="true"] .brand-logo * { animation-play-state:paused !important; }
+@media(prefers-reduced-motion:reduce) {
+  .brand-logo,.brand-logo * { animation:none !important; }
+  .brand-logo .logo-shield-sweep,.brand-logo .logo-plate-sweep { opacity:0 !important; }
+}
+@media(forced-colors:active) {
+  .brand-logo { filter:none !important; animation:none !important; }
+  .brand-logo * { animation:none !important; }
+  .brand-logo .logo-halo,.brand-logo .logo-shield-sweep,.brand-logo .logo-plate-sweep { display:none !important; }
+  .brand-logo .logo-plate { fill:Canvas !important; stroke:CanvasText !important; }
+  .brand-logo .logo-shield { fill:Canvas !important; stroke:CanvasText !important; }
+  .brand-logo .logo-core { fill:CanvasText !important; }
+  .brand-logo .logo-core-detail { fill:Highlight !important; }
+}
 </style>
 </head>
 <body>
@@ -441,7 +634,7 @@ html[data-theme="light"] .ring { box-shadow:0 0 14px #08776d33; }
     <path fill="url(#sidea)" d="M378 118 510 0 600 48 472 181Z"/><path fill="#145561" d="M510 0H600V48Z"/><path fill="#0b2b3a" d="M378 118 472 181 268 270Z"/><path fill="url(#sideb)" d="M472 181 600 48 600 220Z"/><path fill="#0e4a58" d="M268 270 472 181 421 360Z"/><path fill="url(#sidea)" d="M472 181 600 220 600 360 421 360Z"/>
     <ellipse class="ambient-light" cx="378" cy="118" rx="145" ry="115" fill="url(#sideg)"/><ellipse class="ambient-light secondary-light" cx="472" cy="181" rx="100" ry="85" fill="url(#sideg)" opacity=".7"/>
     <g class="edge-pulse" fill="none" stroke="url(#sidel)"><path d="M156 139 378 118 510 0M268 270 472 181 600 48M421 360 472 181 600 220" stroke-width="7" filter="url(#sidef)"/><path d="M156 139 378 118 510 0M268 270 472 181 600 48M421 360 472 181 600 220" stroke-width="1.4"/></g><g class="light-flow" fill="none" stroke-linecap="round"><path class="beam beam-1" d="M156 139 378 118 510 0" pathLength="100" stroke-width="2.3" stroke="#b7fff1"/><path class="beam beam-2" d="M268 270 472 181 600 48" pathLength="100" stroke-width="2.3" stroke="#b7fff1"/><path class="beam beam-3" d="M421 360 472 181 600 220" pathLength="100" stroke-width="2.3" stroke="#b7fff1"/></g></svg>
-<div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">  <path d="M13 4h30l17 17v30a9 9 0 0 1-9 9H13a9 9 0 0 1-9-9V13a9 9 0 0 1 9-9Z" fill="#20262D" stroke="#3A454F" stroke-width="2"/>  <path d="M32 12 46 17v13c0 9-5.6 15.4-14 20-8.4-4.6-14-11-14-20V17Z" fill="#252E36" stroke="#2FA89A" stroke-width="4"/>  <path d="M32 24 38 32 32 40 26 32Z" fill="#F3EFE6"/>  <path d="M30.5 29h3v6h-3Z" fill="#D8A24A"/></svg><div><strong>SentinelCore</strong><small>Diagnóstico &amp; manutenção</small></div></div>
+<div class="brand"><svg class="brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><circle class="logo-halo" cx="32" cy="32" r="17" fill="none" stroke="#2FA89A" stroke-width="7" opacity=".14"/><path class="logo-plate" d="M13 4h30l17 17v30a9 9 0 0 1-9 9H13a9 9 0 0 1-9-9V13a9 9 0 0 1 9-9Z" fill="#20262D" stroke="#3A454F" stroke-width="2"/><path class="logo-plate-sweep" pathLength="100" d="M13 4h30l17 17v30a9 9 0 0 1-9 9H13a9 9 0 0 1-9-9V13a9 9 0 0 1 9-9Z" fill="none" stroke="#7DF9E3" stroke-width="2" stroke-linecap="round" stroke-dasharray="14 86" opacity="0"/><path class="logo-shield" d="M32 12 46 17v13c0 9-5.6 15.4-14 20-8.4-4.6-14-11-14-20V17Z" fill="#252E36" stroke="#2FA89A" stroke-width="4"/><path class="logo-shield-sweep" pathLength="100" d="M32 12 46 17v13c0 9-5.6 15.4-14 20-8.4-4.6-14-11-14-20V17Z" fill="none" stroke="#B7FFF1" stroke-width="4" stroke-linecap="round" stroke-dasharray="18 82" opacity="0"/><path class="logo-core" d="M32 24 38 32 32 40 26 32Z" fill="#F3EFE6"/><path class="logo-core-detail" d="M30.5 29h3v6h-3Z" fill="#D8A24A"/></svg><div><strong>SentinelCore</strong><small>Diagnóstico &amp; manutenção</small></div></div>
 <nav id="nav" aria-label="Menu principal">
 <button data-page="dashboard" aria-current="page"><svg class="icon"><use href="#i-home"/></svg>Dashboard</button>
 <button data-page="diagnostico"><svg class="icon"><use href="#i-pulse"/></svg>Diagnóstico</button>
@@ -453,7 +646,7 @@ html[data-theme="light"] .ring { box-shadow:0 0 14px #08776d33; }
 </aside>
 <main id="conteudo">
 <header class="top"><div><h1 id="page-title">Dashboard</h1><p class="muted" id="page-subtitle">Como está seu PC</p></div><div class="device"><svg class="icon"><use href="#i-pc"/></svg><div><strong id="station-name">Coletando…</strong><p class="muted small" id="station-os">Windows · aguardando leitura</p></div></div></header>
-<p class="notice" role="note"><strong>Verificação do PC</strong> · <span id="collection-status" role="status">Coletando informações…</span></p>
+<div class="notice collection-notice" id="collection-notice" data-state="loading" aria-busy="true"><div class="collection-line"><span class="collection-led" aria-hidden="true"></span><strong>Verificação do PC</strong> · <span id="collection-status" aria-hidden="true">Analisando seu PC… 0 de 14 itens</span><span class="visually-hidden" id="collection-announcer" role="status">Analisando seu PC…</span></div><div class="collection-progress" id="collection-progress" role="progressbar" aria-label="Progresso da verificação do PC" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0" aria-valuetext="0 de 14 itens verificados"><span class="collection-progress-fill" id="collection-progress-fill"></span></div></div>
 <section id="dashboard" aria-labelledby="page-title"><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action" data-native-action="refresh" disabled>Verificar agora</button></div><div class="quick-actions" aria-label="Ações rápidas">
 <button type="button" class="quick-action" data-native-action="maintenance" disabled><strong>Limpar</strong><span>Libere espaço, com desfazer.</span></button>
 <button type="button" class="quick-action" data-native-action="startup" disabled><strong>Otimizar</strong><span>Veja o que abre com o Windows.</span></button>
@@ -474,7 +667,7 @@ html[data-theme="light"] .ring { box-shadow:0 0 14px #08776d33; }
     <ellipse class="ambient-light" cx="378" cy="118" rx="145" ry="115" fill="url(#herog)"/><ellipse class="ambient-light secondary-light" cx="472" cy="181" rx="100" ry="85" fill="url(#herog)" opacity=".7"/>
     <g class="edge-pulse" fill="none" stroke="url(#herol)"><path d="M156 139 378 118 510 0M268 270 472 181 600 48M421 360 472 181 600 220" stroke-width="7" filter="url(#herof)"/><path d="M156 139 378 118 510 0M268 270 472 181 600 48M421 360 472 181 600 220" stroke-width="1.4"/></g><g class="light-flow" fill="none" stroke-linecap="round"><path class="beam beam-1" d="M156 139 378 118 510 0" pathLength="100" stroke-width="2.3" stroke="#b7fff1"/><path class="beam beam-2" d="M268 270 472 181 600 48" pathLength="100" stroke-width="2.3" stroke="#b7fff1"/><path class="beam beam-3" d="M421 360 472 181 600 220" pathLength="100" stroke-width="2.3" stroke="#b7fff1"/></g></svg>
 <div class="ring" aria-label="14 itens verificados"><div><strong>14</strong><span>itens<br>verificados</span></div></div>
-<div class="hero-copy"><h2>Como está este PC</h2><h3>Verificação rápida</h3><p class="muted">Veja o que pede atenção e escolha o que fazer.</p><div class="chips"><span>Feito neste PC</span><span>Você confirma cada ação</span><span>Sem envio de arquivos</span></div></div>
+<div class="hero-copy"><h2>Como está este PC</h2><h3>Verificação rápida</h3><p class="muted">Veja o que pede atenção e escolha o que fazer.</p><div class="chips"><span>Feito neste PC</span><span>Você confirma cada ação</span><span>Sem envio de arquivos</span></div><button type="button" class="detail-toggle" aria-expanded="false" aria-controls="hero-detail">Ver detalhes</button><div class="detail-region" id="hero-detail" hidden>Verificação local de 14 itens (CPU, memória, disco, serviços, segurança e rede). O resumo mostra o que pede atenção; o detalhe técnico de cada item fica em Diagnóstico, em “Ver detalhes”. Nada é corrigido sem a sua confirmação.</div></div>
 </div>
 <div class="metrics" aria-label="Indicadores de leitura local">
 <div class="panel metric"><div class="metric-label"><svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg>CPU</div><div class="value" id="metric-cpu">Aguardando</div><p class="muted small" id="sub-cpu">Uso na amostra</p><div class="track" id="track-cpu" hidden aria-hidden="true"><span></span></div><p class="small unknown" id="state-cpu">Aguardando</p></div>
@@ -507,7 +700,7 @@ html[data-theme="light"] .ring { box-shadow:0 0 14px #08776d33; }
 <section class="inner-page" id="solucoes" hidden aria-labelledby="page-title"><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action primary" data-native-action="maintenance" disabled>Limpar</button><button type="button" class="page-action" data-native-action="startup" disabled>Otimizar</button><button type="button" class="page-action" data-native-action="repairs" disabled>Reparar</button><button type="button" class="page-action" data-native-action="antivirus" disabled>Verificar arquivos</button></div><div class="panel page-banner"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg><div><h2>O que você quer fazer?</h2><p>Limpeza, otimização e reparos com confirmação. Nenhuma correção é executada automaticamente.</p></div></div><div class="panel"><h2>Limpeza, otimização e reparos</h2><p class="small muted">Limpeza rápida e profunda, inicialização inteligente, analisador de disco, auditoria e reparos guiados. Tudo com estimativa e confirmação; nada é executado automaticamente.</p><div class="page-actions"><button type="button" class="page-action" data-native-action="maintenance" disabled>Limpar</button><button type="button" class="page-action" data-native-action="startup" disabled>Otimizar</button><button type="button" class="page-action" data-native-action="repairs" disabled>Reparar</button><button type="button" class="page-action" data-native-action="advanced" disabled>Central avançada</button></div></div><div class="panel"><h2>Resumo de investigação</h2><p class="small muted" id="investigation-status" role="status">Aguardando conclusão da coleta.</p><div id="investigation-list"></div></div><div class="panel" id="support-triage"><h2>Prioridades do diagnóstico atual</h2><p class="small muted" id="support-status" role="status">Aguardando a conclusão de uma coleta local.</p><p class="small muted">Ordem: críticos, atenção e condições não confirmadas; dentro da mesma gravidade, alertas recorrentes e contexto temático primeiro. Orientações de leitura, não diagnóstico de causa nem autorização de reparo.</p><div id="support-list" class="rule-list"></div></div><div class="panel"><h2>Alertas recorrentes</h2><p class="small muted" id="support-recurrence-status" role="status">Aguardando duas coletas locais.</p><p class="small muted">Somente alertas presentes em duas coletas consecutivas válidas. Não implica causa ou condição contínua.</p><div id="support-recurrence-list"></div></div><div class="toolbar"><div class="filters" aria-label="Filtros" data-filter-group="tools"><button type="button" class="filter" data-filter="Todos" aria-pressed="true">Todos</button><button type="button" class="filter" data-filter="Segurança" aria-pressed="false">Segurança</button><button type="button" class="filter" data-filter="Rede" aria-pressed="false">Rede</button><button type="button" class="filter" data-filter="Sistema" aria-pressed="false">Sistema</button></div><span class="small muted" id="tools-count" aria-live="polite">4 soluções exibidas</span></div><div class="tool-grid" id="tools-list">
 <article class="panel tool" data-category="Sistema"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg><div><h3>Verificar o PC</h3><span class="small muted">Sistema · Consulta</span></div><p>Obter nova amostra de leitura. Não aplica correções nem modifica configurações.</p><button type="button" class="page-action" data-native-action="refresh" disabled>Verificar agora</button></article>
 <article class="panel tool" data-category="Segurança"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><div><h3>Proteção</h3><span class="small muted">Segurança · Consulta</span></div><p>Consultar a página de segurança e os dados disponíveis do Defender. Não altera políticas ou proteções.</p><button type="button" class="page-action" data-local-page="seguranca">Ver segurança</button></article>
-<article class="panel tool" data-category="Sistema"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg><div><h3>Este PC</h3><span class="small muted">Sistema · Consulta</span></div><p>Consultar hardware, software, eventos e inicialização na amostra disponível.</p><button type="button" class="page-action" data-local-page="diagnostico">Verificar</button></article><article class="panel tool" data-category="Rede"><svg class="icon" aria-hidden="true"><use href="#i-network"/></svg><div><h3>Rede</h3><span class="small muted">Rede · Consulta</span></div><p>Abrir a janela de testes ativos de rede. O alvo e o início do teste dependem de confirmação no diálogo nativo.</p><button type="button" class="page-action" data-native-action="network" disabled>Testar rede</button></article></div><div class="callout">Você escolhe e confirma antes de qualquer mudança. Algumas ações pedem permissão do Windows.</div></section><section class="inner-page" id="historico" hidden aria-labelledby="page-title"><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action" data-native-action="save-history" disabled>Salvar histórico da sessão…</button><button type="button" class="page-action" data-native-action="open-history" disabled>Abrir histórico salvo…</button><button type="button" class="page-action" data-native-action="timing" disabled>Detalhes técnicos · duração da última coleta…</button></div><div class="panel page-banner"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><div><h2>Histórico da sessão</h2><p>Até 20 resumos de diagnósticos locais desta abertura. Não inclui intervenções, serviço ou registros anteriores.</p></div></div><div class="panel"><h2>Salvamento automático local</h2><p class="small muted">Opcional por sessão. Escolha um JSON local novo ou existente; até 20 coletas. Não é auditoria autenticada. Abra o arquivo salvo para consultar registros anteriores.</p><p class="small muted" id="native-auto-history-status" aria-live="polite">Desligado</p><button type="button" class="page-action" data-native-action="auto-history" disabled>Ativar salvamento automático…</button></div><div class="panel"><h2>Coletas concluídas</h2><p class="small muted" id="session-history-status" aria-live="polite">Nenhuma coleta concluída nesta sessão.</p><p class="small muted" id="session-trend-status" aria-live="polite">Aguardando duas coletas para comparar amostras.</p><div class="history-chart" id="session-history-chart"></div><p class="small muted">CPU (azul) · RAM (âmbar) · disco livre (verde). Eixo horizontal: ordem das coletas, não tempo proporcional. Lacunas: desconhecido.</p><div id="session-history-list"></div><p class="small muted">CPU e RAM: utilização; disco: espaço livre. Variação em pontos percentuais entre duas amostras, não média nem previsão. Monitoramento opcional em Configurações: desligado por padrão, 5 ou 15 minutos após o fim da coleta, somente com janela ativa.</p><p class="small muted">A sessão em memória desaparece ao fechar. Use os botões desta página para salvar um JSON novo, ativar salvamento automático por sessão ou abrir arquivo salvo separado. Exportar relatório salva apenas a coleta atual. Ausência de alerta não comprova saúde global.</p></div><div class="panel"><h2>Tendências e condições na sessão</h2><p class="small muted" id="trend-window-status" role="status">Aguardando três coletas locais consecutivas.</p><p class="small muted">CPU e RAM: aumento; disco: redução de espaço livre. Uma variação desfavorável requer direção monotônica e pelo menos 10 pontos percentuais em três amostras. Não é média, previsão, nova regra de saúde ou monitoramento contínuo.</p><h3>Variações de recursos</h3><div id="trend-metric-list"></div><h3>Condições ao longo das amostras</h3><div id="trend-condition-list"></div><p class="small muted">Se o alerta sumiu, verifique de novo para confirmar.</p></div><div class="panel" id="archive-history-panel" hidden><h2>Arquivo salvo</h2><p class="small muted" id="archive-history-status"></p><div class="history-chart" id="archive-history-chart"></div><p class="small muted">CPU (azul) · RAM (âmbar) · disco livre (verde). Ordem registrada no arquivo, sem validação de origem.</p><div id="archive-history-list"></div></div></section><section class="inner-page" id="configuracoes" hidden aria-labelledby="page-title"><div class="panel page-banner"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><div><h2>Preferências</h2><p>Tema, movimento e informações do aplicativo.</p></div></div><div class="inner-grid"><div class="panel"><div class="heading"><div><h2>Aparência</h2><p class="small muted">Preferências visuais</p></div></div><fieldset class="theme-field"><legend><strong>Tema</strong></legend><p class="small muted">Uma única interface, com duas aparências.</p><div class="effects-options theme-options"><label><input type="radio" name="theme" value="dark" checked><span><strong>Escuro (padrão)</strong><small>Grafite fosco, texto quente e um acento discreto.</small></span></label><label><input type="radio" name="theme" value="light"><span><strong>Claro</strong><small>Papel quente, superfícies sólidas e contraste reforçado.</small></span></label></div><p id="theme-status" class="small muted" role="status">Escuro · preferência nesta sessão.</p></fieldset><fieldset style="border:0;padding:12px 0;margin:0;min-width:0"><legend><strong>Efeitos visuais</strong></legend><p class="small muted">Ajuste apenas o movimento dos indicadores de estado.</p><div class="effects-options"><label><input type="radio" name="effects" value="full" checked><span><strong>Completo</strong><small>Indicadores de estado com movimento discreto.</small></span></label><label><input type="radio" name="effects" value="balanced"><span><strong>Equilibrado</strong><small>Movimento reduzido nos indicadores.</small></span></label><label><input type="radio" name="effects" value="static"><span><strong>Desempenho</strong><small>Sem animações.</small></span></label></div><p class="small muted" id="effects-status" role="status">Completo · preferência nesta sessão.</p></fieldset><p class="small muted">Somente tema e efeitos. O monitoramento e o salvamento de diagnósticos não são reativados ao abrir.</p><p id="visual-preferences-status" class="small muted" role="status">Persistência visual indisponível.</p><div class="page-actions"><button type="button" id="visual-preferences-save" class="page-action" data-visual-preference="save" disabled>Salvar preferências visuais</button><button type="button" id="visual-preferences-reset" class="page-action" data-visual-preference="reset" disabled>Restaurar padrões visuais</button></div><div class="data-row"><div><strong>Idioma</strong><small>Interface em português</small></div><span class="setting-value">Português (Brasil)</span></div></div><div class="panel"><div class="heading"><div><h2>Segurança de operação</h2><p class="small muted">Sem alteração de configuração do Windows</p></div></div><div class="data-row"><div><strong>Modo de consulta</strong><small>Interface sem elevação administrativa</small></div><span class="setting-value">Sem elevação</span></div><div class="data-row"><div><strong>Políticas do Windows</strong><small>Respeitar GPO, UAC e proteções</small></div><span class="setting-value">Requisito</span></div></div><div class="panel"><div class="heading"><div><h2>Monitoramento</h2><p class="small muted">Monitoramento portátil durante esta abertura</p></div></div><p id="native-monitor-status" class="small muted" role="status">Desligado</p><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action" data-native-action="monitor-off" disabled>Desligado</button><button type="button" class="page-action" data-native-action="monitor-5" disabled>5 minutos</button><button type="button" class="page-action" data-native-action="monitor-15" disabled>15 minutos</button></div></div><div class="panel"><div class="heading"><div><h2>Armazenamento local</h2><p class="small muted">Preferências visuais e histórico são independentes.</p></div></div><div class="data-row"><div><strong>Histórico automático</strong><small>Consentimento por abertura; arquivo selecionado em Histórico.</small></div><span id="storage-history-state" class="setting-value">Estado indisponível</span></div><div class="data-row"><div><strong>Retenção portátil</strong><small>Limites por arquivo; registros não autenticados.</small></div><span class="setting-value">20 coletas / 32 KiB</span></div><p class="small muted">O estado indica a sessão atual, não uma verificação contínua do arquivo. Nenhum arquivo é enviado automaticamente.</p></div><div class="panel"><div class="heading"><div><h2>Sobre o SentinelCore</h2><p class="small muted">Diagnóstico, manutenção e suporte de TI</p></div></div><div class="data-row"><div><strong>Versão de interface</strong><small>Em desenvolvimento</small></div><span class="setting-value">Interface local</span></div><div class="data-row"><div><strong>Modo de execução</strong><small>Funciona neste PC</small></div><span class="setting-value">Neste PC</span></div><div class="page-actions"><button type="button" class="page-action" data-native-action="updates" disabled>Verificar atualizações…</button></div><p class="small muted">Consulta as releases oficiais no GitHub somente com o seu consentimento; download com conferência de SHA-256 e sem downgrade.</p><div class="data-row"><div><strong>Distribuição</strong><small>Apache-2.0; binário não assinado</small></div><span class="setting-value">GitHub Releases</span></div></div></div></section>
+<article class="panel tool" data-category="Sistema"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg><div><h3>Este PC</h3><span class="small muted">Sistema · Consulta</span></div><p>Consultar hardware, software, eventos e inicialização na amostra disponível.</p><button type="button" class="page-action" data-local-page="diagnostico">Verificar</button></article><article class="panel tool" data-category="Rede"><svg class="icon" aria-hidden="true"><use href="#i-network"/></svg><div><h3>Rede</h3><span class="small muted">Rede · Consulta</span></div><p>Abrir a janela de testes ativos de rede. O alvo e o início do teste dependem de confirmação no diálogo nativo.</p><button type="button" class="page-action" data-native-action="network" disabled>Testar rede</button></article></div><div class="callout">Você escolhe e confirma antes de qualquer mudança. Algumas ações pedem permissão do Windows.</div></section><section class="inner-page" id="historico" hidden aria-labelledby="page-title"><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action" data-native-action="save-history" disabled>Salvar histórico da sessão…</button><button type="button" class="page-action" data-native-action="open-history" disabled>Abrir histórico salvo…</button><button type="button" class="page-action" data-native-action="timing" disabled>Detalhes técnicos · duração da última coleta…</button></div><div class="panel page-banner"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><div><h2>Histórico da sessão</h2><p>Até 20 resumos de diagnósticos locais desta abertura. Não inclui intervenções, serviço ou registros anteriores.</p></div></div><div class="panel"><h2>Salvamento automático local</h2><p class="small muted">Opcional por sessão. Escolha um JSON local novo ou existente; até 20 coletas. Não é auditoria autenticada. Abra o arquivo salvo para consultar registros anteriores.</p><p class="small muted" id="native-auto-history-status" aria-live="polite">Desligado</p><button type="button" class="page-action" data-native-action="auto-history" disabled>Ativar salvamento automático…</button></div><div class="panel"><h2>Coletas concluídas</h2><p class="small muted" id="session-history-status" aria-live="polite">Nenhuma coleta concluída nesta sessão.</p><p class="small muted" id="session-trend-status" aria-live="polite">Aguardando duas coletas para comparar amostras.</p><div class="history-chart" id="session-history-chart"></div><p class="small muted">CPU (azul) · RAM (âmbar) · disco livre (verde). Eixo horizontal: ordem das coletas, não tempo proporcional. Lacunas: desconhecido.</p><div id="session-history-list"></div><p class="small muted">CPU e RAM: utilização; disco: espaço livre. Variação em pontos percentuais entre duas amostras, não média nem previsão. Monitoramento opcional em Configurações: desligado por padrão, 5 ou 15 minutos após o fim da coleta, somente com janela ativa.</p><p class="small muted">A sessão em memória desaparece ao fechar. Use os botões desta página para salvar um JSON novo, ativar salvamento automático por sessão ou abrir arquivo salvo separado. Exportar relatório salva apenas a coleta atual. Ausência de alerta não comprova saúde global.</p></div><div class="panel"><h2>Tendências e condições na sessão</h2><p class="small muted" id="trend-window-status" role="status">Aguardando três coletas locais consecutivas.</p><p class="small muted">CPU e RAM: aumento; disco: redução de espaço livre. Uma variação desfavorável requer direção monotônica e pelo menos 10 pontos percentuais em três amostras. Não é média, previsão, nova regra de saúde ou monitoramento contínuo.</p><h3>Variações de recursos</h3><div id="trend-metric-list"></div><h3>Condições ao longo das amostras</h3><div id="trend-condition-list"></div><p class="small muted">Se o alerta sumiu, verifique de novo para confirmar.</p></div><div class="panel" id="archive-history-panel" hidden><h2>Arquivo salvo</h2><p class="small muted" id="archive-history-status"></p><div class="history-chart" id="archive-history-chart"></div><p class="small muted">CPU (azul) · RAM (âmbar) · disco livre (verde). Ordem registrada no arquivo, sem validação de origem.</p><div id="archive-history-list"></div></div></section><section class="inner-page" id="configuracoes" hidden aria-labelledby="page-title"><div class="panel page-banner"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><div><h2>Preferências</h2><p>Tema, movimento e informações do aplicativo.</p></div></div><div class="inner-grid"><div class="panel"><div class="heading"><div><h2>Aparência</h2><p class="small muted">Preferências visuais</p></div></div><fieldset class="theme-field"><legend><strong>Tema</strong></legend><p class="small muted">Uma única interface, com duas aparências.</p><div class="effects-options theme-options"><label><input type="radio" name="theme" value="dark" checked><span><strong>Escuro (padrão)</strong><small>Grafite fosco, texto quente e um acento discreto.</small></span></label><label><input type="radio" name="theme" value="light"><span><strong>Claro</strong><small>Papel quente, superfícies sólidas e contraste reforçado.</small></span></label></div><p id="theme-status" class="small muted" role="status">Escuro · preferência nesta sessão.</p></fieldset><fieldset class="theme-field"><legend><strong>Tamanho do texto</strong></legend><p class="small muted">Texto maior sem cortar o layout; o zoom do Windows continua valendo.</p><div class="effects-options theme-options"><label><input type="radio" name="text-size" value="normal" checked><span><strong>Normal</strong><small>Fonte padrão do aplicativo.</small></span></label><label><input type="radio" name="text-size" value="large"><span><strong>Grande</strong><small>Texto e botões maiores, mesma tela.</small></span></label></div><p id="text-size-status" class="small muted" role="status">Normal · preferência nesta sessão.</p></fieldset><fieldset style="border:0;padding:12px 0;margin:0;min-width:0"><legend><strong>Efeitos visuais</strong></legend><p class="small muted">Ajuste apenas o movimento dos indicadores de estado.</p><div class="effects-options"><label><input type="radio" name="effects" value="full" checked><span><strong>Completo</strong><small>Indicadores de estado com movimento discreto.</small></span></label><label><input type="radio" name="effects" value="balanced"><span><strong>Equilibrado</strong><small>Movimento reduzido nos indicadores.</small></span></label><label><input type="radio" name="effects" value="static"><span><strong>Desempenho</strong><small>Sem animações.</small></span></label></div><p class="small muted" id="effects-status" role="status">Completo · preferência nesta sessão.</p></fieldset><p class="small muted">Somente tema e efeitos. O monitoramento e o salvamento de diagnósticos não são reativados ao abrir.</p><p id="visual-preferences-status" class="small muted" role="status">Persistência visual indisponível.</p><div class="page-actions"><button type="button" id="visual-preferences-save" class="page-action" data-visual-preference="save" disabled>Salvar preferências visuais</button><button type="button" id="visual-preferences-reset" class="page-action" data-visual-preference="reset" disabled>Restaurar padrões visuais</button></div><div class="data-row"><div><strong>Idioma</strong><small>Interface em português</small></div><span class="setting-value">Português (Brasil)</span></div></div><div class="panel"><div class="heading"><div><h2>Segurança de operação</h2><p class="small muted">Sem alteração de configuração do Windows</p></div></div><div class="data-row"><div><strong>Modo de consulta</strong><small>Interface sem elevação administrativa</small></div><span class="setting-value">Sem elevação</span></div><div class="data-row"><div><strong>Políticas do Windows</strong><small>Respeitar GPO, UAC e proteções</small></div><span class="setting-value">Requisito</span></div></div><div class="panel"><div class="heading"><div><h2>Monitoramento</h2><p class="small muted">Monitoramento portátil durante esta abertura</p></div></div><p id="native-monitor-status" class="small muted" role="status">Desligado</p><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action" data-native-action="monitor-off" disabled>Desligado</button><button type="button" class="page-action" data-native-action="monitor-5" disabled>5 minutos</button><button type="button" class="page-action" data-native-action="monitor-15" disabled>15 minutos</button></div></div><div class="panel"><div class="heading"><div><h2>Armazenamento local</h2><p class="small muted">Preferências visuais e histórico são independentes.</p></div></div><div class="data-row"><div><strong>Histórico automático</strong><small>Consentimento por abertura; arquivo selecionado em Histórico.</small></div><span id="storage-history-state" class="setting-value">Estado indisponível</span></div><div class="data-row"><div><strong>Retenção portátil</strong><small>Limites por arquivo; registros não autenticados.</small></div><span class="setting-value">20 coletas / 32 KiB</span></div><p class="small muted">O estado indica a sessão atual, não uma verificação contínua do arquivo. Nenhum arquivo é enviado automaticamente.</p></div><div class="panel"><div class="heading"><div><h2>Sobre o SentinelCore</h2><p class="small muted">Diagnóstico, manutenção e suporte de TI</p></div></div><div class="data-row"><div><strong>Versão de interface</strong><small>Em desenvolvimento</small></div><span class="setting-value">Interface local</span></div><div class="data-row"><div><strong>Modo de execução</strong><small>Funciona neste PC</small></div><span class="setting-value">Neste PC</span></div><div class="page-actions"><button type="button" class="page-action" data-native-action="updates" disabled>Verificar atualizações…</button></div><p class="small muted">Consulta as releases oficiais no GitHub somente com o seu consentimento; download com conferência de SHA-256 e sem downgrade.</p><div class="data-row"><div><strong>Distribuição</strong><small>Apache-2.0; binário não assinado</small></div><span class="setting-value">GitHub Releases</span></div></div></div></section>
 <footer class="footer">SentinelCore · Você confirma cada ação.</footer>
 </main></div>
 <script>

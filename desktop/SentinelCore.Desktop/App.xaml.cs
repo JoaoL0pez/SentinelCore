@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Security.Principal;
 
 namespace SentinelCore.Desktop;
@@ -18,7 +18,7 @@ public partial class App : Application
             (e.Args[0] == DeepCleanup.SystemFlag ||
              e.Args[0] == DeepCleanup.SystemUndoFlag))
         {
-            Shutdown(DeepCleanup.RunSystemHelper(e.Args) ? 0 : 1);
+            Shutdown(DeepCleanup.RunSystemHelper(e.Args));
             return;
         }
         if (e.Args.Length == 2 && e.Args[0] == GuidedRepairs.HelperFlag)

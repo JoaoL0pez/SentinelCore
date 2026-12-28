@@ -21,7 +21,11 @@ class VisualPreferencesTests(unittest.TestCase):
         self.assertIn("const key = 'sentinelcore.visual.v1'",self.js)
 
     def test_closed_cosmetic_schema(self):
-        self.assertIn("{schema:1,theme:'dark',effects:'full'}",self.js)
+        self.assertIn("{schema:2,theme:'dark',effects:'full',text:'normal'}",self.js)
+        self.assertIn("['normal','large'].includes(p.text)",self.js)
+        # DESK-60: schema 1 anterior migra sem perder tema/efeitos.
+        self.assertIn("p.schema === 1",self.js)
+        self.assertIn("text:'normal'} : null",self.js)
         self.assertIn("['dark','light'].includes(p.theme)",self.js)
         self.assertIn("['full','balanced','static'].includes(p.effects)",self.js)
         self.assertIn('raw.length > 128',self.js)
@@ -44,6 +48,7 @@ class VisualPreferencesTests(unittest.TestCase):
         self.assertIn('updateEffectsStatus();',self.js)
         self.assertIn('choice.checked = choice.value === p.theme',self.js)
         self.assertIn('choice.checked = choice.value === p.effects',self.js)
+        self.assertIn('choice.checked = choice.value === p.text',self.js)
         self.assertIn('catch { return null; }',self.js)
 
     def test_no_authority_or_activation(self):

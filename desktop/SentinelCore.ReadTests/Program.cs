@@ -292,6 +292,7 @@ try
     SentinelCore.ReadTests.QuarantineExternalTests.Run();
     SentinelCore.ReadTests.AdvancedMaintenanceTests.Run();
     SentinelCore.ReadTests.ActionHistoryTests.Run();
+    SentinelCore.ReadTests.SystemUndoSecurityTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }

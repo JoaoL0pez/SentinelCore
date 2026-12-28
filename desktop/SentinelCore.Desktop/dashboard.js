@@ -65,6 +65,17 @@ for (const choice of document.querySelectorAll('input[name="theme"]')) {
   });
 }
 
+
+// DESK-60: tamanho do texto (normal/grande), preferencia visual apenas.
+const textSizeNames = Object.freeze({normal:'Normal',large:'Grande'});
+for (const choice of document.querySelectorAll('input[name="text-size"]')) {
+  choice.addEventListener('change', () => {
+    if (!choice.checked || !Object.hasOwn(textSizeNames,choice.value)) return;
+    document.documentElement.dataset.text = choice.value;
+    document.getElementById('text-size-status').textContent = textSizeNames[choice.value] + ' · preferência nesta sessão.';
+  });
+}
+
 // Fixed, version-1 read-only presentation contract. No inference of health from missing data.
 const catalogue = Object.freeze([
   ['CPU-001','Uso de CPU','Hardware','basic'],
@@ -97,6 +108,46 @@ function node(tag, value, css) {
   if (value !== undefined) element.textContent=value;
   return element;
 }
+
+// DESK-60: detalhe tecnico clicavel (mouse, toque e teclado), nunca so
+// no titulo ao passar o mouse. Esc fecha o detalhe aberto e devolve o
+// foco ao botao; nao cancela operacao, nao chama o host nativo e nao
+// altera consentimento algum.
+let detailSequence = 0;
+function detailBlock(detailText) {
+  detailSequence += 1;
+  const toggle = node('button', 'Ver detalhes', 'detail-toggle');
+  toggle.type = 'button';
+  toggle.setAttribute('aria-expanded', 'false');
+  const region = node('div', detailText, 'detail-region');
+  region.id = 'detail-' + detailSequence;
+  region.hidden = true;
+  toggle.setAttribute('aria-controls', region.id);
+  const wrap = node('div', undefined, 'detail-wrap');
+  wrap.append(toggle, region);
+  return wrap;
+}
+function setDetailOpen(toggle, open) {
+  const region = document.getElementById(toggle.getAttribute('aria-controls'));
+  if (!region) return;
+  toggle.setAttribute('aria-expanded', String(open));
+  toggle.textContent = open ? 'Ocultar detalhes' : 'Ver detalhes';
+  region.hidden = !open;
+}
+document.addEventListener('click', event => {
+  const toggle = event.target.closest?.('.detail-toggle');
+  if (!toggle) return;
+  setDetailOpen(toggle, toggle.getAttribute('aria-expanded') !== 'true');
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  const open = [...document.querySelectorAll('.detail-toggle[aria-expanded="true"]')];
+  if (!open.length) return;
+  event.preventDefault();
+  for (const toggle of open) setDetailOpen(toggle, false);
+  open[open.length - 1].focus();
+});
+
 function ruleData(entry) {
   const [id,title,category,group]=entry;
   const data=groups[group];
@@ -111,10 +162,57 @@ function ruleElement(rule) {
   const row=node('div',undefined,'rule');
   const title=node('div');
   title.append(node('strong',rule.title));
-  row.title=rule.id+' · '+rule.category+' · '+rule.value;
   const [label,css]=stateLabels[rule.state];
-  row.append(title,node('p',rule.advice),node('span',label,'tag '+css));
+  row.append(title,node('p',rule.advice),node('span',label,'tag '+css),
+    detailBlock(rule.id+' · '+rule.category+' · valor medido: '+rule.value+
+      (rule.at?' · verificado em '+timestamp(rule.at):'')));
   return row;
+}
+// DESK-63: progresso honesto da verificacao. O preenchimento deriva
+// somente dos itens das 14 regras cujo grupo ja respondeu (grupo
+// recebido conta mesmo quando o item e desconhecido); nenhum
+// percentual e inventado por tempo. Dentro de um ciclo a contagem e
+// monotonica porque grupo so sai de undefined uma vez; nova coleta
+// (setDesktopCycle(null)) zera explicitamente. O texto visivel mostra
+// a contagem, mas o anuncio para leitor de tela muda so no inicio e
+// no fim (sem anunciar cada incremento). Botao "Verificar agora"
+// fica ocupado/desabilitado durante a analise; ao fim o rotulo volta
+// e quem reabilita e o host nativo (page_actions), nunca esta pagina.
+let collectionPhase = 'loading';
+let collectionTerminal = false;
+function renderCollectionProgress(rules) {
+  const total = rules.length;
+  const done = rules.filter(rule => rule.state !== 'pending').length;
+  const unknown = rules.filter(rule => rule.state === 'desconhecido').length;
+  const phase = done < total && !collectionTerminal ? 'loading'
+    : unknown === total || done === 0 ? 'failed'
+    : unknown > 0 || done < total ? 'partial' : 'done';
+  const notice = byId('collection-notice');
+  notice.dataset.state = phase;
+  document.documentElement.dataset.collection = phase;
+  notice.setAttribute('aria-busy', String(phase === 'loading'));
+  const bar = byId('collection-progress');
+  bar.setAttribute('aria-valuemax', String(total));
+  bar.setAttribute('aria-valuenow', String(done));
+  bar.setAttribute('aria-valuetext', done + ' de ' + total + ' itens verificados');
+  byId('collection-progress-fill').style.width = (total ? done * 100 / total : 0) + '%';
+  text('collection-status', phase === 'loading'
+    ? 'Analisando seu PC… ' + done + ' de ' + total + ' itens'
+    : phase === 'failed' ? 'Não foi possível verificar agora.'
+    : phase === 'partial' ? 'Verificação parcial — alguns itens não responderam.'
+    : 'Verificação concluída.');
+  if (phase !== collectionPhase) {
+    collectionPhase = phase;
+    text('collection-announcer', phase === 'loading' ? 'Analisando seu PC…'
+      : phase === 'failed' ? 'Não foi possível verificar agora.'
+      : phase === 'partial' ? 'Verificação parcial — alguns itens não responderam.'
+      : 'Verificação concluída.');
+  }
+  const busy = phase === 'loading';
+  for (const button of document.querySelectorAll('[data-native-action="refresh"]')) {
+    if (busy) { button.disabled = true; button.dataset.busy = 'true'; button.setAttribute('aria-busy', 'true'); button.textContent = 'Verificando…'; }
+    else if (button.dataset.busy === 'true') { delete button.dataset.busy; button.removeAttribute('aria-busy'); button.textContent = 'Verificar agora'; }
+  }
 }
 function renderRules() {
   const rules=catalogue.map(ruleData);
@@ -131,10 +229,7 @@ function renderRules() {
   const av=rules.find(rule=>rule.id==='SEC-002');
   text('metric-antivirus',av.state==='saudavel'||av.state==='elevado'?'Protegido':av.state==='pending'?'Verificando…':av.state==='desconhecido'?'Não foi possível verificar':'Atenção necessária');
   byId('metric-antivirus').className='value '+stateLabels[av.state][1];
-  if (Object.values(groups).every(value=>value!==undefined)) {
-    const unknown=rules.filter(rule=>rule.state==='desconhecido').length;
-    text('collection-status', unknown===14?'Não foi possível verificar agora.':unknown?'Verificação parcial — alguns itens não responderam.':'Verificação concluída.');
-  }
+  renderCollectionProgress(rules);
 }
 for (const button of document.querySelectorAll('[data-rule-filter]')) button.addEventListener('click',()=>{
   selectedFilter=button.dataset.ruleFilter;
@@ -181,7 +276,7 @@ function renderSnapshot() {
   byId('identity-list').replaceChildren(...fields.map(([label,value])=>{
     const row=node('div',undefined,'data-row'); row.append(node('strong',label),node('span',knownText(value)));return row;
   }));
-  text('collection-status',s?'Amostra local recebida; outras fontes em coleta.':snapshotFailure==='timeout'?'Tempo limite da coleta básica; demais fontes em avaliação.':'Coleta básica indisponível; demais fontes em avaliação.');
+  // DESK-63: a faixa de verificacao e do progresso (renderRules).
 }
 window.setDesktopSnapshot=function(value,failure,diagnosis) {
   snapshot=value; snapshotFailure=failure; groups.basic=diagnosis??null; renderSnapshot();renderRules();
@@ -387,8 +482,8 @@ window.setDesktopNetworkDetails=function(value,failure) {
   const result=valid?rows.map(a=>{
     const row=node('div',undefined,'software-entry');
     row.style.overflowWrap='anywhere';
-    row.append(node('strong',knownText(a.Nome)+' · '+states[a.Estado]),node('p','IP: '+describe(a.IPv4)+(a.VelocidadeMbps?' · conexão de até '+a.VelocidadeMbps.toLocaleString('pt-BR')+' Mbps':''),'small muted'),node('p','Roteador: '+describe(a.Gateways)+' · DNS: '+describe(a.Dns),'small muted'));
-    row.title=knownText(a.Tipo)+' · MAC: '+knownText(a.Mac);
+    row.append(node('strong',knownText(a.Nome)+' · '+states[a.Estado]),node('p','IP: '+describe(a.IPv4)+(a.VelocidadeMbps?' · conexão de até '+a.VelocidadeMbps.toLocaleString('pt-BR')+' Mbps':''),'small muted'),node('p','Roteador: '+describe(a.Gateways)+' · DNS: '+describe(a.Dns),'small muted'),
+      detailBlock('Tipo: '+knownText(a.Tipo)+' · MAC: '+knownText(a.Mac)));
     return row;
   }):[];
   if(valid&&!result.length) result.push(node('p',value.Estado==='consultada'?'Nenhum adaptador não loopback encontrado.':'Nenhum adaptador disponível; coleta incompleta.','small muted'));
@@ -696,6 +791,7 @@ let cyclePending = false;
 window.setDesktopCycle=function(summary) {
   if (summary === null) {
     cyclePending = true;
+    collectionTerminal = false;
     clearAlertCenter('Nova coleta em andamento; alertas anteriores ocultos.');
     clearDefenderObservation('Nova coleta em andamento; observações anteriores ocultas.');
     clearSupport('Nova coleta em andamento; prioridades anteriores não representam esta amostra.');
@@ -712,11 +808,13 @@ window.setDesktopCycle=function(summary) {
       const status=byId(id+'-status');
       if (status) status.textContent='Aguardando nova amostra local.';
     }
-    text('collection-status','Nova coleta local em andamento; dados anteriores não representam esta amostra.');
+    // Faixa ja zerada por renderRules acima (0 de 14, analisando).
     return;
   }
   if (!cyclePending) return;
   cyclePending=false;
+  collectionTerminal = true;
+  renderCollectionProgress(catalogue.map(ruleData));
   const item=normalizeHistoryCycle(summary);
   const rules=renderSupport(item);
   renderTrendWindow(item,rules);

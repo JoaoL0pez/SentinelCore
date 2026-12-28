@@ -52,7 +52,8 @@ class DesktopCycleTests(unittest.TestCase):
         self.assertIn("['Hardware','Software','Events','Startup','NetworkDetails','Defender']", begin)
         self.assertIn("(null,'pending')", begin)
         self.assertNotIn('sessionHistory.', begin)
-        self.assertIn('dados anteriores não representam esta amostra', begin)
+        # DESK-63: faixa zerada pelo progresso (0 de 14, analisando).
+        self.assertIn('collectionTerminal = false;', begin)
 
     def test_projection_only_counts_and_time(self):
         summary = self.cycle.split('var summary = new PortableCycle(')[1].split('));')[0]

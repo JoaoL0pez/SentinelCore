@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -113,9 +113,7 @@ internal static class QuarantineManager
                 entry.SessionId.StartsWith("system-", StringComparison.Ordinal))
             {
                 var deep = entry.SessionId.StartsWith("system-", StringComparison.Ordinal)
-                    ? (DeepCleanup.LaunchSystemUndoElevated(entry.SessionId)
-                        ? new DeepUndoResult(true, "concluido", 0, 0)
-                        : new DeepUndoResult(false, "uac-recusado-ou-indisponivel", 0, 0))
+                    ? DeepCleanup.LaunchSystemUndoElevated(entry.SessionId)
                     : DeepCleanup.UndoProduction(entry.SessionId, token);
                 return new(deep.Accepted && deep.Skipped == 0, deep.State, entry.Name);
             }

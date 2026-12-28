@@ -7,6 +7,8 @@ O que funciona nas releases públicas: diagnóstico e vistoria de segurança ao 
 
 Limites honestos: não é antivírus completo, não substitui o Defender, o tempo real não intercepta execução e tem cobertura parcial, e “sem sinais” nunca é garantia de limpo/seguro. Licença Apache-2.0; painel legado removido da árvore atual e créditos preservados (histórico Git anterior ainda contém o material removido).
 
+Acessibilidade (DESK-60, na RC7 preparada e ainda não publicada): detalhe técnico por botão “Ver detalhes” clicável (mouse, toque e teclado, com Esc fechando o detalhe sem cancelar nada), foco de teclado visível, contraste medido nos temas claro/escuro, alto contraste do Windows sem efeitos de luz competindo, opção de texto grande e layout conferido em 820×600. A RC7 preparada não está publicada; a release pública mais recente continua sendo a indicada em Releases.
+
 ## Code signing policy
 
 Os binários atuais **não são assinados digitalmente**; o Windows

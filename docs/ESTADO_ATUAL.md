@@ -1,3 +1,7 @@
+# Estado atual — DESK-60/61 acessibilidade e desenho de homologação (27/12/2026)
+
+Sobre a base DESK-59/RC6 `11c3b45`: detalhe técnico clicável “Ver detalhes” com `aria-expanded` (fim do hover), Esc fecha o detalhe sem cancelar nada, foco visível, contraste WCAG medido e bordas corrigidas, alto contraste sem LED competindo, fonte maior/texto grande e layout 820×600. DESK-61 é somente desenho/critérios de homologação isolada, sem código de ação real e sem gate aberto. Assets RC7 preparados, **não publicados** (sem tag/release/estável); homologação interativa com dados reais e teste do Dev seguem pendentes, UX não declarada fechada sem eles. SignPath aguardando resposta, nada assinado; SEC-01A sem fechamento jurídico. Ver `docs/evidencias/DESK-60-UX-ACESSIBILIDADE.md` e `docs/evidencias/DESK-61-HOMOLOGACAO-ISOLADA-CRITERIOS.md`.
+
 # Estado atual — DESK-59 usabilidade simples (26/12/2026)
 
 Sobre a base DESK-58 `288cd2a` (luz/LED e diálogos no tema, RC6 ainda

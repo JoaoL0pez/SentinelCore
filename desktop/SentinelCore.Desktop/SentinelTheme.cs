@@ -12,8 +12,10 @@ namespace SentinelCore.Desktop;
 // dialogs. Restores the light/LED background shapes (faceted glow,
 // LED dots and beams) over the matte surfaces, in dark and light
 // themes, instead of plain white native windows. High contrast keeps
-// the system palette untouched. Purely visual: no behavior, consent
-// or default changes.
+// the system palette untouched (no LED layer, no brand colors).
+// DESK-60: measured-contrast borders, visible keyboard focus and a
+// minimum base font size. Purely visual: no behavior, consent or
+// default changes.
 internal static class SentinelTheme
 {
     internal static bool CurrentDark = true;
@@ -23,9 +25,9 @@ internal static class SentinelTheme
     internal static (Brush Background, Brush Foreground, Brush Surface,
         Brush Border, Brush Accent) Palette(bool dark) => dark
         ? (Brush(13, 27, 40), Brush(238, 246, 250), Brush(29, 47, 65),
-           Brush(53, 97, 116), Brush(66, 232, 210))
+           Brush(107, 122, 134), Brush(66, 232, 210))
         : (Brush(243, 241, 236), Brush(32, 36, 42), Brush(251, 250, 247),
-           Brush(201, 196, 184), Brush(8, 119, 109));
+           Brush(133, 125, 107), Brush(8, 119, 109));
 
     // LED/light shapes layer: faceted translucent polygons, glowing
     // beams and LED dots in the lower-right, behind the content.
@@ -100,10 +102,27 @@ internal static class SentinelTheme
     internal static void Apply(Window window, bool dark)
     {
         CurrentDark = dark;
+        // DESK-60: high contrast = system colors only. Returning here
+        // keeps the LED layer, brand palette and caption colors out,
+        // so nothing competes with the user's chosen scheme.
         if (SystemParameters.HighContrast) return;
         var (background, foreground, surface, border, accent) = Palette(dark);
         window.Background = background;
         window.Foreground = foreground;
+        if (window.FontSize < 14) window.FontSize = 14;
+        // Visible keyboard focus on every themed control: a 2px ring
+        // in the focus color (dark #E5C07B / light #8A5A12, both
+        // measured above 3:1 against the window surfaces).
+        var focusBrush = dark ? Brush(229, 192, 123) : Brush(138, 90, 18);
+        var focusTemplate = new ControlTemplate();
+        var focusBorder = new FrameworkElementFactory(typeof(Border));
+        focusBorder.SetValue(Border.BorderBrushProperty, focusBrush);
+        focusBorder.SetValue(Border.BorderThicknessProperty, new Thickness(2));
+        focusBorder.SetValue(Border.MarginProperty, new Thickness(-4));
+        focusBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
+        focusTemplate.VisualTree = focusBorder;
+        var focusStyle = new Style();
+        focusStyle.Setters.Add(new Setter(Control.TemplateProperty, focusTemplate));
         Style ControlStyle(Type type)
         {
             var style = new Style(type);
@@ -114,6 +133,11 @@ internal static class SentinelTheme
                 new Thickness(1)));
             style.Setters.Add(new Setter(Control.PaddingProperty,
                 new Thickness(10, 6, 10, 6)));
+            style.Setters.Add(new Setter(
+                FrameworkElement.FocusVisualStyleProperty, focusStyle));
+            if (type == typeof(Button))
+                style.Setters.Add(new Setter(
+                    FrameworkElement.MinHeightProperty, 36d));
             return style;
         }
         window.Resources[typeof(Button)] = ControlStyle(typeof(Button));
@@ -124,6 +148,8 @@ internal static class SentinelTheme
         check.Setters.Add(new Setter(Control.ForegroundProperty, foreground));
         check.Setters.Add(new Setter(Control.MarginProperty,
             new Thickness(0, 3, 0, 3)));
+        check.Setters.Add(new Setter(
+            FrameworkElement.FocusVisualStyleProperty, focusStyle));
         window.Resources[typeof(CheckBox)] = check;
         var text = new Style(typeof(TextBlock));
         text.Setters.Add(new Setter(TextBlock.ForegroundProperty, foreground));
