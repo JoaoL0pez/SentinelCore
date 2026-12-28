@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Net;
+using System.Security.Principal;
 using SentinelCore.Desktop;
 
 // Fixed test-child entry point. No shell, user-supplied executable or production endpoint.
@@ -26,6 +27,18 @@ if (args.Length != 0)
     return 1;
 }
 
+
+// Elevated token (e.g. GitHub windows-latest): only the suites that require a
+// non-elevated interactive token are skipped, each test declared as SKIP with
+// its real name and counted in the suite summary. Everything else runs.
+bool elevatedToken = OperatingSystem.IsWindows() &&
+    new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
+void SkipSuite(string summary, params string[] labels)
+{
+    for (int i = 0; i < labels.Length; i++)
+        Console.WriteLine($"SKIP: {i + 1:00}/{labels.Length} {labels[i]} (elevated token; requires non-elevated)");
+    Console.WriteLine(summary);
+}
 // Deterministic test fixtures; the production WMI adapter is never invoked here.
 var queries = new List<string>();
 string mode = "good";
@@ -189,9 +202,31 @@ try
     Console.WriteLine("DESK-03E network: 10 tests passed.");
     SentinelCore.ReadTests.IpcContractTests.Run();
     SentinelCore.ReadTests.IpcLabTests.RunAsync().GetAwaiter().GetResult();
-    SentinelCore.ReadTests.WindowsPipeLabTests.RunAsync().GetAwaiter().GetResult();
-    await SentinelCore.ReadTests.WindowsPipeLabTests.RunPeerTestsAsync();
-    await SentinelCore.ReadTests.WindowsPipeLabTests.RunIsolationTestsAsync();
+    if (elevatedToken)
+    {
+        SkipSuite("DESK-04C2A pipe: 10 tests skipped (elevated token).",
+            "real non-elevated token with nonzero session and logon SID", "first-instance collision rejected",
+            "generic write denied by logon DACL", "local handles and OS endpoint PIDs verified",
+            "typed simulated roundtrip over real pipe", "oversized header rejected without payload",
+            "truncated frame rejected after disconnect", "mismatched response rejected",
+            "pending connection cancellation", "pending read cancellation");
+        SkipSuite("DESK-04C2B peers: 8 tests skipped (elevated token).",
+            "distinct live processes and OS tokens with simulated roundtrip",
+            "child denies unexpected server PID before application data",
+            "server denies unexpected client PID", "real session evidence compared against wrong expectation",
+            "real user evidence compared against wrong expectation", "invalid public preamble rejected without application decoding",
+            "child disconnects before identification", "anonymous pipe token rejected without fallback");
+        SkipSuite("DESK-04C3 isolation: 3 tests skipped (elevated token).",
+            "probe target constrained to disposable pipe and explicit private IPv4",
+            "actual distinct same-logon claimant rejected before application decoding",
+            "actual server differs from separate live expected process and is denied");
+    }
+    else
+    {
+        SentinelCore.ReadTests.WindowsPipeLabTests.RunAsync().GetAwaiter().GetResult();
+        await SentinelCore.ReadTests.WindowsPipeLabTests.RunPeerTestsAsync();
+        await SentinelCore.ReadTests.WindowsPipeLabTests.RunIsolationTestsAsync();
+    }
     SentinelCore.ReadTests.OperationAuthorizationLabTests.Run();
     SentinelCore.ReadTests.OperationAuditLabTests.Run();
     SentinelCore.ReadTests.HardwareTests.Run();
@@ -247,7 +282,16 @@ try
     SentinelCore.ReadTests.MaintenanceReviewTests.Run();
     SentinelCore.ReadTests.MaintenanceIdentityTests.RunBatchFixture();
     SentinelCore.ReadTests.MaintenanceIdentityTests.RunPolicyFixture();
-    await SentinelCore.ReadTests.WindowsPipeLabTests.RunMaintenanceLeaseFixtureAsync();
+    if (elevatedToken)
+        SkipSuite("DESK-13M/N maintenance identity lease fixture: 10 tests skipped (elevated token).",
+            "real interactive non elevated process token", "fresh token evidence matches review",
+            "wrong user logon and session evidence rejected", "invalid fixture bootstrap refused",
+            "distinct process denied while reservation held", "independent fixture reservation admitted",
+            "reservation retained across observations", "fresh process admitted after release",
+            "live child token matches and parent sees held reservation",
+            "fresh reservation after owned child termination");
+    else
+        await SentinelCore.ReadTests.WindowsPipeLabTests.RunMaintenanceLeaseFixtureAsync();
     SentinelCore.ReadTests.MaintenanceIdentityTests.RunIntegratedFixture();
     SentinelCore.ReadTests.MaintenanceRootGuardTests.Run();
     SentinelCore.ReadTests.MaintenanceAdmissionTests.Run();

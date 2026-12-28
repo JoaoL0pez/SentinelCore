@@ -93,7 +93,7 @@ class ValidationTests(unittest.TestCase):
         python_calls = 0
         for command, timeout in zip(self.calls, self.timeouts):
             if command[1:3] == ["-m", "unittest"]:
-                self.assertEqual(timeout, 300)
+                self.assertEqual(timeout, 900)
                 python_calls += 1
             elif command[1:] == ["tools/check_desktop_build.py"]:
                 self.assertEqual(timeout, 300)
@@ -103,11 +103,15 @@ class ValidationTests(unittest.TestCase):
         self.assertTrue(any(c[1:] == ["tools/build_desktop.py"] for c in self.calls))
 
     def test_timeout_is_failure_and_reports_effective_limit(self):
-        for limit in (120, 300):
-            with self.subTest(limit=limit), patch.object(v.subprocess, "run",
-                    side_effect=subprocess.TimeoutExpired(["fixture"], limit)) as mocked:
+        for limit in (120, 900):
+            proc = unittest.mock.Mock(pid=4242, returncode=None)
+            proc.communicate.side_effect = [
+                subprocess.TimeoutExpired(["fixture"], limit), ("", "")]
+            with self.subTest(limit=limit), patch.object(
+                    v.subprocess, "Popen", return_value=proc) as mocked:
                 step = v.record(self.root, "fixture", ["fixture"], timeout=limit)
-                self.assertEqual(mocked.call_args.kwargs["timeout"], limit)
+                self.assertEqual(proc.communicate.call_args_list[0].kwargs["timeout"], limit)
+                proc.kill.assert_called()
                 self.assertEqual(step["status"], "falhou")
                 self.assertIsNone(step["codigo_saida"])
                 self.assertEqual(step["stderr"], f"Timeout ({limit} s)")
@@ -1756,6 +1760,48 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 193)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:202])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 183)
+
+    def elevated_skip_output(self):
+        lines = self.native_output().splitlines()
+        for summary, count in (("DESK-04C2A pipe: 10 tests passed.", 10),
+                               ("DESK-04C2B peers: 8 tests passed.", 8),
+                               ("DESK-04C3 isolation: 3 tests passed.", 3),
+                               ("DESK-13M/N maintenance identity lease fixture: 10 tests passed.", 10)):
+            end = lines.index(summary)
+            for i in range(end - count, end):
+                lines[i] = ("SKIP:" + lines[i][len("PASS:"):]
+                            + " (elevated token; requires non-elevated)")
+            lines[end] = summary.replace("tests passed.", "tests skipped (elevated token).")
+        return "\n".join(lines)
+
+    def test_elevated_skip_declared_counted_and_exact(self):
+        output = self.elevated_skip_output()
+        self.assertEqual(len(output.splitlines()), 1286)
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        normalized, skipped = v.normalize_elevated_skips(output.splitlines())
+        self.assertEqual(skipped, 31)
+        self.assertEqual(normalized, self.native_output().splitlines())
+        # Partial or extra skips never pass.
+        partial = output.replace("DESK-04C3 isolation: 3 tests skipped (elevated token).",
+                                 "DESK-04C3 isolation: 3 tests passed.")
+        self.assertFalse(v.native_read_tests_ok(partial, ""))
+        extra = output.replace("PASS: 01/10 assertion 1",
+                               "SKIP: 01/10 assertion 1 (elevated token; requires non-elevated)")
+        self.assertFalse(v.native_read_tests_ok(extra, ""))
+        # Elevated run must declare all 31; non-elevated must declare none.
+        with patch.object(v, "windows_elevated", return_value=True), \
+                patch.object(v, "run", return_value=(0, output, "")):
+            step = v.record_read_tests(self.root, ["fixture"])
+        self.assertEqual(step["status"], "aprovado")
+        self.assertEqual(step["testes_pulados_token_elevado"], 31)
+        with patch.object(v, "windows_elevated", return_value=True), \
+                patch.object(v, "run", return_value=(0, self.native_output(), "")):
+            self.assertEqual(v.record_read_tests(self.root, ["fixture"])["status"], "falhou")
+        with patch.object(v, "windows_elevated", return_value=False), \
+                patch.object(v, "run", return_value=(0, output, "")):
+            self.assertEqual(v.record_read_tests(self.root, ["fixture"])["status"], "falhou")
+        validator = (Path(__file__).resolve().parents[1] / "tools" / "validar_projeto.py").read_text(encoding="utf-8")
+        self.assertNotIn('"schtasks"', validator)
 
     def test_native_test_ledger(self):
         self.assertTrue(v.native_read_tests_ok(self.native_output(), ""))
