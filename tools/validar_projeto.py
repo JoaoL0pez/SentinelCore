@@ -8,6 +8,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import time
 from contexto_integridade import fingerprint, desktop_bundle_hash, service_bundle_hash, SERVICE_PROJECT
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,6 +36,63 @@ def record(root, name, command, verify=lambda out, err: True, *, timeout=TIMEOUT
     status = "aprovado" if code == 0 and verify(out, err) else "falhou"
     return dict(id=name, status=status, codigo_saida=code, stdout=out, stderr=err)
 
+
+def windows_elevated():
+    """True only on Windows with an elevated (administrator) token."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
+
+
+def run_read_tests(root, command, *, timeout=TIMEOUT):
+    """ReadTests requires a non-elevated interactive token by design (IPC lab
+    and lease fixtures reject elevated tokens). CI runners such as GitHub
+    windows-latest run elevated, so relaunch this step through a scheduled
+    task with /RL LIMITED (least-privilege token) and capture its real
+    stdout/stderr/exit code. No test is skipped or weakened."""
+    if not windows_elevated():
+        return run(root, command, timeout=timeout)
+    task = f"SentinelCoreValidateReadTests-{__import__('os').getpid()}"
+    with tempfile.TemporaryDirectory(prefix="sentinelcore-readtests-") as tmp:
+        tmp = Path(tmp)
+        out_file, err_file, code_file = tmp/"out.txt", tmp/"err.txt", tmp/"code.txt"
+        batch = tmp/"run.cmd"
+        joined = subprocess.list2cmdline(command)
+        batch.write_text(
+            "@echo off\r\n"
+            f'cd /d "{root}"\r\n'
+            f'{joined} > "{out_file}" 2> "{err_file}"\r\n'
+            f'echo %ERRORLEVEL% > "{code_file}"\r\n', encoding="utf-8")
+        create = run(root, ["schtasks", "/create", "/tn", task, "/tr",
+                            f'cmd /c "{batch}"', "/sc", "once", "/st", "00:00",
+                            "/rl", "limited", "/f"], timeout=60)
+        if create[0] != 0:
+            return None, "", f"schtasks create failed: {create[1]} {create[2]}".strip()
+        try:
+            started = run(root, ["schtasks", "/run", "/tn", task], timeout=60)
+            if started[0] != 0:
+                return None, "", f"schtasks run failed: {started[1]} {started[2]}".strip()
+            deadline = time.monotonic() + timeout
+            while time.monotonic() < deadline and not code_file.is_file():
+                time.sleep(1)
+            if not code_file.is_file():
+                return None, "", f"Timeout ({timeout} s) waiting non-elevated ReadTests"
+            code = int(code_file.read_text(encoding="utf-8", errors="replace").strip() or "1")
+            out = out_file.read_text(encoding="utf-8", errors="replace") if out_file.is_file() else ""
+            err = err_file.read_text(encoding="utf-8", errors="replace") if err_file.is_file() else ""
+            return code, out, err
+        finally:
+            run(root, ["schtasks", "/delete", "/tn", task, "/f"], timeout=60)
+
+
+def record_read_tests(root, command):
+    code, out, err = run_read_tests(root, command)
+    status = "aprovado" if code == 0 and native_read_tests_ok(out, err) else "falhou"
+    return dict(id="desktop_read_tests", status=status, codigo_saida=code, stdout=out, stderr=err)
 
 def blocked(name, reason):
     return dict(id=name, status="bloqueado", motivo=reason)
@@ -983,7 +1042,7 @@ def validate(root, powershell, allow_bypass=False):
             command = ["dotnet", "run", "--project", native_project, "-c", "Release", "--no-launch-profile"]
             if service_present:
                 command.append("--no-build")
-            steps.append(record(root, "desktop_read_tests", command, native_read_tests_ok))
+            steps.append(record_read_tests(root, command))
     if service_digest is not None and (service_bundle_hash(root) != service_digest
                                        or service_bundle_hash(root, copied=True) != service_digest):
         steps.append(blocked("service_lab_artifact_context", "Pacote ServiceLab mudou apos o build."))
