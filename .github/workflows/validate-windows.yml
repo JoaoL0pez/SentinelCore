@@ -1,10 +1,16 @@
 name: Validate Windows
 on:
   push:
-    branches: [bloco1-estabilizacao]
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   validate:
     runs-on: windows-latest
@@ -32,7 +38,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: bloco1-validacao-${{ github.sha }}
+          name: validacao-${{ github.sha }}
           path: |
             validacao.json
             validacao-console-ci.txt
