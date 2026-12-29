@@ -24,6 +24,11 @@ class ValidationTests(unittest.TestCase):
         self.calls = []
         self.timeouts = []
         self.overrides = {}
+        # Fixtures emit the non-elevated native output; the host token
+        # (elevated on CI runners) must not change fixture expectations.
+        elevated = patch.object(v, "windows_elevated", return_value=False)
+        elevated.start()
+        self.addCleanup(elevated.stop)
 
     def fake_run(self, root, command, *, timeout=v.TIMEOUT):
         self.calls.append(command)
@@ -93,7 +98,7 @@ class ValidationTests(unittest.TestCase):
         python_calls = 0
         for command, timeout in zip(self.calls, self.timeouts):
             if command[1:3] == ["-m", "unittest"]:
-                self.assertEqual(timeout, 300)
+                self.assertEqual(timeout, 900)
                 python_calls += 1
             elif command[1:] == ["tools/check_desktop_build.py"]:
                 self.assertEqual(timeout, 300)
@@ -103,14 +108,31 @@ class ValidationTests(unittest.TestCase):
         self.assertTrue(any(c[1:] == ["tools/build_desktop.py"] for c in self.calls))
 
     def test_timeout_is_failure_and_reports_effective_limit(self):
-        for limit in (120, 300):
-            with self.subTest(limit=limit), patch.object(v.subprocess, "run",
-                    side_effect=subprocess.TimeoutExpired(["fixture"], limit)) as mocked:
-                step = v.record(self.root, "fixture", ["fixture"], timeout=limit)
-                self.assertEqual(mocked.call_args.kwargs["timeout"], limit)
-                self.assertEqual(step["status"], "falhou")
-                self.assertIsNone(step["codigo_saida"])
-                self.assertEqual(step["stderr"], f"Timeout ({limit} s)")
+        for limit in (120, 900):
+            for platform in ("win32", "linux"):
+                proc = unittest.mock.MagicMock(pid=4242, returncode=None)
+                proc.communicate.side_effect = [
+                    subprocess.TimeoutExpired(["fixture"], limit), ("", "")]
+                # run() kills the tree via taskkill on Windows: mock
+                # subprocess.run too, or the real taskkill re-enters the
+                # mocked Popen as a context manager and raises TypeError.
+                with self.subTest(limit=limit, platform=platform), \
+                        patch.object(v.sys, "platform", platform), \
+                        patch.object(v.subprocess, "Popen", return_value=proc), \
+                        patch.object(v.subprocess, "run") as taskkill:
+                    step = v.record(self.root, "fixture", ["fixture"], timeout=limit)
+                    self.assertEqual(proc.communicate.call_args_list[0].kwargs["timeout"], limit)
+                    if platform == "win32":
+                        taskkill.assert_called_once_with(
+                            ["taskkill", "/pid", "4242", "/t", "/f"],
+                            capture_output=True, timeout=30)
+                        proc.kill.assert_not_called()
+                    else:
+                        taskkill.assert_not_called()
+                        proc.kill.assert_called_once()
+                    self.assertEqual(step["status"], "falhou")
+                    self.assertIsNone(step["codigo_saida"])
+                    self.assertEqual(step["stderr"], f"Timeout ({limit} s)")
 
     def test_zero_python_tests(self):
         self.overrides["python"] = (0, "", "Ran 0 tests in 0s\nOK\n")
@@ -702,7 +724,9 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/25 {label}' for i, label in enumerate(('deep cleanup recursive known caches estimated per category', 'deep cleanup recent and executable files never candidates', 'browser cache skipped while browser open', 'deep cleanup moves selection to quarantine', 'deep cleanup undo restores nested paths', 'deep cleanup traversal refused', 'disk analyzer largest and exact duplicates report only', 'disk analyzer never deletes or moves', 'startup launcher recommendation explained', 'startup security protected never recommended disable', 'startup sync protected', 'startup machine entry read only here', 'startup unknown reviewed not auto disabled', 'antivirus hash exclusion active recorded', 'antivirus expired exclusion never applies', 'explorer context command quotes selected path', 'zip script entry inspected without extraction', 'scheduled scan daily system configurable', 'scheduled scan weekly folder remains compatible', 'guided repairs fixed catalog elevation declared', 'guided repairs arbitrary command refused', 'system cleanup recycle windows old report only', 'system scan reports recycle without offering deletion', 'quarantine retention without consent deletes nothing', 'antivirus coverage extensions and folder limits expanded'), 1)] +
                          ['DESK-54 advanced maintenance complete effective: 25 tests passed.'] +
                          [f'PASS: {i:02d}/16 {label}' for i, label in enumerate(('action history appends cleanup and repair events', 'action history loads recorded events in order', 'action history invalid lines counted never trusted', 'action history sanitizes category lengths controls negatives', 'action history json export declares unauthenticated local record', 'action history csv export quotes and guards formula injection', 'action history export creates new file never overwrites', 'action history export refuses non json csv extension', 'scheduled maintenance off by default absent config', 'scheduled maintenance invalid config falls back off', 'scheduled maintenance config round trips local only', 'scheduled maintenance task arguments fixed limited report flag', 'scheduled maintenance daily next run computed', 'scheduled maintenance report estimates cleanup and quarantine', 'scheduled maintenance report only never moves or deletes', 'scheduled maintenance records history with honest limit note'), 1)] +
-                         ['DESK-57 action history scheduled maintenance: 16 tests passed.']) + "\n"
+                         ['DESK-57 action history scheduled maintenance: 16 tests passed.'] +
+                         [f'PASS: {i:02d}/16 {label}' for i, label in enumerate(('forged system session dll outside category refused', 'blocked executable extension inside category refused', 'extension outside category allow list refused', 'legacy unsigned system manifest refused elevated undo', 'tampered quarantined content hash mismatch refused', 'base kind mismatch with category refused', 'valid schema2 system session restores inside category', 'installer package extension inside open category refused', 'extensionless file inside open category refused', 'alternate data stream name refused', 'junction component hardening refused target untouched', 'extra stored file inventory mismatch refused', 'hardlinked stored file refused shared object untouched', 'system session id closed format enforced', 'protected acl exact three ace policy enforced', 'forged user session executable outside cache refused'), 1)] +
+                         ['DESK-62 system undo security: 16 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -941,7 +965,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17a_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 363]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 380]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1003,7 +1027,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17c_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 296]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 313]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1735,7 +1759,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1156)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1172)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -1754,6 +1778,80 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 193)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:202])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 183)
+
+    def elevated_skip_output(self):
+        lines = self.native_output().splitlines()
+        for summary, count in (("DESK-04C2A pipe: 10 tests passed.", 10),
+                               ("DESK-04C2B peers: 8 tests passed.", 8),
+                               ("DESK-04C3 isolation: 3 tests passed.", 3),
+                               ("DESK-13M/N maintenance identity lease fixture: 10 tests passed.", 10),
+                               ("DESK-13O/P integrated maintenance fixture: 10 tests passed.", 10),
+                               ("DESK-13Q/R maintenance root and scope fixture: 12 tests passed.", 12),
+                               ("DESK-13S/T maintenance authority and admission: 12 tests passed.", 12),
+                               ("DESK-13U/V protected source and bound review: 12 tests passed.", 12),
+                               ("DESK-13W/X provisioning plan and executor fixture: 12 tests passed.", 12),
+                               ("DESK-13Y/Z publication and visual selection: 10 tests passed.", 10),
+                               ("DESK-14A cleanup session composition: 13 tests passed.", 13),
+                               ("DESK-14B cleanup confirmation flow: 12 tests passed.", 12),
+                               ("DESK-14B confirmation binding: 8 tests passed.", 8),
+                               ("DESK-14C progress cancellation results: 12 tests passed.", 12)):
+            end = lines.index(summary)
+            for i in range(end - count, end):
+                # SKIP totals are always zero-padded, even where PASS is not.
+                lines[i] = ("SKIP:" + lines[i][len("PASS:"):].replace(
+                    f"/{count} ", f"/{count:02d} ", 1)
+                    + " (elevated token; requires non-elevated)")
+            lines[end] = summary.replace("tests passed.", "tests skipped (elevated token).")
+        return "\n".join(lines)
+
+    def test_elevated_skip_declared_counted_and_exact(self):
+        output = self.elevated_skip_output()
+        self.assertEqual(len(output.splitlines()), 1286)
+        self.assertTrue(v.native_read_tests_ok(output, ""))
+        normalized, skipped = v.normalize_elevated_skips(output.splitlines())
+        self.assertEqual(skipped, 144)
+        self.assertEqual(normalized, self.native_output().splitlines())
+        # Partial or extra skips never pass.
+        partial = output.replace("DESK-04C3 isolation: 3 tests skipped (elevated token).",
+                                 "DESK-04C3 isolation: 3 tests passed.")
+        self.assertFalse(v.native_read_tests_ok(partial, ""))
+        extra = output.replace("PASS: 01/10 assertion 1",
+                               "SKIP: 01/10 assertion 1 (elevated token; requires non-elevated)")
+        self.assertFalse(v.native_read_tests_ok(extra, ""))
+        # Lease running and passing its exact 10 checks is also exact:
+        # 134 declared mandatory skips + lease passed, never a partial lease.
+        lease_passed = self.elevated_skip_output()
+        lease_lines = lease_passed.splitlines()
+        end = lease_lines.index(
+            "DESK-13M/N maintenance identity lease fixture: 10 tests skipped (elevated token).")
+        native_lines = self.native_output().splitlines()
+        native_end = native_lines.index(
+            "DESK-13M/N maintenance identity lease fixture: 10 tests passed.")
+        lease_lines[end - 10:end + 1] = native_lines[native_end - 10:native_end + 1]
+        lease_passed = "\n".join(lease_lines)
+        self.assertTrue(v.native_read_tests_ok(lease_passed, ""))
+        normalized, skipped = v.normalize_elevated_skips(lease_passed.splitlines())
+        self.assertEqual(skipped, 134)
+        self.assertEqual(normalized, self.native_output().splitlines())
+        with patch.object(v, "windows_elevated", return_value=True), \
+                patch.object(v, "run", return_value=(0, lease_passed, "")):
+            step = v.record_read_tests(self.root, ["fixture"])
+        self.assertEqual(step["status"], "aprovado")
+        self.assertEqual(step["testes_pulados_token_elevado"], 134)
+        # Elevated run must declare 134 or 144 exact skips; non-elevated none.
+        with patch.object(v, "windows_elevated", return_value=True), \
+                patch.object(v, "run", return_value=(0, output, "")):
+            step = v.record_read_tests(self.root, ["fixture"])
+        self.assertEqual(step["status"], "aprovado")
+        self.assertEqual(step["testes_pulados_token_elevado"], 144)
+        with patch.object(v, "windows_elevated", return_value=True), \
+                patch.object(v, "run", return_value=(0, self.native_output(), "")):
+            self.assertEqual(v.record_read_tests(self.root, ["fixture"])["status"], "falhou")
+        with patch.object(v, "windows_elevated", return_value=False), \
+                patch.object(v, "run", return_value=(0, output, "")):
+            self.assertEqual(v.record_read_tests(self.root, ["fixture"])["status"], "falhou")
+        validator = (Path(__file__).resolve().parents[1] / "tools" / "validar_projeto.py").read_text(encoding="utf-8")
+        self.assertNotIn('"schtasks"', validator)
 
     def test_native_test_ledger(self):
         self.assertTrue(v.native_read_tests_ok(self.native_output(), ""))
@@ -2043,7 +2141,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1156)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1172)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

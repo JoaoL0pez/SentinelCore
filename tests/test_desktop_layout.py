@@ -84,9 +84,15 @@ class DesktopLayoutTests(unittest.TestCase):
         actions = [b for b in self.parser.buttons if 'data-page' not in b and 'data-filter' not in b and 'data-rule-filter' not in b and 'data-visual-preference' not in b]
         shortcuts = [b for b in actions if 'data-local-page' in b]
         self.assertEqual([b['data-local-page'] for b in shortcuts], ['seguranca','diagnostico'])
-        self.assertEqual(len([b for b in actions if 'data-native-action' not in b and 'data-local-page' not in b]), 0)
+        # DESK-60: o unico botao estatico sem acao nativa e o
+        # "Ver detalhes" clicavel do cartao principal.
+        details = [b for b in actions if b.get('class') == 'detail-toggle']
+        self.assertEqual(len(details), 1)
+        self.assertEqual(details[0].get('aria-expanded'), 'false')
+        self.assertEqual(details[0].get('aria-controls'), 'hero-detail')
+        self.assertEqual(len([b for b in actions if 'data-native-action' not in b and 'data-local-page' not in b and b.get('class') != 'detail-toggle']), 0)
         self.assertEqual(len([b for b in actions if 'data-native-action' in b]), 33)
-        self.assertTrue(all('disabled' in b for b in actions if 'data-local-page' not in b))
+        self.assertTrue(all('disabled' in b for b in actions if 'data-local-page' not in b and b.get('class') != 'detail-toggle'))
         self.assertTrue(all('disabled' not in b for b in shortcuts))
 
     def test_contract_matches_all_native_rule_ids(self):

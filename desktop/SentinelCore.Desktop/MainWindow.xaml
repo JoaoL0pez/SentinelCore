@@ -23,8 +23,9 @@
                 <Setter TargetName="ButtonSurface" Property="Background" Value="#14545D" />
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="#42E8D2" />
-                <Setter TargetName="ButtonSurface" Property="BorderThickness" Value="2" />
+                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="#E5C07B" />
+                <Setter TargetName="ButtonSurface" Property="BorderThickness" Value="3" />
+                <Setter TargetName="ButtonSurface" Property="Background" Value="#24556B" />
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="ButtonSurface" Property="Background" Value="#142C3B" />

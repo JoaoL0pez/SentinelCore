@@ -1,5 +1,8 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
@@ -38,8 +41,11 @@ internal static class DeepCleanup
     internal const string SystemUndoFlag = "--desfazer-limpeza-sistema";
     private const string ManifestName = "manifesto.json";
     private static readonly string[] BlockedExtensions =
-        [".exe", ".dll", ".sys", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".js",
-         ".jse", ".wsf", ".scr", ".com", ".jar", ".lnk", ".url", ".reg", ".ocx", ".cpl"];
+        [".exe", ".dll", ".sys", ".msi", ".msix", ".appx", ".bat", ".cmd",
+         ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh",
+         ".sct", ".hta", ".scr", ".com", ".pif", ".jar", ".lnk", ".url",
+         ".reg", ".ocx", ".cpl", ".msc", ".msp", ".gadget", ".scf", ".shb",
+         ".ins", ".isp", ".lib", ".mde", ".nsh", ".vb", ".vxd", ".wsc", ".xnk"];
     private const FileAttributes Excluded = FileAttributes.System | FileAttributes.ReadOnly |
         FileAttributes.Encrypted | FileAttributes.ReparsePoint | FileAttributes.Directory;
 
@@ -153,6 +159,7 @@ internal static class DeepCleanup
         var parts = relative.Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
             StringSplitOptions.RemoveEmptyEntries);
         return parts.Length > 0 && parts.All(p => p is not ("." or "..") &&
+            !p.Contains(':') && !p.EndsWith('.') && !p.EndsWith(' ') &&
             p.IndexOfAny(Path.GetInvalidFileNameChars()) < 0);
     }
 
@@ -281,7 +288,8 @@ internal static class DeepCleanup
                             !EligibleFile(file, category.MinimumAgeDays,
                                 category.Extensions, now)) continue;
                         var relative = Path.GetRelativePath(root, file.FullName);
-                        if (!SafeRelative(relative)) continue;
+                        if (!SafeRelative(relative) ||
+                            !AncestorsSafe(root, file.FullName)) continue;
                         candidates.Add(new(category.Id, category.BaseKind,
                             relative, file.Length));
                         if (candidates.Count >= MaxFiles) { truncated = true; break; }
@@ -311,10 +319,22 @@ internal static class DeepCleanup
         if (candidate.CategoryId != category.Id ||
             candidate.BaseKind != category.BaseKind ||
             !SafeRelative(candidate.RelativePath) || candidate.Bytes < 0) return false;
-        return category.Patterns.SelectMany(p => ExpandPattern(root, p)).Any(prefix =>
-            candidate.RelativePath.StartsWith(
-                prefix.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,
-                StringComparison.OrdinalIgnoreCase));
+        // Pattern match without touching the filesystem: undo must keep
+        // working (and keep refusing forgeries) even if the cache folder
+        // was deleted after quarantine. "*" matches exactly one segment.
+        return category.Patterns.Any(pattern =>
+        {
+            var wanted = pattern.Split(
+                [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
+                StringSplitOptions.RemoveEmptyEntries);
+            var actual = candidate.RelativePath.Split(
+                [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
+                StringSplitOptions.RemoveEmptyEntries);
+            return actual.Length > wanted.Length && wanted
+                .Select((part, i) => part == "*" || string.Equals(part,
+                    actual[i], StringComparison.OrdinalIgnoreCase))
+                .All(match => match);
+        });
     }
 
     internal static DeepCleanupResult Execute(IReadOnlyDictionary<string, string> roots,
@@ -328,9 +348,9 @@ internal static class DeepCleanup
                 .Distinct(StringComparer.OrdinalIgnoreCase).Count() != selection.Count)
             return new(false, "selecao-invalida", null, 0, 0, 0);
         var sessionId = "deep-" + now.UtcDateTime.ToString("yyyyMMddHHmmss") + "-" +
-            Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
+            Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
         var sessionDir = Path.Combine(quarantineRoot, sessionId);
-        var moved = new List<DeepCandidate>();
+        var moved = new List<(DeepCandidate Item, string Sha256)>();
         var skipped = 0;
         try
         {
@@ -364,13 +384,14 @@ internal static class DeepCleanup
                         catch { }
                         skipped++; continue;
                     }
-                    moved.Add(item);
+                    moved.Add((item, HashFile(target)));
                 }
                 catch (OperationCanceledException) { throw; }
                 catch { skipped++; }
             }
             WriteManifest(sessionDir, sessionId, "deep-user-known-caches", moved
-                .Select(m => (m.CategoryId, m.RelativePath, m.Bytes, m.BaseKind)));
+                .Select(m => (m.Item.CategoryId, m.Item.RelativePath, m.Item.Bytes,
+                    m.Item.BaseKind, m.Sha256)));
             progress?.Invoke(selection.Count, selection.Count);
         }
         catch (OperationCanceledException)
@@ -378,16 +399,17 @@ internal static class DeepCleanup
             try
             {
                 WriteManifest(sessionDir, sessionId, "deep-user-known-caches-cancelled", moved
-                    .Select(m => (m.CategoryId, m.RelativePath, m.Bytes, m.BaseKind)));
+                    .Select(m => (m.Item.CategoryId, m.Item.RelativePath, m.Item.Bytes,
+                        m.Item.BaseKind, m.Sha256)));
             }
             catch { }
             return new(moved.Count > 0, "cancelado", sessionId, moved.Count,
-                skipped, moved.Sum(m => m.Bytes));
+                skipped, moved.Sum(m => m.Item.Bytes));
         }
         catch { return new(false, "indisponivel", sessionId, moved.Count, skipped,
-            moved.Sum(m => m.Bytes)); }
+            moved.Sum(m => m.Item.Bytes)); }
         return new(true, skipped == 0 ? "concluido" : "parcial", sessionId,
-            moved.Count, skipped, moved.Sum(m => m.Bytes));
+            moved.Count, skipped, moved.Sum(m => m.Item.Bytes));
     }
 
     internal static DeepCleanupResult ExecuteProduction(
@@ -401,36 +423,240 @@ internal static class DeepCleanup
                 DateTimeOffset.UtcNow, token, progress);
     }
 
-    private static void WriteManifest(string sessionDir, string sessionId, string scope,
-        IEnumerable<(string Category, string Name, long Bytes, string BaseKind)> moved)
+    internal static string HashFile(string path)
     {
-        var manifest = new
-        {
-            sessionId, createdUtc = DateTimeOffset.UtcNow.ToString("o"), scope,
-            reversible = true,
-            moved = moved.Select(m => new
-            { category = m.Category, name = m.Name, bytes = m.Bytes, baseKind = m.BaseKind })
-                .ToArray()
-        };
-        File.WriteAllText(Path.Combine(sessionDir, ManifestName),
-            JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }),
-            new UTF8Encoding(false));
+        using var stream = File.OpenRead(path);
+        return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
     }
 
-    internal static DeepUndoResult Undo(IReadOnlyDictionary<string, string> roots,
-        string quarantineRoot, string sessionId, CancellationToken token)
+    private static void WriteManifest(string sessionDir, string sessionId, string scope,
+        IEnumerable<(string Category, string Name, long Bytes, string BaseKind,
+            string Sha256)> moved)
     {
-        if (sessionId != Path.GetFileName(sessionId) ||
-            !(sessionId.StartsWith("deep-", StringComparison.Ordinal) ||
-              sessionId.StartsWith("system-", StringComparison.Ordinal)))
-            return new(false, "sessao-invalida", 0, 0);
-        var sessionDir = Path.Combine(quarantineRoot, sessionId);
-        var restored = 0; var skipped = 0;
+        // DESK-62: schema 2 binds every quarantined file to its SHA-256.
+        // The elevated system undo additionally requires a protected ACL
+        // (see EnsureSystemQuarantineRoot) and revalidates category,
+        // destination and extension against the closed catalog, so a
+        // forged or tampered manifest cannot plant executables.
+        var manifest = new
+        {
+            schema = 2, sessionId,
+            createdUtc = DateTimeOffset.UtcNow.ToString("o"), scope,
+            reversible = true,
+            moved = moved.Select(m => new
+            { category = m.Category, name = m.Name, bytes = m.Bytes,
+              baseKind = m.BaseKind, sha256 = m.Sha256 }).ToArray()
+        };
+        // CREATE_NEW: a planted manifest name (symlink included) is
+        // refused instead of followed.
+        var bytes = new UTF8Encoding(false).GetBytes(JsonSerializer.Serialize(
+            manifest, new JsonSerializerOptions { WriteIndented = true }));
+        using var stream = new FileStream(
+            Path.Combine(sessionDir, ManifestName), FileMode.CreateNew,
+            FileAccess.Write, FileShare.None);
+        stream.Write(bytes, 0, bytes.Length);
+        stream.Flush(flushToDisk: true);
+    }
+
+    private static bool BlockedExtension(string name) =>
+        BlockedExtensions.Contains(Path.GetExtension(name),
+            StringComparer.OrdinalIgnoreCase);
+
+    private static bool ExtensionAllowed(string name, string[] extensions,
+        bool requireExtension = false) =>
+        !BlockedExtension(name) &&
+        (!requireExtension || Path.GetExtension(name).Length > 0) &&
+        (extensions.Length == 0 ||
+            extensions.Contains(Path.GetExtension(name),
+                StringComparer.OrdinalIgnoreCase));
+
+    // Refuse if any existing ancestor between root (exclusive) and the
+    // file's parent is a reparse point (junction/symlink redirection).
+    private static bool AncestorsSafe(string root, string path)
+    {
+        // AUD-02/08: every existing component from the drive root to the
+        // file's parent is checked, including the category/quarantine
+        // root itself. A junction anywhere on the chain refuses.
+        var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+        while (dir is not null)
+        {
+            try
+            {
+                if (Directory.Exists(dir) &&
+                    (File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0)
+                    return false;
+            }
+            catch { return false; }
+            var parent = Path.GetDirectoryName(dir);
+            if (parent is null || parent == dir) break;
+            dir = parent;
+        }
+        return true;
+    }
+
+    internal static bool HasReparseComponent(string path)
+    {
         try
         {
+            var full = Path.GetFullPath(path);
+            var dir = Directory.Exists(full) || !File.Exists(full)
+                ? full : Path.GetDirectoryName(full);
+            while (dir is not null)
+            {
+                if (Directory.Exists(dir) &&
+                    (File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0)
+                    return true;
+                var parent = Path.GetDirectoryName(dir);
+                if (parent is null || parent == dir) break;
+                dir = parent;
+            }
+            return false;
+        }
+        catch { return true; }
+    }
+
+    // Creates missing target ancestors one component at a time and
+    // returns the whole chain held by handle (no share-delete), so the
+    // destination directory cannot be swapped for a junction between
+    // the final check and File.Move. Existing reparse components refuse.
+    private static DirectoryChainGuard? EnsureTargetDirectory(string root,
+        string target)
+    {
+        try
+        {
+            var parent = Path.GetDirectoryName(Path.GetFullPath(target));
+            if (parent is null || !Inside(root, target) ||
+                HasReparseComponent(parent)) return null;
+            var rootFull = Path.GetFullPath(root)
+                .TrimEnd(Path.DirectorySeparatorChar);
+            var missing = new List<string>();
+            var dir = parent;
+            while (!Directory.Exists(dir))
+            {
+                if (File.Exists(dir) || dir.Length <= rootFull.Length)
+                    return null;
+                missing.Add(dir);
+                dir = Path.GetDirectoryName(dir);
+                if (dir is null) return null;
+            }
+            if (HasReparseComponent(dir)) return null;
+            for (var i = missing.Count - 1; i >= 0; i--)
+            {
+                Directory.CreateDirectory(missing[i]);
+                if (HasReparseComponent(missing[i])) return null;
+            }
+            return DirectoryChainGuard.TryOpenExisting(parent);
+        }
+        catch { return null; }
+    }
+
+    private sealed record UndoItem(string Category, string Name, long Bytes,
+        string BaseKind, string Sha256, string Root);
+
+    // DESK-62: undo never trusts the manifest alone. Every item is
+    // revalidated against the closed catalog before anything moves:
+    // category must exist, baseKind must match that category, the
+    // destination must stay inside the category's own root, executable
+    // extensions are always refused, category extension allow-lists are
+    // enforced, and schema-2 items must match their recorded SHA-256.
+    // System sessions are fail-closed as a whole: one invalid item (or a
+    // legacy unsigned manifest) refuses the entire elevated undo.
+    internal static DeepUndoResult Undo(IReadOnlyDictionary<string, string> roots,
+        string quarantineRoot, string sessionId, CancellationToken token) =>
+        UndoCore(roots, quarantineRoot, sessionId, token, system: false);
+
+    internal static DeepUndoResult UndoSystem(
+        IReadOnlyDictionary<string, string> roots, string quarantineRoot,
+        string sessionId, CancellationToken token, bool verifyAcl = true) =>
+        UndoCore(roots, quarantineRoot, sessionId, token, system: true, verifyAcl);
+
+    // Source identity + hash, checked before the destination is even
+    // consulted and again immediately before each individual move.
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FileHandleInfo
+    {
+        public uint Attributes, CreationLow, CreationHigh, AccessLow,
+            AccessHigh, WriteLow, WriteHigh, Volume, SizeHigh, SizeLow,
+            Links, IndexHigh, IndexLow;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetFileInformationByHandle(
+        SafeFileHandle handle, out FileHandleInfo info);
+
+    // Hardlinked files share one object: moving or re-ACLing them would
+    // affect every other name, so they are never quarantined/restored.
+    internal static bool IsSingleLinkFile(SafeFileHandle handle) =>
+        GetFileInformationByHandle(handle, out var info) && info.Links == 1 &&
+        (info.Attributes & (uint)FileAttributes.ReparsePoint) == 0 &&
+        (info.Attributes & (uint)FileAttributes.Directory) == 0;
+
+    private static bool IsSingleLinkFile(string path)
+    {
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open,
+                FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return IsSingleLinkFile(stream.SafeFileHandle);
+        }
+        catch { return false; }
+    }
+
+    private static bool UndoSourceOk(string sessionDir, UndoItem item)
+    {
+        try
+        {
+            var source = Path.Combine(sessionDir, item.Category, item.Name);
+            var info = new FileInfo(source);
+            return info.Exists && info.Length == item.Bytes &&
+                IsSingleLinkFile(source) &&
+                (info.Attributes & FileAttributes.ReparsePoint) == 0 &&
+                AncestorsSafe(sessionDir, source) &&
+                (item.Sha256.Length == 0 || string.Equals(
+                    HashFile(source), item.Sha256,
+                    StringComparison.OrdinalIgnoreCase));
+        }
+        catch { return false; }
+    }
+
+    private static DeepUndoResult UndoCore(IReadOnlyDictionary<string, string> roots,
+        string quarantineRoot, string sessionId, CancellationToken token,
+        bool system, bool verifyAcl = true)
+    {
+        var prefix = system ? "system-" : "deep-";
+        if (sessionId != Path.GetFileName(sessionId) ||
+            !sessionId.StartsWith(prefix, StringComparison.Ordinal))
+            return new(false, "sessao-invalida", 0, 0);
+        var sessionDir = Path.Combine(quarantineRoot, sessionId);
+        try
+        {
+            if (system && verifyAcl &&
+                !VerifyProtectedSession(quarantineRoot, sessionDir))
+                return new(false, "quarentena-sem-protecao", 0, 0);
+            // Hold quarantine+session chain by handle for the whole undo.
+            using var sessionGuard = system && verifyAcl
+                ? DirectoryChainGuard.TryOpenExisting(sessionDir) : null;
+            if (system && verifyAcl && sessionGuard is null)
+                return new(false, "quarentena-sem-protecao", 0, 0);
+            var manifestPath = Path.Combine(sessionDir, ManifestName);
+            if (!IsSingleLinkFile(manifestPath) ||
+                new FileInfo(manifestPath).Length > 8L * 1024 * 1024)
+                return new(false, "manifesto-invalido", 0, 0);
             using var doc = JsonDocument.Parse(
-                File.ReadAllText(Path.Combine(sessionDir, ManifestName)));
-            foreach (var item in doc.RootElement.GetProperty("moved").EnumerateArray())
+                File.ReadAllText(manifestPath));
+            var rootEl = doc.RootElement;
+            var schema = rootEl.TryGetProperty("schema", out var sc) &&
+                sc.ValueKind == JsonValueKind.Number ? sc.GetInt32() : 1;
+            if (system && (schema != 2 ||
+                (rootEl.TryGetProperty("sessionId", out var sid)
+                    ? sid.GetString() : null) != sessionId ||
+                (rootEl.TryGetProperty("scope", out var scope)
+                    ? scope.GetString() : null) != "deep-system-known-caches"))
+                return new(false, "manifesto-legado-recusado", 0, 0);
+            var items = new List<UndoItem>();
+            long totalBytes = 0;
+            foreach (var item in rootEl.GetProperty("moved").EnumerateArray())
             {
                 token.ThrowIfCancellationRequested();
                 var category = item.GetProperty("category").GetString() ?? "";
@@ -438,29 +664,116 @@ internal static class DeepCleanup
                 var bytes = item.GetProperty("bytes").GetInt64();
                 var baseKind = item.TryGetProperty("baseKind", out var b)
                     ? b.GetString() ?? "" : "";
-                if (category != Path.GetFileName(category) || !SafeRelative(name) ||
-                    !roots.TryGetValue(baseKind, out var root))
-                { skipped++; continue; }
-                var source = Path.Combine(sessionDir, category, name);
-                var target = Full(root, name);
+                var sha = item.TryGetProperty("sha256", out var h)
+                    ? h.GetString() ?? "" : "";
+                string? root = null;
+                var valid = category == Path.GetFileName(category) &&
+                    SafeRelative(name) && bytes >= 0 && bytes <= MaxBytes &&
+                    roots.TryGetValue(baseKind, out root) && root is not null &&
+                    (schema != 2 || (sha.Length == 64 &&
+                        sha.All(Uri.IsHexDigit)));
+                if (valid && system)
+                {
+                    var cat = SystemCategoryById(category);
+                    valid = cat is not null && cat.BaseKind == baseKind &&
+                        ExtensionAllowed(name, cat.Extensions, requireExtension: true) &&
+                        name.StartsWith(
+                            cat.RelativePath.TrimEnd(Path.DirectorySeparatorChar) +
+                                Path.DirectorySeparatorChar,
+                            StringComparison.OrdinalIgnoreCase);
+                }
+                else if (valid)
+                {
+                    var cat = Category(category);
+                    valid = cat is not null && cat.BaseKind == baseKind &&
+                        ExtensionAllowed(name, cat.Extensions) &&
+                        CandidateBelongs(cat, root!,
+                            new DeepCandidate(category, baseKind, name, bytes));
+                }
+                if (!valid || root is null)
+                {
+                    if (system) return new(false, "manifesto-invalido", 0, 0);
+                    continue;
+                }
+                totalBytes += bytes;
+                if (items.Count >= MaxFiles || totalBytes > MaxBytes)
+                {
+                    if (system) return new(false, "manifesto-invalido", 0, 0);
+                    break;
+                }
+                items.Add(new(category, name, bytes, baseKind, sha, root));
+            }
+            if (items.Select(i => i.Category + "|" + i.Name)
+                    .Distinct(StringComparer.OrdinalIgnoreCase).Count() != items.Count)
+                return new(false, "manifesto-invalido", 0, 0);
+            if (system)
+            {
+                // Exact session inventory: any extra stored file (or a
+                // missing listed one) refuses the whole elevated undo.
+                var expected = new HashSet<string>(
+                    StringComparer.OrdinalIgnoreCase) { ManifestName };
+                foreach (var item in items)
+                    expected.Add(Path.Combine(item.Category, item.Name));
+                var found = Directory.EnumerateFiles(sessionDir, "*",
+                        SearchOption.AllDirectories)
+                    .Select(f => Path.GetRelativePath(sessionDir, f))
+                    .ToArray();
+                if (found.Length != expected.Count ||
+                    found.Any(f => !expected.Contains(f)))
+                    return new(false, "inventario-divergiu", 0, 0);
+            }
+            // Verify every source before moving anything (system), so a
+            // tampered file cannot ride along with legitimate ones.
+            var usable = new bool[items.Count];
+            for (var i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                // Hash/identity first; only then look at the destination.
+                var ok = UndoSourceOk(sessionDir, item);
+                if (ok)
+                {
+                    var target = Full(item.Root, item.Name);
+                    ok = Inside(item.Root, target) && !File.Exists(target) &&
+                        !Directory.Exists(target) &&
+                        AncestorsSafe(item.Root, target);
+                }
+                if (!ok && system)
+                    return new(false, "conteudo-divergiu", 0, 0);
+                usable[i] = ok;
+            }
+            var restored = 0; var skipped = 0;
+            for (var i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                token.ThrowIfCancellationRequested();
+                if (!usable[i]) { skipped++; continue; }
+                var source = Path.Combine(sessionDir, item.Category, item.Name);
+                var target = Full(item.Root, item.Name);
                 try
                 {
-                    var info = new FileInfo(source);
-                    if (!Inside(root, target) || !info.Exists || File.Exists(target) ||
-                        info.Length != bytes ||
-                        (info.Attributes & FileAttributes.ReparsePoint) != 0)
+                    // Re-verify hash immediately before this move and hold
+                    // the destination chain by handle during File.Move;
+                    // never overwrite an existing destination.
+                    if (!UndoSourceOk(sessionDir, item) ||
+                        File.Exists(target) || Directory.Exists(target))
                     { skipped++; continue; }
-                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                    using var targetGuard = EnsureTargetDirectory(
+                        item.Root, target);
+                    if (targetGuard is null || File.Exists(target) ||
+                        Directory.Exists(target) ||
+                        !UndoSourceOk(sessionDir, item))
+                    { skipped++; continue; }
                     File.Move(source, target);
                     restored++;
                 }
                 catch (OperationCanceledException) { throw; }
                 catch { skipped++; }
             }
+            return new(true, skipped == 0 ? "concluido" : "parcial",
+                restored, skipped);
         }
         catch (OperationCanceledException) { throw; }
-        catch { return new(false, "indisponivel", restored, skipped); }
-        return new(true, skipped == 0 ? "concluido" : "parcial", restored, skipped);
+        catch { return new(false, "indisponivel", 0, 0); }
     }
 
     internal static DeepUndoResult UndoProduction(string sessionId, CancellationToken token)
@@ -497,6 +810,11 @@ internal static class DeepCleanup
                 if (!Directory.Exists(dir))
                 {
                     result.Add(new(category.Id, category.Label, 0, 0, "nao-encontrado"));
+                    continue;
+                }
+                if (!AncestorsSafe(root, dir))
+                {
+                    result.Add(new(category.Id, category.Label, 0, 0, "indisponivel"));
                     continue;
                 }
                 foreach (var file in Walk(dir, token, () => entries++,
@@ -550,33 +868,620 @@ internal static class DeepCleanup
         catch { return false; }
     }
 
-    // Runs only in the elevated helper after in-app confirmation + UAC.
-    internal static bool RunSystemHelper(string[] args)
+
+    // DESK-62: the system quarantine lives under ProgramData, where a
+    // standard user can create folders by default. The elevated helper
+    // therefore only trusts a quarantine tree it has hardened itself:
+    // owner Administrators/SYSTEM, inheritance cut, full control for
+    // Administrators+SYSTEM and read-only for Users (so the non-elevated
+    // UI can still list sessions). A pre-existing tree owned by a
+    // standard user is refused, never adopted, so forged sessions
+    // planted before hardening cannot be legitimized.
+    private static SecurityIdentifier AdminSid() =>
+        new(WellKnownSidType.BuiltinAdministratorsSid, null);
+    private static SecurityIdentifier SystemSid() =>
+        new(WellKnownSidType.LocalSystemSid, null);
+    private static SecurityIdentifier UsersSid() =>
+        new(WellKnownSidType.BuiltinUsersSid, null);
+
+    // AUD-02: directory chain held by handle. Every component from the
+    // drive root is opened with FILE_FLAG_OPEN_REPARSE_POINT, refused if
+    // it is a reparse point/device/offline, and its final path must match
+    // the requested path exactly. Handles deny share-delete while held,
+    // so a checked directory cannot be swapped for a junction between
+    // verification, ACL application and the move that follows.
+    private sealed class DirectoryChainGuard : IDisposable
     {
-        if (!IsAdministrator()) return false;
+        private readonly List<SafeFileHandle> handles = [];
+        internal SafeFileHandle Leaf => handles[^1];
+        private DirectoryChainGuard() { }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativeInfo
+        {
+            public uint Attributes, CreationLow, CreationHigh, AccessLow,
+                AccessHigh, WriteLow, WriteHigh, Volume, SizeHigh, SizeLow,
+                Links, IndexHigh, IndexLow;
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode,
+            ExactSpelling = true, SetLastError = true)]
+        private static extern SafeFileHandle CreateFileW(string path,
+            uint access, uint share, IntPtr security, uint disposition,
+            uint flags, IntPtr template);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetFileInformationByHandle(
+            SafeFileHandle handle, out NativeInfo info);
+        [StructLayout(LayoutKind.Sequential)]
+        private struct SecurityAttributes
+        {
+            public uint Length;
+            public IntPtr Descriptor;
+            [MarshalAs(UnmanagedType.Bool)] public bool InheritHandle;
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode,
+            ExactSpelling = true, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CreateDirectoryW(string path,
+            ref SecurityAttributes attributes);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode,
+            ExactSpelling = true, SetLastError = true)]
+        private static extern uint GetLongPathNameW(string path,
+            StringBuilder longPath, uint capacity);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode,
+            ExactSpelling = true, SetLastError = true)]
+        private static extern uint GetFinalPathNameByHandleW(
+            SafeFileHandle handle, StringBuilder path, uint capacity,
+            uint flags);
+
+        private const uint ReadAttributes = 0x80;
+        private const uint ReadControl = 0x20000;
+        private const uint WriteDac = 0x40000;
+        private const uint WriteOwner = 0x80000;
+        private const uint ShareReadWrite = 3; // no share-delete
+        private const uint OpenExisting = 3;
+        private const uint BackupSemantics = 0x02000000;
+        private const uint OpenReparsePoint = 0x00200000;
+
+        private static IEnumerable<string> Components(string full)
+        {
+            var root = Path.GetPathRoot(full);
+            if (string.IsNullOrEmpty(root)) yield break;
+            yield return root;
+            var current = root;
+            foreach (var part in full[root.Length..].Split(
+                         [Path.DirectorySeparatorChar,
+                          Path.AltDirectorySeparatorChar],
+                         StringSplitOptions.RemoveEmptyEntries))
+            {
+                current = Path.Combine(current, part);
+                yield return current;
+            }
+        }
+
+        private SafeFileHandle OpenOne(string path, uint access)
+        {
+            var handle = CreateFileW(path, access, ShareReadWrite,
+                IntPtr.Zero, OpenExisting,
+                BackupSemantics | OpenReparsePoint, IntPtr.Zero);
+            try
+            {
+                if (handle.IsInvalid ||
+                    !GetFileInformationByHandle(handle, out var info))
+                    throw new IOException("Directory handle refused.");
+                var attrs = (FileAttributes)info.Attributes;
+                if (!attrs.HasFlag(FileAttributes.Directory) ||
+                    (attrs & (FileAttributes.ReparsePoint |
+                              FileAttributes.Device |
+                              FileAttributes.Offline)) != 0)
+                    throw new IOException("Reparse directory refused.");
+                var buffer = new StringBuilder(1024);
+                var n = GetFinalPathNameByHandleW(handle, buffer,
+                    (uint)buffer.Capacity, 0);
+                var longBuffer = new StringBuilder(1024);
+                var longN = GetLongPathNameW(Path.GetFullPath(path),
+                    longBuffer, (uint)longBuffer.Capacity);
+                var canonical = longN > 0 && longN < longBuffer.Capacity
+                    ? longBuffer.ToString() : Path.GetFullPath(path);
+                var expected = (@"\\?\" + canonical)
+                    .TrimEnd(Path.DirectorySeparatorChar);
+                if (n == 0 || n >= buffer.Capacity ||
+                    !string.Equals(buffer.ToString()
+                        .TrimEnd(Path.DirectorySeparatorChar), expected,
+                        StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("Directory final path refused.");
+                return handle;
+            }
+            catch { handle.Dispose(); throw; }
+        }
+
+        internal static DirectoryChainGuard? TryOpenExisting(string path,
+            bool forAclWrite = false)
+        {
+            var guard = new DirectoryChainGuard();
+            try
+            {
+                var full = Path.GetFullPath(path);
+                if (!FileIntegrity.IsLocalPath(full) ||
+                    !Directory.Exists(full)) { guard.Dispose(); return null; }
+                var components = Components(full).ToArray();
+                for (var i = 0; i < components.Length; i++)
+                {
+                    var leaf = i == components.Length - 1;
+                    guard.handles.Add(guard.OpenOne(components[i],
+                        ReadAttributes | ReadControl |
+                        (leaf && forAclWrite ? WriteDac | WriteOwner : 0)));
+                }
+                return guard;
+            }
+            catch { guard.Dispose(); return null; }
+        }
+
+        // Opens the chain, creating only the leaf when missing. The
+        // parent chain is held first; a leaf planted in the race is
+        // opened through the same reparse/final-path checks and its
+        // owner is verified by the caller before any ACL is written.
+        internal static DirectoryChainGuard? TryOpenOrCreateLeaf(
+            string path, byte[] descriptorBinary, out bool created)
+        {
+            created = false;
+            var full = Path.GetFullPath(path);
+            var parent = Path.GetDirectoryName(full);
+            if (parent is null) return null;
+            using var parentGuard = TryOpenExisting(parent);
+            if (parentGuard is null) return null;
+            if (!Directory.Exists(full) && !File.Exists(full))
+            {
+                // Atomic creation already carrying the protected DACL:
+                // no inherited-ACL window, and a leaf planted in the
+                // race makes creation fail into the checked open below
+                // (reparse/owner refusal by the caller), never adopted.
+                var pinned = GCHandle.Alloc(descriptorBinary,
+                    GCHandleType.Pinned);
+                try
+                {
+                    var attributes = new SecurityAttributes
+                    {
+                        Length = (uint)Marshal.SizeOf<SecurityAttributes>(),
+                        Descriptor = pinned.AddrOfPinnedObject(),
+                        InheritHandle = false,
+                    };
+                    created = CreateDirectoryW(full, ref attributes);
+                }
+                catch { created = false; }
+                finally { pinned.Free(); }
+            }
+            return TryOpenExisting(full, forAclWrite: true);
+        }
+
+        public void Dispose()
+        {
+            for (var i = handles.Count - 1; i >= 0; i--) handles[i].Dispose();
+            handles.Clear();
+        }
+    }
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern uint SetSecurityInfo(SafeFileHandle handle,
+        int objectType, uint securityInformation, IntPtr owner,
+        IntPtr group, IntPtr dacl, IntPtr sacl);
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern uint GetSecurityInfo(SafeFileHandle handle,
+        int objectType, uint securityInformation, out IntPtr owner,
+        out IntPtr group, out IntPtr dacl, out IntPtr sacl,
+        out IntPtr securityDescriptor);
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern uint GetSecurityDescriptorLength(IntPtr descriptor);
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr LocalFree(IntPtr memory);
+
+    private const int SeFileObject = 1;
+    private const uint OwnerSecurityInformation = 0x1;
+    private const uint DaclSecurityInformation = 0x4;
+    private const uint ProtectedDaclSecurityInformation = 0x80000000;
+
+    private static RawSecurityDescriptor? ReadDescriptor(SafeFileHandle handle)
+    {
+        var result = GetSecurityInfo(handle, SeFileObject,
+            OwnerSecurityInformation | DaclSecurityInformation,
+            out _, out _, out _, out _, out var descriptor);
+        if (result != 0 || descriptor == IntPtr.Zero) return null;
+        try
+        {
+            var length = GetSecurityDescriptorLength(descriptor);
+            if (length == 0 || length > 1024 * 1024) return null;
+            var bytes = new byte[length];
+            Marshal.Copy(descriptor, bytes, 0, (int)length);
+            return new RawSecurityDescriptor(bytes, 0);
+        }
+        finally { LocalFree(descriptor); }
+    }
+
+    // Exact closed policy: owner Administrators/SYSTEM, protected DACL
+    // present, and precisely three allow ACEs (Administrators and SYSTEM
+    // full control, Users read-only) with no inherited, deny, extra-SID
+    // or extra-mask entries. A null/empty DACL never passes.
+    internal static bool DescriptorIsProtected(
+        RawSecurityDescriptor? descriptor, bool directory)
+    {
+        if (descriptor?.Owner is null || descriptor.DiscretionaryAcl is null)
+            return false;
+        if (!descriptor.Owner.Equals(AdminSid()) &&
+            !descriptor.Owner.Equals(SystemSid())) return false;
+        if ((descriptor.ControlFlags &
+             ControlFlags.DiscretionaryAclProtected) == 0) return false;
+        var acl = descriptor.DiscretionaryAcl;
+        if (acl.Count != 3) return false;
+        var expectedInheritance = directory
+            ? AceFlags.ContainerInherit | AceFlags.ObjectInherit
+            : AceFlags.None;
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var ace in acl)
+        {
+            if (ace is not CommonAce common ||
+                common.AceType != AceType.AccessAllowed ||
+                (common.AceFlags & AceFlags.Inherited) != 0 ||
+                (common.AceFlags & (AceFlags.ContainerInherit |
+                    AceFlags.ObjectInherit | AceFlags.InheritOnly |
+                    AceFlags.NoPropagateInherit)) != expectedInheritance)
+                return false;
+            var sid = common.SecurityIdentifier;
+            var mask = (uint)common.AccessMask;
+            if (sid.Equals(AdminSid()) || sid.Equals(SystemSid()))
+            {
+                if (mask != 0x001F01FF) return false;
+            }
+            else if (sid.Equals(UsersSid()))
+            {
+                var read = directory ? 0x000200A9u : 0x00020089u;
+                if (mask != read && mask != (read | 0x00100000u))
+                    return false;
+            }
+            else return false;
+            if (!seen.Add(sid.Value)) return false;
+        }
+        return seen.Count == 3;
+    }
+
+    private static bool ApplyDescriptor(SafeFileHandle handle,
+        FileSystemSecurity security)
+    {
+        var binary = security.GetSecurityDescriptorBinaryForm();
+        if (binary.Length < 20) return false;
+        var ownerOffset = BitConverter.ToInt32(binary, 4);
+        var daclOffset = BitConverter.ToInt32(binary, 16);
+        if (ownerOffset <= 0 || ownerOffset >= binary.Length ||
+            daclOffset <= 0 || daclOffset >= binary.Length) return false;
+        var pinned = GCHandle.Alloc(binary, GCHandleType.Pinned);
+        try
+        {
+            var basePtr = pinned.AddrOfPinnedObject();
+            return SetSecurityInfo(handle, SeFileObject,
+                OwnerSecurityInformation | DaclSecurityInformation |
+                ProtectedDaclSecurityInformation,
+                basePtr + ownerOffset, IntPtr.Zero,
+                basePtr + daclOffset, IntPtr.Zero) == 0;
+        }
+        finally { pinned.Free(); }
+    }
+
+    internal static bool VerifyProtectedAcl(string path)
+    {
+        try
+        {
+            using var guard = DirectoryChainGuard.TryOpenExisting(path);
+            return guard is not null &&
+                   DescriptorIsProtected(ReadDescriptor(guard.Leaf), directory: true);
+        }
+        catch { return false; }
+    }
+
+    private static bool VerifyProtectedFileAcl(string path)
+    {
+        try
+        {
+            if (HasReparseComponent(path) || !File.Exists(path) ||
+                (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                return false;
+            using var stream = new FileStream(path, FileMode.Open,
+                FileAccess.Read, FileShare.ReadWrite);
+            return IsSingleLinkFile(stream.SafeFileHandle) &&
+                DescriptorIsProtected(
+                    ReadDescriptor(stream.SafeFileHandle), directory: false);
+        }
+        catch { return false; }
+    }
+
+    // Verifies the whole system session tree: quarantine, session,
+    // category folders and manifest must all carry the protected ACL
+    // and no component may be a reparse point (AUD-20).
+    internal static bool VerifyProtectedSession(string quarantineRoot,
+        string sessionDir)
+    {
+        try
+        {
+            if (!VerifyProtectedAcl(quarantineRoot) ||
+                !VerifyProtectedAcl(sessionDir) ||
+                !VerifyProtectedFileAcl(
+                    Path.Combine(sessionDir, ManifestName))) return false;
+            foreach (var dir in Directory.EnumerateDirectories(sessionDir,
+                         "*", SearchOption.AllDirectories))
+                if (!VerifyProtectedAcl(dir)) return false;
+            foreach (var file in Directory.EnumerateFiles(sessionDir, "*",
+                         SearchOption.AllDirectories))
+                if (!VerifyProtectedFileAcl(file)) return false;
+            return true;
+        }
+        catch { return false; }
+    }
+
+    private static DirectorySecurity ProtectedDirectorySecurity()
+    {
+        var security = new DirectorySecurity();
+        security.SetOwner(AdminSid());
+        security.SetAccessRuleProtection(isProtected: true,
+            preserveInheritance: false);
+        const InheritanceFlags inherit =
+            InheritanceFlags.ContainerInherit |
+            InheritanceFlags.ObjectInherit;
+        security.AddAccessRule(new FileSystemAccessRule(AdminSid(),
+            FileSystemRights.FullControl, inherit,
+            PropagationFlags.None, AccessControlType.Allow));
+        security.AddAccessRule(new FileSystemAccessRule(SystemSid(),
+            FileSystemRights.FullControl, inherit,
+            PropagationFlags.None, AccessControlType.Allow));
+        security.AddAccessRule(new FileSystemAccessRule(UsersSid(),
+            FileSystemRights.ReadAndExecute, inherit,
+            PropagationFlags.None, AccessControlType.Allow));
+        return security;
+    }
+
+    internal static bool HardenDirectory(string path)
+    {
+        try
+        {
+            var security = ProtectedDirectorySecurity();
+            using var guard = DirectoryChainGuard.TryOpenOrCreateLeaf(
+                path, security.GetSecurityDescriptorBinaryForm(),
+                out var created);
+            if (guard is null) return false;
+            if (!created)
+            {
+                var owner = ReadDescriptor(guard.Leaf)?.Owner;
+                if (owner is null ||
+                    (!owner.Equals(AdminSid()) &&
+                     !owner.Equals(SystemSid())))
+                    return false; // planted by a standard user: refuse
+                if (!ApplyDescriptor(guard.Leaf, security)) return false;
+            }
+            return DescriptorIsProtected(ReadDescriptor(guard.Leaf),
+                directory: true);
+        }
+        catch { return false; }
+    }
+
+    private static bool HardenFile(string path)
+    {
+        try
+        {
+            if (HasReparseComponent(path) || !File.Exists(path) ||
+                (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                return false;
+            using var stream = new FileStream(path, FileMode.Open,
+                FileAccess.ReadWrite, FileShare.Read);
+            if (!IsSingleLinkFile(stream.SafeFileHandle)) return false;
+            var security = new FileSecurity();
+            security.SetOwner(AdminSid());
+            security.SetAccessRuleProtection(isProtected: true,
+                preserveInheritance: false);
+            security.AddAccessRule(new FileSystemAccessRule(AdminSid(),
+                FileSystemRights.FullControl, AccessControlType.Allow));
+            security.AddAccessRule(new FileSystemAccessRule(SystemSid(),
+                FileSystemRights.FullControl, AccessControlType.Allow));
+            security.AddAccessRule(new FileSystemAccessRule(UsersSid(),
+                FileSystemRights.Read, AccessControlType.Allow));
+            // A quarantined file may still be owned by a standard user;
+            // the owner must become Administrators or that user keeps
+            // implicit WRITE_DAC and could re-open the quarantine.
+            using var privileges = EnableOwnershipPrivileges();
+            return ApplyDescriptor(stream.SafeFileHandle, security) &&
+                   DescriptorIsProtected(
+                       ReadDescriptor(stream.SafeFileHandle),
+                       directory: false);
+        }
+        catch { return false; }
+    }
+
+    private static bool HardenSessionSubtree(string sessionDir,
+        string targetParent)
+    {
+        try
+        {
+            var sessionFull = Path.GetFullPath(sessionDir)
+                .TrimEnd(Path.DirectorySeparatorChar);
+            var parentFull = Path.GetFullPath(targetParent);
+            if (!Inside(sessionFull, parentFull + Path.DirectorySeparatorChar +
+                        "x") && parentFull != sessionFull) return false;
+            var relative = Path.GetRelativePath(sessionFull, parentFull);
+            var current = sessionFull;
+            if (relative != ".")
+                foreach (var part in relative.Split(
+                             Path.DirectorySeparatorChar,
+                             StringSplitOptions.RemoveEmptyEntries))
+                {
+                    current = Path.Combine(current, part);
+                    if (!HardenDirectory(current)) return false;
+                }
+            return true;
+        }
+        catch { return false; }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Luid { public uint Low; public int High; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct LuidAndAttributes
+    {
+        public Luid Luid;
+        public uint Attributes;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct TokenPrivileges
+    {
+        public uint Count;
+        public LuidAndAttributes First;
+        public LuidAndAttributes Second;
+    }
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool OpenProcessToken(IntPtr process,
+        uint access, out SafeFileHandle token);
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode,
+        ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool LookupPrivilegeValueW(string? system,
+        string name, out Luid luid);
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AdjustTokenPrivileges(SafeFileHandle token,
+        [MarshalAs(UnmanagedType.Bool)] bool disableAll,
+        ref TokenPrivileges state, uint bufferLength,
+        ref TokenPrivileges previous, out uint returned);
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetCurrentProcess();
+
+    private sealed class PrivilegeScope : IDisposable
+    {
+        private readonly SafeFileHandle? token;
+        private TokenPrivileges previous;
+        private readonly bool adjusted;
+
+        internal PrivilegeScope(SafeFileHandle? token,
+            TokenPrivileges previous, bool adjusted)
+        {
+            this.token = token;
+            this.previous = previous;
+            this.adjusted = adjusted;
+        }
+
+        public void Dispose()
+        {
+            try
+            {
+                if (adjusted && token is not null && !token.IsInvalid)
+                    AdjustTokenPrivileges(token, false, ref previous,
+                        (uint)Marshal.SizeOf<TokenPrivileges>(),
+                        ref previous, out _);
+            }
+            catch { }
+            token?.Dispose();
+        }
+    }
+
+    // Enables SeTakeOwnership/SeRestore only around the ACL write and
+    // restores the previous token state afterwards. Best-effort: if the
+    // privileges are unavailable the ACL write itself fails closed.
+    private static PrivilegeScope EnableOwnershipPrivileges()
+    {
+        try
+        {
+            if (!OpenProcessToken(GetCurrentProcess(), 0x28, out var token))
+                return new PrivilegeScope(null, default, false);
+            if (!LookupPrivilegeValueW(null, "SeTakeOwnershipPrivilege",
+                    out var take) ||
+                !LookupPrivilegeValueW(null, "SeRestorePrivilege",
+                    out var restore))
+                return new PrivilegeScope(token, default, false);
+            var state = new TokenPrivileges
+            {
+                Count = 2,
+                First = new LuidAndAttributes
+                    { Luid = take, Attributes = 0x2 },
+                Second = new LuidAndAttributes
+                    { Luid = restore, Attributes = 0x2 },
+            };
+            var previous = new TokenPrivileges { Count = 2 };
+            var ok = AdjustTokenPrivileges(token, false, ref state,
+                (uint)Marshal.SizeOf<TokenPrivileges>(), ref previous,
+                out _);
+            return new PrivilegeScope(token, previous, ok);
+        }
+        catch { return new PrivilegeScope(null, default, false); }
+    }
+
+    // Hardens ProgramData\SentinelCore and QuarentenaSistema. Returns
+    // false when either level is a junction, missing-but-uncreatable or
+    // owned by a standard user (possible plant); the helper then does
+    // nothing and never rewrites the ACL of a junction target.
+    internal static bool EnsureSystemQuarantineRoot(string quarantine)
+    {
+        var parent = Path.GetDirectoryName(quarantine);
+        return parent is not null && HardenDirectory(parent) &&
+            HardenDirectory(quarantine);
+    }
+
+    // Runs only in the elevated helper after in-app confirmation + UAC.
+    internal static bool ValidSystemSessionId(string? id)
+    {
+        // system-yyyyMMddHHmmss-<128-bit hex>; closed format kills ADS,
+        // traversal and alias spellings at every production entry point.
+        if (id is null || id.Length != 7 + 14 + 1 + 32 ||
+            !id.StartsWith("system-", StringComparison.Ordinal) ||
+            id[21] != '-') return false;
+        for (var i = 7; i < 21; i++)
+            if (!char.IsAsciiDigit(id[i])) return false;
+        for (var i = 22; i < id.Length; i++)
+            if (!Uri.IsHexDigit(id[i]) || char.IsAsciiLetterUpper(id[i]))
+                return false;
+        return true;
+    }
+
+    internal static int RunSystemHelper(string[] args)
+    {
+        if (!IsAdministrator()) return 1;
         var roots = ProductionRoots();
         var quarantine = SystemQuarantineRoot();
-        if (quarantine is null) return false;
+        if (quarantine is null) return 1;
         if (args.Length == 2 && args[0] == SystemUndoFlag)
-            return Undo(roots, quarantine, args[1], CancellationToken.None).Accepted;
-        if (args.Length != 2 || args[0] != SystemFlag) return false;
+        {
+            // Undo is verify-only: it never creates or re-hardens the
+            // roots, so a planted tree is refused, never legitimized.
+            var parent = Path.GetDirectoryName(quarantine);
+            if (!ValidSystemSessionId(args[1]) || parent is null ||
+                !VerifyProtectedAcl(parent) ||
+                !VerifyProtectedAcl(quarantine))
+                return 1;
+            var undo = UndoSystem(roots, quarantine, args[1],
+                CancellationToken.None);
+            return !undo.Accepted ? 1 : undo.Skipped == 0 ? 0 : 2;
+        }
+        if (args.Length != 2 || args[0] != SystemFlag ||
+            !EnsureSystemQuarantineRoot(quarantine)) return 1;
         var ids = args[1].Split(',', StringSplitOptions.RemoveEmptyEntries)
             .Distinct(StringComparer.Ordinal).ToArray();
-        if (ids.Length == 0 || ids.Any(id => SystemCategoryById(id) is null)) return false;
+        if (ids.Length == 0 || ids.Any(id => SystemCategoryById(id) is null)) return 1;
         var now = DateTimeOffset.UtcNow;
         var sessionId = "system-" + now.UtcDateTime.ToString("yyyyMMddHHmmss") + "-" +
             Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
         var sessionDir = Path.Combine(quarantine, sessionId);
-        var moved = new List<(string, string, long, string)>();
+        var moved = new List<(string, string, long, string, string)>();
         try
         {
-            Directory.CreateDirectory(sessionDir);
+            if (Directory.Exists(sessionDir) || File.Exists(sessionDir) ||
+                !HardenDirectory(sessionDir))
+                return 1;
             foreach (var id in ids)
             {
                 var category = SystemCategoryById(id)!;
                 if (!roots.TryGetValue(category.BaseKind, out var root)) continue;
                 var dir = Full(root, category.RelativePath);
-                if (!Directory.Exists(dir)) continue;
+                if (!Directory.Exists(dir) || !AncestorsSafe(root, dir))
+                    continue;
                 var entries = 0;
                 foreach (var file in Walk(dir, CancellationToken.None, () => entries++,
                              () => entries < MaxEntries && moved.Count < MaxFiles))
@@ -585,25 +1490,46 @@ internal static class DeepCleanup
                     {
                         if (!EligibleFile(file, category.MinimumAgeDays,
                                 category.Extensions, now) ||
+                            !IsSingleLinkFile(file.FullName) ||
                             moved.Sum(m => m.Item3) + file.Length > MaxBytes) continue;
                         var relative = Path.GetRelativePath(root, file.FullName);
-                        if (!SafeRelative(relative)) continue;
+                        if (!SafeRelative(relative) ||
+                            !AncestorsSafe(root, file.FullName)) continue;
                         var target = Path.Combine(sessionDir, category.Id, relative);
-                        if (File.Exists(target)) continue;
-                        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                        if (File.Exists(target) || Directory.Exists(target))
+                            continue;
+                        if (!HardenSessionSubtree(sessionDir,
+                                Path.GetDirectoryName(target)!)) continue;
                         var bytes = file.Length;
+                        var sha = HashFile(file.FullName);
                         File.Move(file.FullName, target);
-                        if (File.Exists(target) && new FileInfo(target).Length == bytes)
-                            moved.Add((category.Id, relative, bytes, category.BaseKind));
+                        if (File.Exists(target) &&
+                            new FileInfo(target).Length == bytes &&
+                            HardenFile(target) &&
+                            string.Equals(HashFile(target), sha,
+                                StringComparison.OrdinalIgnoreCase))
+                            moved.Add((category.Id, relative, bytes,
+                                category.BaseKind, sha));
+                        else if (File.Exists(target) && !File.Exists(file.FullName))
+                        {
+                            try { File.Move(target, file.FullName); } catch { }
+                        }
                     }
                     catch { /* locked/in-use system files are skipped, never forced */ }
                 }
             }
             WriteManifest(sessionDir, sessionId, "deep-system-known-caches", moved);
-            File.WriteAllText(Path.Combine(quarantine, "ultima-sessao.txt"), sessionId);
-            return true;
+            var manifestPath = Path.Combine(sessionDir, ManifestName);
+            var lastPath = Path.Combine(quarantine, "ultima-sessao.txt");
+            if (File.Exists(lastPath) &&
+                (File.GetAttributes(lastPath) &
+                 FileAttributes.ReparsePoint) != 0)
+                return 1;
+            File.WriteAllText(lastPath, sessionId);
+            return HardenFile(manifestPath) && HardenFile(lastPath) &&
+                   VerifyProtectedSession(quarantine, sessionDir) ? 0 : 1;
         }
-        catch { return false; }
+        catch { return 1; }
     }
 
     internal static string? LastSystemSession()
@@ -614,8 +1540,7 @@ internal static class DeepCleanup
             var path = root is null ? null : Path.Combine(root, "ultima-sessao.txt");
             var id = path is not null && File.Exists(path)
                 ? File.ReadAllText(path).Trim() : null;
-            return id is not null && id.StartsWith("system-", StringComparison.Ordinal) &&
-                   id == Path.GetFileName(id) ? id : null;
+            return ValidSystemSessionId(id) ? id : null;
         }
         catch { return null; }
     }
@@ -627,27 +1552,37 @@ internal static class DeepCleanup
         return LaunchElevated(SystemFlag, string.Join(",", categoryIds));
     }
 
-    internal static bool LaunchSystemUndoElevated(string sessionId) =>
-        sessionId.StartsWith("system-", StringComparison.Ordinal) &&
-        sessionId == Path.GetFileName(sessionId) &&
-        LaunchElevated(SystemUndoFlag, sessionId);
+    internal static DeepUndoResult LaunchSystemUndoElevated(string sessionId)
+    {
+        if (!ValidSystemSessionId(sessionId))
+            return new(false, "sessao-invalida", 0, 0);
+        return LaunchElevatedExitCode(SystemUndoFlag, sessionId) switch
+        {
+            0 => new(true, "concluido", 0, 0),
+            2 => new(true, "parcial", 0, 1),
+            _ => new(false, "uac-recusado-ou-indisponivel", 0, 0),
+        };
+    }
 
-    private static bool LaunchElevated(string flag, string argument)
+    private static bool LaunchElevated(string flag, string argument) =>
+        LaunchElevatedExitCode(flag, argument) == 0;
+
+    private static int LaunchElevatedExitCode(string flag, string argument)
     {
         try
         {
             var exe = Environment.ProcessPath;
-            if (string.IsNullOrEmpty(exe)) return false;
+            if (string.IsNullOrEmpty(exe)) return 1;
             var start = new ProcessStartInfo(exe)
             { UseShellExecute = true, Verb = "runas" };
             start.ArgumentList.Add(flag);
             start.ArgumentList.Add(argument);
             using var process = Process.Start(start);
-            if (process is null) return false;
+            if (process is null) return 1;
             process.WaitForExit();
-            return process.ExitCode == 0;
+            return process.ExitCode;
         }
-        catch { return false; } // UAC declined/unavailable: nothing claimed
+        catch { return 1; } // UAC declined/unavailable: nothing claimed
     }
 }
 

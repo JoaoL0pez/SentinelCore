@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -267,13 +267,17 @@ internal sealed class AdvancedMaintenanceWindow : Window
                     MessageBoxImage.Question) != MessageBoxResult.OK) return;
             await RunAsync("Aguardando UAC e restaurando…", async token =>
             {
-                var ok = await Task.Run(() =>
+                var undo = await Task.Run(() =>
                     DeepCleanup.LaunchSystemUndoElevated(session), token);
                 ActionHistory.RecordProduction("limpeza",
                     "desfazer-limpeza-sistema",
-                    ok ? "concluido" : "nao-concluido", session);
-                systemOut.Text = ok ? "Limpeza do sistema desfeita."
-                    : "Desfazer não concluído ou UAC recusado.";
+                    undo.State, session);
+                systemOut.Text = undo.State switch
+                {
+                    "concluido" => "Limpeza do sistema desfeita.",
+                    "parcial" => "Desfazer parcial: alguns itens não foram restaurados. Confira a quarentena.",
+                    _ => "Desfazer não concluído ou UAC recusado.",
+                };
             }, systemOut);
         };
 

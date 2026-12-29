@@ -28,11 +28,24 @@ class DesktopBrandTests(unittest.TestCase):
             self.assertFalse(list(item))
 
     def test_panel_mark_matches_source_and_keeps_visible_name(self):
+        # DESK-63: a logo do painel ganha classes/halo/varredura para o
+        # efeito vivo, mas a geometria da marca (placa/escudo/nucleo/
+        # detalhe) continua identica ao asset fonte, sem redesenho.
         html = d.render_desktop()
         match = re.search(r'<div class="brand">(<svg.*?</svg>)<div><strong>SentinelCore</strong>', html)
         self.assertIsNotNone(match)
-        source = (self.assets/'sentinelcore.svg').read_text(encoding='utf-8')
-        self.assertEqual(match[1], source.replace('\n',''))
+        ns = '{http://www.w3.org/2000/svg}'
+        source = ET.parse(self.assets/'sentinelcore.svg').getroot()
+        panel = ET.fromstring(match[1])
+        self.assertEqual(panel.get('class'), 'brand-logo')
+        for cls, expected in zip(
+                ('logo-plate', 'logo-shield', 'logo-core', 'logo-core-detail'),
+                source):
+            node = next(x for x in panel if x.get('class') == cls)
+            self.assertEqual(node.tag, ns + 'path')
+            for attr in ('d', 'fill', 'stroke', 'stroke-width'):
+                self.assertEqual(node.get(attr), expected.get(attr),
+                                 cls + '.' + attr)
         self.assertIn("connect-src 'none'", html)
 
     def test_png_and_icon_directory_bounds(self):
