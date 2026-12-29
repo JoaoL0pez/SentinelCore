@@ -1,31 +1,46 @@
+<div align="center">
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="desktop/SentinelCore.Desktop/Assets/readme-escuro.png">
   <img alt="SentinelCore — faceted cube inside a cyan hexagon, with a glowing diamond and turquoise orbit" src="desktop/SentinelCore.Desktop/Assets/readme-claro.png" width="640">
 </picture>
 
-**Diagnostics, maintenance, optimization and complementary security for
-Windows** — for home users and IT professionals. Free and open source
-(Apache-2.0). No telemetry, no account, no ads. The application interface is
-currently in Brazilian Portuguese; this page is a summary — the full
-documentation is the [Portuguese README](README.md), which prevails if the
-two ever differ.
+**Understand your PC. Maintain it with confidence and control.**
 
-> [!NOTE]
-> **Current version: v0.1.0-rc.7**, a release candidate: functional and
-> validated, but not yet code-signed and not yet stable. Users of earlier
-> versions should update to this one.
+Diagnostics, maintenance, optimization and complementary security for Windows.
+
+Local by default, without an account or telemetry; actions require confirmation.
+
+[**Download SentinelCore — v0.1.0-rc.7**](https://github.com/JoaoL0pez/SentinelCore/releases/tag/v0.1.0-rc.7) · [Installation](#download) · [Português](README.md)
+
+Windows 10 / 11 · x64 · [Apache-2.0](LICENSE)
+
+</div>
+
+> [!IMPORTANT]
+> **Release candidate (RC7)** — not yet stable or code-signed.
+> Check the release SHA-256 before running. **Does not replace Microsoft Defender.**
+> [Release history](CHANGELOG.md).
+
+## Explore SentinelCore
+
+| Diagnostics | Maintenance | Complementary security |
+| :--- | :--- | :--- |
+| Check CPU, RAM, disk, network and Windows conditions. | Review cleanup estimates, startup recommendations and guided repairs. | Inspect files and Windows protections within declared limits. |
+
+**You stay in control:** local diagnostics, history, reviewed actions, quarantine and undo where supported.
+The interface is currently in Brazilian Portuguese; the [Portuguese README](README.md) is the full documentation and prevails if the two differ.
 
 ## Download
 
-No building required: ready-to-run builds are published in
-**[Releases](https://github.com/JoaoL0pez/SentinelCore/releases)** — a
-per-user installer (`SentinelCore-v0.1.0-rc.7-Setup-PerUser.exe` in the
-[v0.1.0-rc.7 release](https://github.com/JoaoL0pez/SentinelCore/releases/tag/v0.1.0-rc.7), recommended, no
-administrator rights needed) or a portable ZIP (extract the whole folder;
-the `.exe` needs the files shipped with it). Requirements: Windows 10/11
-64-bit and the Microsoft Edge WebView2 Runtime. Verify the SHA-256 of your
-download against the release's `SHA256SUMS.txt` before running it
-(`Get-FileHash` in PowerShell).
+| Option | Use case |
+| :--- | :--- |
+| [Per-user installer](https://github.com/JoaoL0pez/SentinelCore/releases/tag/v0.1.0-rc.7) | Recommended. Select `SentinelCore-v0.1.0-rc.7-Setup-PerUser.exe` in the official release. |
+| [Portable ZIP](https://github.com/JoaoL0pez/SentinelCore/releases/tag/v0.1.0-rc.7) | Extract the entire archive and run the executable inside. |
+
+**Requirements:** Windows 10/11 64-bit and Microsoft Edge WebView2 Runtime.
+Check your download against the same release's `SHA256SUMS.txt` before running it
+using `Get-FileHash` in PowerShell. Installation is per-user, without elevation.
 
 ## What it does — and what it does not
 
@@ -62,13 +77,19 @@ steps.
 ## Code signing policy
 
 Binaries are **not yet code-signed**; Windows SmartScreen may warn on first
-run, and the `SHA256SUMS.txt` published with each release must be checked
-before executing any download. An application for free code signing through
+run. Check the `SHA256SUMS.txt` published with each release before
+executing any download; if it came from the official Releases page and
+the hash matches, choose **More info → Run anyway**. Do not disable
+SmartScreen or bypass corporate policy. An application for free code signing through
 the SignPath Foundation was submitted on 2026-12-25 and is awaiting a
 response; nothing is signed yet (see `docs/ASSINATURA_SIGNPATH.md`). Once
 approved, this section will state: "Free code signing provided by
 SignPath.io, certificate by SignPath Foundation". Code signing identifies
 the publisher; it does not by itself prove that software is safe.
+
+## Documentation
+
+[Roadmap](ROADMAP.md) · [Architecture](docs/ARQUITETURA.md) · [Changelog](CHANGELOG.md) · [Technical guide (Portuguese)](docs/GUIA_DO_TECNICO.md)
 
 ## License and credits
 

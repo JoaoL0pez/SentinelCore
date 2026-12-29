@@ -1,45 +1,55 @@
+<div align="center">
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="desktop/SentinelCore.Desktop/Assets/readme-escuro.png">
   <img alt="SentinelCore — cubo facetado em hexágono ciano, com diamante luminoso e órbita turquesa" src="desktop/SentinelCore.Desktop/Assets/readme-claro.png" width="640">
 </picture>
 
-**Diagnóstico, manutenção, otimização e segurança complementar para Windows** —
-para uso pessoal e para profissionais de TI. Gratuito e de código aberto
-(Apache-2.0). Sem telemetria, sem conta, sem propaganda.
+**Entenda o estado do seu PC. Cuide dele com controle.**
 
-[Download](#download) · [O que funciona](#o-que-funciona--e-o-que-não-funciona) ·
-[Segurança e privacidade](#segurança-e-privacidade) ·
-[English summary](README.en.md)
+Diagnóstico, manutenção, otimização e segurança complementar para Windows.
 
-> [!NOTE]
-> **Versão atual: v0.1.0-rc.7.** É uma versão candidata (release
-> candidate): funcional e validada, mas ainda sem assinatura digital e sem
-> o selo de estável. Quem usa versão anterior deve atualizar para esta.
-> Histórico completo no [CHANGELOG](CHANGELOG.md).
+Local por padrão, sem conta, sem telemetria e com confirmação antes de agir.
+
+[**Baixar SentinelCore — v0.1.0-rc.7**](https://github.com/JoaoL0pez/SentinelCore/releases/tag/v0.1.0-rc.7) · [Como instalar](#instalação-atualização-e-o-aviso-do-smartscreen) · [English](README.en.md)
+
+Windows 10 / 11 · x64 · [Apache-2.0](LICENSE)
+
+</div>
+
+> [!IMPORTANT]
+> **Release candidate (RC7)** — ainda não é uma versão estável e os binários não são assinados.
+> Confira o SHA-256 da release antes de executar. **Não substitui o Microsoft Defender.**
+> [Histórico de versões](CHANGELOG.md).
+
+## Conheça o SentinelCore
+
+| Diagnóstico | Manutenção | Segurança complementar |
+| :--- | :--- | :--- |
+| Verifique CPU, RAM, disco, rede e condições do Windows. | Revise a estimativa de limpeza, a inicialização e os reparos guiados. | Consulte proteções e verifique arquivos com limites declarados. |
+
+**Você permanece no controle:** diagnóstico local, histórico, revisão de ações e quarentena/desfazer onde disponíveis. Consulte [funcionalidades e limites](#o-que-funciona--e-o-que-não-funciona).
 
 ## Download
 
-Não é preciso compilar nada: o programa pronto fica em
-**[Releases](https://github.com/JoaoL0pez/SentinelCore/releases)**.
+| Opção | Indicação |
+| :--- | :--- |
+| [Instalador por usuário](https://github.com/JoaoL0pez/SentinelCore/releases/tag/v0.1.0-rc.7) | Recomendado. Selecione `SentinelCore-v0.1.0-rc.7-Setup-PerUser.exe` na página oficial. |
+| [ZIP portátil](https://github.com/JoaoL0pez/SentinelCore/releases/tag/v0.1.0-rc.7) | Selecione `SentinelCore-v0.1.0-rc.7-Portable-x64.zip`. Extraia a pasta inteira antes de abrir o executável. |
 
-1. Abra a release [v0.1.0-rc.7](https://github.com/JoaoL0pez/SentinelCore/releases/tag/v0.1.0-rc.7).
-2. Baixe **um** dos dois arquivos:
-   - **Instalador** (`SentinelCore-v0.1.0-rc.7-Setup-PerUser.exe`) — recomendado.
-     Instala só para o seu usuário, sem pedir senha de administrador.
-   - **ZIP portátil** (`SentinelCore-v0.1.0-rc.7-Portable-x64.zip`) — extraia a pasta
-     inteira e abra o `SentinelCore.exe` de dentro dela. Não copie só o
-     `.exe`: ele precisa dos arquivos que vêm junto no ZIP.
-3. Confira o hash antes de abrir (leva menos de um minuto — veja
-   [Instalação](#instalação-atualização-e-o-aviso-do-smartscreen)).
+**Requisitos:** Windows 10 ou 11 (64 bits) e Microsoft Edge WebView2 Runtime.
+O aplicativo não baixa o runtime por conta própria.
 
-**Requisitos:** Windows 10 ou 11, 64 bits, e o Microsoft Edge WebView2 Runtime
-(já vem com o Windows 11 e com o Edge atualizado; o SentinelCore não baixa
-nada por conta própria para instalar).
-
+**Antes de executar:** baixe o arquivo `SHA256SUMS.txt` da mesma release e siga a
+[verificação de integridade](#instalação-atualização-e-o-aviso-do-smartscreen).
+O instalador é por usuário, sem elevação para instalar. Não copie apenas o executável da versão portátil.
 
 ## O que funciona — e o que não funciona
 
 ### Funciona hoje
+
+<details>
+<summary>Escopo detalhado da versão publicada</summary>
 
 - **Verificação do PC** — diagnóstico de saúde e de segurança em linguagem
   direta (Protegido / Atenção necessária), com o detalhe técnico a um clique
@@ -80,6 +90,8 @@ nada por conta própria para instalar).
   teclado, Esc fecha o detalhe sem cancelar nada), foco de teclado visível,
   contraste medido nos temas claro e escuro, alto contraste do Windows sem
   efeitos competindo, opção de texto grande e layout que cabe em 820×600.
+
+</details>
 
 ### Não funciona / não é
 
@@ -139,12 +151,13 @@ nada por conta própria para instalar).
    O valor exibido tem de ser **idêntico** ao da linha correspondente no
    `SHA256SUMS.txt`. Se não bater, apague o arquivo e baixe de novo só da
    página oficial de Releases — não execute.
-3. Abra o instalador. Como os binários ainda não são assinados, o Windows
-   SmartScreen pode mostrar "O Windows protegeu o computador": clique em
-   **Mais informações → Executar assim mesmo** apenas se o hash conferiu e o
-   download veio da página oficial. Esse aviso significa "publicador ainda
-   não reconhecido pelo Windows", não "vírus detectado" — mas também não é
-   prova de que está tudo bem; quem prova a origem é o hash conferido.
+3. Como os binários ainda não são assinados, o Windows SmartScreen pode
+   mostrar um aviso na primeira execução. Se você baixou da página oficial
+   de Releases e o hash conferiu no passo anterior, clique em
+   **Mais informações → Executar assim mesmo**. O hash confirma a
+   integridade em relação ao manifesto da release, mas não autentica o publicador nem prova que o arquivo é seguro. Não desative o SmartScreen
+   nem contorne políticas corporativas; se a origem ou o hash não
+   conferirem, não execute.
 4. O instalador é por usuário (pasta do seu perfil, atalho no Menu Iniciar,
    desinstalador normal do Windows). Não instala serviço, não pede
    administrador para instalar e não baixa nada durante a instalação.
@@ -215,7 +228,9 @@ material. A auditoria de proveniência e o estado dessa questão estão em
 [`docs/SEC-01A.md`](docs/SEC-01A.md) — os créditos são mantidos e nada aqui
 transfere ou relicencia direitos de terceiros.
 
-## Governança e auditoria
+## Documentação, governança e auditoria
+
+[Roadmap](ROADMAP.md) · [Guia do técnico](docs/GUIA_DO_TECNICO.md) · [Arquitetura](docs/ARQUITETURA.md) · [Changelog](CHANGELOG.md)
 
 - **Versões:** [`CHANGELOG.md`](CHANGELOG.md) registra o que entrou em cada
   versão, incluindo o que ficou de fora e por quê.
