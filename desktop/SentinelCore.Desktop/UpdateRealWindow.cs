@@ -128,8 +128,15 @@ internal sealed class UpdateRealWindow : Window
                     install.IsEnabled = true; check.IsEnabled = true;
                     return;
                 }
+                // Re-hash imediatamente antes de executar (anti-troca).
+                if (!UpdateProduction.ReverifySetup(setup))
+                {
+                    status.Text = "Instalador divergiu na re-conferencia e foi apagado. Nada foi executado.";
+                    install.IsEnabled = true; check.IsEnabled = true;
+                    return;
+                }
                 status.Text = "SHA-256 conferido. Abrindo o instalador…";
-                Process.Start(new ProcessStartInfo(setup) { UseShellExecute = true });
+                Process.Start(new ProcessStartInfo(setup.Path) { UseShellExecute = true });
                 owner.Close();
                 Close();
             }
