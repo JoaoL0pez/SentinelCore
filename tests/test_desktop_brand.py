@@ -17,35 +17,38 @@ class DesktopBrandTests(unittest.TestCase):
     assets = project / 'Assets'
 
     def test_svg_local_closed_geometry(self):
+        # Identidade orbital aprovada (Dev, 2026-12-28): cubo facetado em
+        # hexagono ciano, diamante luminoso e orbita turquesa, tudo local.
         root = ET.parse(self.assets / 'sentinelcore.svg').getroot()
         ns = '{http://www.w3.org/2000/svg}'
         self.assertEqual(root.tag, ns + 'svg')
-        self.assertEqual(root.attrib, {'viewBox': '0 0 64 64', 'aria-hidden': 'true'})
-        self.assertEqual([x.tag for x in root], [ns+'path']*4)
-        for item in root:
-            self.assertLessEqual(set(item.attrib), {'fill','stroke','stroke-width','d'})
-            self.assertRegex(item.attrib['fill'], r'^#[0-9A-F]{6}$')
-            self.assertFalse(list(item))
+        self.assertEqual(root.get('viewBox'), '0 0 260 260')
+        text = (self.assets / 'sentinelcore.svg').read_text(encoding='utf-8')
+        for forbidden in ('<script', 'http://', 'https://', 'href', '@import'):
+            self.assertNotIn(forbidden, text.replace(
+                'xmlns="http://www.w3.org/2000/svg"', ''))
+        classes = {x.get('class') for x in root.iter() if x.get('class')}
+        self.assertEqual(classes, {'orbit-spin', 'diamond'})
 
     def test_panel_mark_matches_source_and_keeps_visible_name(self):
-        # DESK-63: a logo do painel ganha classes/halo/varredura para o
-        # efeito vivo, mas a geometria da marca (placa/escudo/nucleo/
-        # detalhe) continua identica ao asset fonte, sem redesenho.
+        # DESK-63 + identidade orbital: a logo do painel reusa a geometria
+        # do asset fonte (orbita/hexagono/cubo/diamante), sem redesenho;
+        # ids de gradiente ganham sufixo -brand para nao colidir.
         html = d.render_desktop()
-        match = re.search(r'<div class="brand">(<svg.*?</svg>)<div><strong>SentinelCore</strong>', html)
+        match = re.search(r'<div class="brand">(<svg.*?</svg>)<div><strong>SentinelCore</strong>', html, re.S)
         self.assertIsNotNone(match)
         ns = '{http://www.w3.org/2000/svg}'
         source = ET.parse(self.assets/'sentinelcore.svg').getroot()
         panel = ET.fromstring(match[1])
         self.assertEqual(panel.get('class'), 'brand-logo')
-        for cls, expected in zip(
-                ('logo-plate', 'logo-shield', 'logo-core', 'logo-core-detail'),
-                source):
-            node = next(x for x in panel if x.get('class') == cls)
-            self.assertEqual(node.tag, ns + 'path')
-            for attr in ('d', 'fill', 'stroke', 'stroke-width'):
-                self.assertEqual(node.get(attr), expected.get(attr),
-                                 cls + '.' + attr)
+        self.assertEqual(panel.get('viewBox'), source.get('viewBox'))
+        def geometry(root):
+            return sorted(
+                (x.tag, x.get('points') or x.get('d') or '',
+                 x.get('cx') or '', x.get('cy') or '', x.get('r') or '')
+                for x in root.iter()
+                if x.tag in (ns+'polygon', ns+'path', ns+'circle'))
+        self.assertEqual(geometry(panel), geometry(source))
         self.assertIn("connect-src 'none'", html)
 
     def test_png_and_icon_directory_bounds(self):
@@ -53,10 +56,10 @@ class DesktopBrandTests(unittest.TestCase):
         self.assertEqual(png[:16], b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR')
         self.assertEqual(struct.unpack_from('>II',png,16), (256,256))
         ico = (self.assets/'sentinelcore.ico').read_bytes()
-        self.assertEqual(struct.unpack_from('<HHH', ico), (0,1,7))
-        end = 6 + 7*16
+        self.assertEqual(struct.unpack_from('<HHH', ico), (0,1,9))
+        end = 6 + 9*16
         sizes = []
-        for i in range(7):
+        for i in range(9):
             w,h,_,reserved,planes,bits,length,offset = struct.unpack_from('<BBBBHHII',ico,6+i*16)
             w,h=w or 256,h or 256
             self.assertEqual((w,reserved,bits),(h,0,32))
@@ -69,7 +72,7 @@ class DesktopBrandTests(unittest.TestCase):
             self.assertEqual(struct.unpack_from('>II',ico,offset+16),(w,h))
             sizes.append(w)
         self.assertEqual(end,len(ico))
-        self.assertEqual(sizes,[16,24,32,48,64,128,256])
+        self.assertEqual(sizes,[16,20,24,32,40,48,64,128,256])
 
     def test_wpf_and_apphost_share_embedded_icon(self):
         proj = ET.parse(self.project/'SentinelCore.Desktop.csproj').getroot()

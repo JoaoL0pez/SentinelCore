@@ -4,3 +4,6 @@
 *.png binary
 
 *.ico binary
+
+# SVG da marca: bytes LF exatos, sem conversao (hash de proveniencia)
+*.svg -text diff

@@ -25,10 +25,15 @@ class DesktopStartupTests(unittest.TestCase):
         self.assertFalse(splash.findall('.//' + self.ns + 'Button'))
 
     def test_logo_geometry_and_palette_match_approved_source(self):
-        svg = ET.parse(self.project / 'Assets/sentinelcore.svg').getroot()
-        for name, path in zip(('StartupUpper', 'StartupLower', 'StartupCore'), list(svg)[1:], strict=True):
-            self.assertEqual(self.nodes[name].get('Data'), path.get('d'))
-            self.assertEqual(self.nodes[name].get('Fill'), path.get('fill'))
+        # Splash orbital simplificada: hexagono/cubo/diamante na grade 64,
+        # paleta da identidade aprovada (ciano/turquesa), sem escudo antigo.
+        svg = (self.project / 'Assets/sentinelcore.svg').read_text(
+            encoding='utf-8').lower()
+        for name in ('StartupUpper', 'StartupLower', 'StartupCore'):
+            node = self.nodes[name]
+            self.assertTrue(node.get('Data'))
+            self.assertIn(node.get('Fill').lower(), svg)
+        self.assertEqual(self.nodes['StartupCore'].get('Fill'), '#17DCBF')
 
     def test_startup_is_nonblocking_and_finite(self):
         self.assertLess(self.host.index('StartStartupVisual();'), self.host.index('CoreWebView2Environment.CreateAsync'))

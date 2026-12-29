@@ -8,16 +8,22 @@ sobre material herdado e não autoriza publicação (item 9 fechado).
 
 | Arquivo | Bytes | SHA-256 |
 |---|---:|---|
-| `desktop/SentinelCore.Desktop/Assets/sentinelcore.svg` | 446 | `c17e903c70df004ae3e1ee4fb2fa9c7d8750d78e271a0d436fbe825b712f2a04` |
-| `desktop/SentinelCore.Desktop/Assets/sentinelcore.png` | 2.633 | `b5680de0520f524a0ec38b3fbd4587ec1769cc52315d07e13e4e8b6f68767ba0` |
-| `desktop/SentinelCore.Desktop/Assets/sentinelcore.ico` | 17.641 | `50a26450269b59658396291fe448e278728f04af797716dc62fbe46c25e35cec` |
+| `desktop/SentinelCore.Desktop/Assets/sentinelcore.svg` | 2.205 | `36afa5efc90852c312e9194d9b7f490fdfcb9c295ca36c776260a1ebda78a544` |
+| `desktop/SentinelCore.Desktop/Assets/sentinelcore.png` | 37.637 | `cc5f8beb918a08cf7d46def11a838c1cfcd75bc6b8238d8641f2fa2c087247ac` |
+| `desktop/SentinelCore.Desktop/Assets/sentinelcore.ico` | 68.634 | `ee61468fb93df70e5f3d2d4f8c1f29614cb468f4d7df95f5536ee159de67f27e` |
+| `desktop/SentinelCore.Desktop/Assets/readme-claro.png` | 62.387 | `27b0a74dbc7278cdc9ca0d4c5d31e37dd4f9691b7a55c266ba1f583f00d03bcf` |
+| `desktop/SentinelCore.Desktop/Assets/readme-escuro.png` | 92.933 | `25a307e7a8a14c8bd15d62921c06ad2d1b94d5b101a7cddec5df7a49d427af05` |
 
-- A matriz DESK-54 é o SVG local de geometria fechada (placa fosca de canto cortado, escudo, núcleo e barra de assinatura âmbar em quatro caminhos,
-  sem script, metadados, fonte ou referência remota), incorporado ao painel
-  com o nome SentinelCore adjacente em texto.
-- PNG 256×256 e ICO 16/24/32/48/64/128/256 foram rasterizados no DESK-54 com
-  Pillow, sem dependência de build/runtime, conforme
-  `docs/LAYOUT_DESKTOP.md` (DESK-06D).
+- Identidade orbital aprovada pelo mantenedor em 2026-12-28 a partir de
+  referência própria dele ("quero identico a este"; "Aprovo tudo"): cubo
+  isométrico facetado em hexágono ciano, diamante luminoso central e órbita
+  turquesa. SVG local sem script nem referência remota, incorporado ao
+  painel com o nome SentinelCore adjacente em texto e efeito vivo discreto
+  (respiro do diamante, giro lento da órbita; respeita efeitos reduzidos,
+  movimento reduzido e alto contraste).
+- PNG 256×256, ICO 16/20/24/32/40/48/64/128/256 (simplificado sem órbita
+  até 64 px) e lockups de README claro/escuro foram gerados vetorialmente
+  fora do repositório e integrados com script endurecido e idempotente.
 - WPF e `ApplicationIcon` usam o mesmo ICO; testes de fronteira conferem
   geometria, tamanhos e referências. Aceite visual da marca 7/7 foi declarado
   no histórico do projeto; isso não é verificação de marca registrada.

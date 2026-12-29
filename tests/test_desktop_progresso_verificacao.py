@@ -80,19 +80,18 @@ class ProgressoVerificacaoTests(unittest.TestCase):
         self.assertNotIn('button.disabled = false', fn)
 
     def test_logo_viva_respeita_efeitos(self):
-        for cls in ('brand-logo', 'logo-plate', 'logo-shield', 'logo-core',
-                    'logo-halo', 'logo-shield-sweep', 'logo-plate-sweep'):
+        for cls in ('brand-logo', 'orbit-spin', 'diamond'):
             self.assertIn('class="' + cls + '"', self.html)
-        self.assertIn('html[data-effects="full"] .brand-logo .logo-core',
+        self.assertIn('html[data-effects="full"] .brand-logo .diamond',
                       self.logo)
-        self.assertIn('html[data-effects="full"] .brand-logo .logo-shield-sweep',
+        self.assertIn('html[data-effects="full"] .brand-logo .orbit-spin',
                       self.logo)
-        self.assertIn('html[data-effects="balanced"] .brand-logo .logo-core',
+        self.assertIn('html[data-effects="balanced"] .brand-logo .diamond',
                       self.logo)
-        # balanced nao tem varredura; static nao anima a logo.
-        self.assertNotIn('data-effects="balanced"] .brand-logo .logo-shield-sweep',
+        # balanced nao gira a orbita; static nao anima a logo.
+        self.assertNotIn('data-effects="balanced"] .brand-logo .orbit-spin',
                          self.logo)
-        self.assertNotIn('data-effects="static"] .brand-logo .logo-core { animation',
+        self.assertNotIn('data-effects="static"] .brand-logo .diamond { animation',
                          self.logo)
         self.assertIn('html[data-collection="loading"][data-effects="full"]',
                       self.logo)
@@ -104,9 +103,7 @@ class ProgressoVerificacaoTests(unittest.TestCase):
         self.assertIn('.brand-logo,.brand-logo * { animation:none !important; }',
                       reduced)
         forced = self.logo.split('@media(forced-colors:active)')[1]
-        self.assertIn('.logo-halo,.brand-logo .logo-shield-sweep', forced)
-        self.assertIn('display:none !important', forced)
-        self.assertIn('stroke:CanvasText !important', forced)
+        self.assertIn('.brand-logo * { animation:none !important; }', forced)
 
     def test_comportamento_progresso_node(self):
         node = shutil.which('node')
