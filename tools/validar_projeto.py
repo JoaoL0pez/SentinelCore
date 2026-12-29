@@ -62,35 +62,43 @@ def windows_elevated():
 
 
 ELEVATED_SKIP_SUITES = (
-    # (summary_passed, summary_skipped, count, fixed_start_or_None)
-    ("DESK-04C2A pipe: 10 tests passed.", "DESK-04C2A pipe: 10 tests skipped (elevated token).", 10, 77),
-    ("DESK-04C2B peers: 8 tests passed.", "DESK-04C2B peers: 8 tests skipped (elevated token).", 8, 88),
-    ("DESK-04C3 isolation: 3 tests passed.", "DESK-04C3 isolation: 3 tests skipped (elevated token).", 3, 97),
+    # (summary_passed, summary_skipped, count, optional_skip)
+    # The three pipe suites require a non-elevated interactive token and
+    # must skip when elevated. The lease fixture may either skip declared
+    # or run and pass its exact 10 checks; both are exact, neither is a
+    # partial skip. Anything else fails.
+    ("DESK-04C2A pipe: 10 tests passed.", "DESK-04C2A pipe: 10 tests skipped (elevated token).", 10, False),
+    ("DESK-04C2B peers: 8 tests passed.", "DESK-04C2B peers: 8 tests skipped (elevated token).", 8, False),
+    ("DESK-04C3 isolation: 3 tests passed.", "DESK-04C3 isolation: 3 tests skipped (elevated token).", 3, False),
     ("DESK-13M/N maintenance identity lease fixture: 10 tests passed.",
-     "DESK-13M/N maintenance identity lease fixture: 10 tests skipped (elevated token).", 10, None),
+     "DESK-13M/N maintenance identity lease fixture: 10 tests skipped (elevated token).", 10, True),
 )
-ELEVATED_SKIP_TOTAL = sum(s[2] for s in ELEVATED_SKIP_SUITES)
+ELEVATED_SKIP_TOTALS = (21, 31)
 
 
 def normalize_elevated_skips(lines):
     """Verify declared elevated-token skips exactly, then map them to the
     passed form so every positional assertion below runs unchanged.
 
-    Only the four suites that require a non-elevated interactive token may
-    skip, each test as SKIP with numbering and a distinct name, closed by
-    the exact skipped summary. Any other SKIP line, or a partial skip,
-    returns None (failure). Non-elevated output has no SKIP lines and is
-    returned unchanged."""
+    Suites are located by their exact summary, not by fixed line numbers,
+    so unrelated output shifts cannot misalign the check. Each skipped
+    test must appear immediately before its summary as SKIP with exact
+    numbering and a distinct name. Any other SKIP line, a partial skip,
+    or a missing mandatory suite returns None (failure). Non-elevated
+    output has no SKIP lines and is returned unchanged."""
     if not any(line.startswith("SKIP:") or "tests skipped (elevated token)" in line
                for line in lines):
         return lines, 0
     lines = list(lines)
     skipped = 0
-    for passed, summary, count, start in ELEVATED_SKIP_SUITES:
-        if start is None:
-            if summary not in lines:
-                return None, 0
-            start = lines.index(summary) - count
+    for passed, summary, count, optional in ELEVATED_SKIP_SUITES:
+        if summary not in lines:
+            if optional and passed in lines:
+                continue
+            return None, 0
+        start = lines.index(summary) - count
+        if start < 0:
+            return None, 0
         block = lines[start:start + count + 1]
         if len(block) != count + 1 or block[-1] != summary:
             return None, 0
@@ -120,9 +128,13 @@ def record_read_tests(root, command):
     elevated = windows_elevated()
     code, out, err = run(root, command)
     lines = [line.strip() for line in out.splitlines() if line.strip()]
-    _, skipped = normalize_elevated_skips(lines)
+    normalized, skipped = normalize_elevated_skips(lines)
+    if normalized is None:
+        # Report the declared SKIP count actually seen, for diagnosis;
+        # approval still requires the exact normalized form below.
+        skipped = sum(1 for line in lines if line.startswith("SKIP:"))
     ok = code == 0 and native_read_tests_ok(out, err)
-    if elevated and skipped != ELEVATED_SKIP_TOTAL:
+    if elevated and skipped not in ELEVATED_SKIP_TOTALS:
         ok = False
     if not elevated and skipped:
         ok = False

@@ -24,6 +24,11 @@ class ValidationTests(unittest.TestCase):
         self.calls = []
         self.timeouts = []
         self.overrides = {}
+        # Fixtures emit the non-elevated native output; the host token
+        # (elevated on CI runners) must not change fixture expectations.
+        elevated = patch.object(v, "windows_elevated", return_value=False)
+        elevated.start()
+        self.addCleanup(elevated.stop)
 
     def fake_run(self, root, command, *, timeout=v.TIMEOUT):
         self.calls.append(command)
@@ -104,17 +109,30 @@ class ValidationTests(unittest.TestCase):
 
     def test_timeout_is_failure_and_reports_effective_limit(self):
         for limit in (120, 900):
-            proc = unittest.mock.Mock(pid=4242, returncode=None)
-            proc.communicate.side_effect = [
-                subprocess.TimeoutExpired(["fixture"], limit), ("", "")]
-            with self.subTest(limit=limit), patch.object(
-                    v.subprocess, "Popen", return_value=proc) as mocked:
-                step = v.record(self.root, "fixture", ["fixture"], timeout=limit)
-                self.assertEqual(proc.communicate.call_args_list[0].kwargs["timeout"], limit)
-                proc.kill.assert_called()
-                self.assertEqual(step["status"], "falhou")
-                self.assertIsNone(step["codigo_saida"])
-                self.assertEqual(step["stderr"], f"Timeout ({limit} s)")
+            for platform in ("win32", "linux"):
+                proc = unittest.mock.MagicMock(pid=4242, returncode=None)
+                proc.communicate.side_effect = [
+                    subprocess.TimeoutExpired(["fixture"], limit), ("", "")]
+                # run() kills the tree via taskkill on Windows: mock
+                # subprocess.run too, or the real taskkill re-enters the
+                # mocked Popen as a context manager and raises TypeError.
+                with self.subTest(limit=limit, platform=platform), \
+                        patch.object(v.sys, "platform", platform), \
+                        patch.object(v.subprocess, "Popen", return_value=proc), \
+                        patch.object(v.subprocess, "run") as taskkill:
+                    step = v.record(self.root, "fixture", ["fixture"], timeout=limit)
+                    self.assertEqual(proc.communicate.call_args_list[0].kwargs["timeout"], limit)
+                    if platform == "win32":
+                        taskkill.assert_called_once_with(
+                            ["taskkill", "/pid", "4242", "/t", "/f"],
+                            capture_output=True, timeout=30)
+                        proc.kill.assert_not_called()
+                    else:
+                        taskkill.assert_not_called()
+                        proc.kill.assert_called_once()
+                    self.assertEqual(step["status"], "falhou")
+                    self.assertIsNone(step["codigo_saida"])
+                    self.assertEqual(step["stderr"], f"Timeout ({limit} s)")
 
     def test_zero_python_tests(self):
         self.overrides["python"] = (0, "", "Ran 0 tests in 0s\nOK\n")
@@ -1788,7 +1806,27 @@ class ValidationTests(unittest.TestCase):
         extra = output.replace("PASS: 01/10 assertion 1",
                                "SKIP: 01/10 assertion 1 (elevated token; requires non-elevated)")
         self.assertFalse(v.native_read_tests_ok(extra, ""))
-        # Elevated run must declare all 31; non-elevated must declare none.
+        # Lease running and passing its exact 10 checks is also exact:
+        # 21 declared pipe skips + lease passed, never a partial lease.
+        lease_passed = self.elevated_skip_output()
+        lease_lines = lease_passed.splitlines()
+        end = lease_lines.index(
+            "DESK-13M/N maintenance identity lease fixture: 10 tests skipped (elevated token).")
+        native_lines = self.native_output().splitlines()
+        native_end = native_lines.index(
+            "DESK-13M/N maintenance identity lease fixture: 10 tests passed.")
+        lease_lines[end - 10:end + 1] = native_lines[native_end - 10:native_end + 1]
+        lease_passed = "\n".join(lease_lines)
+        self.assertTrue(v.native_read_tests_ok(lease_passed, ""))
+        normalized, skipped = v.normalize_elevated_skips(lease_passed.splitlines())
+        self.assertEqual(skipped, 21)
+        self.assertEqual(normalized, self.native_output().splitlines())
+        with patch.object(v, "windows_elevated", return_value=True), \
+                patch.object(v, "run", return_value=(0, lease_passed, "")):
+            step = v.record_read_tests(self.root, ["fixture"])
+        self.assertEqual(step["status"], "aprovado")
+        self.assertEqual(step["testes_pulados_token_elevado"], 21)
+        # Elevated run must declare 21 or 31 exact skips; non-elevated none.
         with patch.object(v, "windows_elevated", return_value=True), \
                 patch.object(v, "run", return_value=(0, output, "")):
             step = v.record_read_tests(self.root, ["fixture"])
