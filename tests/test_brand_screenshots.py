@@ -8,7 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 class BrandScreenshotsTests(unittest.TestCase):
     def test_readme_uses_current_icon_not_legacy_screenshots(self):
         readme = (ROOT / 'README.md').read_text(encoding='utf-8')
-        self.assertIn('desktop/SentinelCore.Desktop/Assets/sentinelcore.png', readme)
+        self.assertIn('desktop/SentinelCore.Desktop/Assets/readme-escuro.png', readme)
+        self.assertIn('desktop/SentinelCore.Desktop/Assets/readme-claro.png', readme)
         self.assertNotIn('](docs/img/', readme)
         self.assertIn('docs/MARCA_E_CAPTURAS.md', readme)
 
