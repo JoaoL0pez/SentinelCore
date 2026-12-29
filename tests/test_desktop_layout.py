@@ -56,13 +56,13 @@ class DesktopLayoutTests(unittest.TestCase):
         block = self.html.split('/* DESK-54 matte identity:', 1)[1].split('/* DESK-58 LED identity', 1)[0]
         self.assertIn('.facets,.shell>.ambient,.page-banner::after { display:none !important; }', block)
         self.assertIn('background:var(--surface)', block)
-        self.assertIn('border-radius:14px 14px 14px 4px', block)
+        self.assertIn('border-radius:12px 12px 12px 4px', block)  # page-banner; hero removido VIS
         self.assertIn('--bg:#F3F1EC', block)
         self.assertNotIn('linear-gradient', block)
         self.assertNotIn('radial-gradient', block)
         led = self.html.split('/* DESK-58 LED identity', 1)[1].split('</style>', 1)[0]
         self.assertIn('.facets,.shell>.ambient { display:block !important; }', led)
-        self.assertIn('box-shadow:0 0 18px', led)
+        self.assertIn('box-shadow:0 0 16px', led)  # LED sem hero VIS
         self.assertNotIn('backdrop-filter', block)
         self.assertIn('Você confirma cada ação', self.html)
 
@@ -83,7 +83,7 @@ class DesktopLayoutTests(unittest.TestCase):
         self.assertTrue(all('disabled' in b for b in visual))
         actions = [b for b in self.parser.buttons if 'data-page' not in b and 'data-filter' not in b and 'data-rule-filter' not in b and 'data-visual-preference' not in b]
         shortcuts = [b for b in actions if 'data-local-page' in b]
-        self.assertEqual([b['data-local-page'] for b in shortcuts], ['seguranca','diagnostico'])
+        self.assertEqual([b['data-local-page'] for b in shortcuts], ['diagnostico','seguranca','diagnostico'])
         # DESK-60: o unico botao estatico sem acao nativa e o
         # "Ver detalhes" clicavel do cartao principal.
         details = [b for b in actions if b.get('class') == 'detail-toggle']
@@ -91,7 +91,7 @@ class DesktopLayoutTests(unittest.TestCase):
         self.assertEqual(details[0].get('aria-expanded'), 'false')
         self.assertEqual(details[0].get('aria-controls'), 'hero-detail')
         self.assertEqual(len([b for b in actions if 'data-native-action' not in b and 'data-local-page' not in b and b.get('class') != 'detail-toggle']), 0)
-        self.assertEqual(len([b for b in actions if 'data-native-action' in b]), 33)
+        self.assertEqual(len([b for b in actions if 'data-native-action' in b]), 29)
         self.assertTrue(all('disabled' in b for b in actions if 'data-local-page' not in b and b.get('class') != 'detail-toggle'))
         self.assertTrue(all('disabled' not in b for b in shortcuts))
 
@@ -109,7 +109,8 @@ class DesktopLayoutTests(unittest.TestCase):
     def test_no_fixture_data_or_historical_claim(self):
         for term in ('ESTAÇÃO-DEMO','14%','46%','38%','Exemplo ·','Gráfico ilustrativo','FIX.results','setInterval('):
             self.assertNotIn(term,self.html)
-        self.assertIn('Sem série histórica disponível',self.html)
+        self.assertNotIn('Sem série histórica disponível',self.html)
+        self.assertIn('id="session-history-chart"',self.html)
         self.assertIn('Nenhuma coleta concluída nesta sessão',self.html)
         self.assertIn('Verificar agora',self.html)
 
