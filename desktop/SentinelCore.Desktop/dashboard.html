@@ -36,13 +36,6 @@ h1,h2,h3,p { margin:0; } h1 { font-size:29px; letter-spacing:-.8px; } h2 { font-
 .device .icon { color:var(--blue); width:30px; height:30px; }
 .notice { padding:9px 13px; border:1px solid #6d5733; border-radius:9px; background:#2a241c; color:#ffda98; font-size:13px; margin-bottom:var(--gap); }
 .panel { border:1px solid var(--line); border-radius:var(--radius); background:linear-gradient(125deg,#122837,var(--surface)); padding:19px; min-width:0; }
-.hero { position:relative; isolation:isolate; overflow:hidden; display:flex; align-items:center; gap:25px; min-height:165px; border-color:#28706f; background:linear-gradient(110deg,#103b3d,#0b2634 65%,#10313d); }
-.hero .facets { left:auto; right:0; width:49%; }
-.ring { width:116px; height:116px; flex:none; display:grid; place-items:center; border:7px solid #284c55; border-top-color:var(--accent); border-right-color:var(--accent); border-radius:50%; background:#0b252e; box-shadow:0 0 24px #38dfc120; }
-.ring strong { font-size:28px; line-height:1; } .ring span { display:block; font-size:11px; color:var(--muted); text-align:center; }
-.hero h2 { font-size:19px; } .hero h3 { font-size:30px; color:var(--accent); letter-spacing:-.7px; margin:2px 0 4px; }
-.hero-copy { max-width:630px; } .chips { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; font-size:12px; color:#bfe5de; }
-.chips span { padding:4px 9px; border:1px solid #376363; border-radius:20px; }
 .metrics { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:var(--gap); margin-top:var(--gap); }
 .metric { padding:15px; } .metric-label { display:flex; align-items:center; gap:8px; color:var(--muted); font-weight:600; } .metric-label .icon { color:var(--blue); }
 .value { font-size:29px; line-height:1.3; letter-spacing:-.5px; font-weight:650; margin:6px 0 3px; } .metric .small { overflow-wrap:anywhere; }
@@ -56,7 +49,7 @@ h1,h2,h3,p { margin:0; } h1 { font-size:29px; letter-spacing:-.8px; } h2 { font-
 [hidden] { display:none !important; } .placeholder { min-height:210px; } .placeholder p { max-width:680px; margin-top:12px; }
 .footer { margin-top:18px; color:var(--muted); font-size:12px; }
 @media(max-width:1200px) { .shell {grid-template-columns:210px minmax(0,1fr)} .metrics {grid-template-columns:repeat(3,minmax(0,1fr))} .lower {grid-template-columns:1fr} }
-@media(max-width:760px) { .shell {grid-template-columns:1fr} .sidebar {padding:14px} .brand {margin:0 0 10px} nav {grid-template-columns:repeat(2,minmax(0,1fr))} .side-foot,.sidebar .facets {display:none} .top {align-items:flex-start;flex-direction:column} .metrics {grid-template-columns:repeat(2,minmax(0,1fr))} .hero {gap:12px; padding:13px} .ring {width:84px;height:84px} .hero h3 {font-size:22px} }
+@media(max-width:760px) { .shell {grid-template-columns:1fr} .sidebar {padding:14px} .brand {margin:0 0 10px} nav {grid-template-columns:repeat(2,minmax(0,1fr))} .side-foot,.sidebar .facets {display:none} .top {align-items:flex-start;flex-direction:column} .metrics {grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media(max-width:360px) { .metrics,.actions {grid-template-columns:1fr} }
 
 /* ESTUDO 02: composicao, profundidade e iluminacao. */
@@ -72,13 +65,6 @@ main {padding:20px 24px 14px; max-width:1800px; margin:0 auto;}
 .top {margin-bottom:12px;} h1 {font-size:28px;} .device {font-size:13px;}
 .notice {padding:5px 10px; margin-bottom:10px; font-size:11px; background:#162b34; border-color:#385666; color:#bdd7df;}
 .panel {padding:16px; background:linear-gradient(145deg,#142d3cf0,#0d202def 60%,#102533f2); border-color:var(--line); box-shadow:inset 0 1px 0 #6ed4ff0a,0 5px 16px #020b1429;}
-.hero {min-height:170px; gap:28px; padding:16px 25px; border-color:#197f80; background:linear-gradient(100deg,#073b3d,#09232e 62%,#0a2637);}
-.hero .facets {width:62%; opacity:1; mask-image:linear-gradient(90deg,transparent,#000 35%);}
-.ring {width:132px;height:132px; border:9px solid #15987d; border-top-color:#65ffe0; border-right-color:#20e5b9; border-bottom-color:#26b9a0; box-shadow:0 0 13px #1cf4c278,inset 0 0 18px #12d2ad26; background:radial-gradient(circle,#103c3d,#09232d 70%);}
-.ring strong {font-size:38px; display:block;text-align:center;} .ring span {font-size:11px;color:#a9ded6;}
-.hero-copy {border-left:1px solid #4e7c80; padding-left:25px; max-width:680px; position:relative;}
-.hero h2 {font-size:21px;} .hero h3 {font-size:32px; color:#43efbb;} .chips {gap:14px; margin-top:11px;}
-.chips span {border:0;padding:0;color:#c2ddd9;} .chips span::before {content:'\2713'; color:#49efb4; margin-right:6px;}
 .metrics {gap:var(--gap);} .metric {position:relative; overflow:hidden; min-height:100px; padding:12px 14px;}
 .metric-label {color:#e3edf5; font-size:15px;} .metric .value {font-size:26px; margin:4px 0 2px; position:relative;z-index:1;}
 .metric .small {position:relative;z-index:1; font-size:11px;} .metric .track {display:none;}
@@ -93,10 +79,10 @@ main {padding:20px 24px 14px; max-width:1800px; margin:0 auto;}
 .chart {max-height:125px;} .legend {margin-top:6px;}
 .footer {margin-top:9px;font-size:11px;}
 @media(max-width:1350px) { .shell {grid-template-columns:218px minmax(0,1fr);} main {padding:20px 18px 14px;} .brand strong {font-size:20px;} nav button {font-size:14px;} .actions {grid-template-columns:repeat(2,minmax(0,1fr));} .metric-label {font-size:13px;} .spark {opacity:.5;} }
-@media(max-width:1200px) { .metrics {grid-template-columns:repeat(5,minmax(0,1fr));} .lower {grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);} .metric .value {font-size:22px;} .metric {padding:10px;} .spark {display:none;} .hero h3 {font-size:26px;} }
-@media(max-width:1050px) { .shell {grid-template-columns:184px minmax(0,1fr);} .brand {margin-left:3px; gap:5px;} .brand svg {width:30px;} .brand strong {font-size:17px;} .brand small {font-size:9px;} .metrics {grid-template-columns:repeat(3,minmax(0,1fr));} .lower {grid-template-columns:1fr;} .actions {grid-template-columns:repeat(4,minmax(0,1fr));} .hero-copy {padding-left:14px;} .hero {gap:14px;padding:15px;} }
-@media(max-width:760px) { .shell {grid-template-columns:1fr;} .sidebar {padding:14px;} .brand {margin:0 0 10px;} nav button {padding:9px;} .metrics {grid-template-columns:repeat(2,minmax(0,1fr));} .actions {grid-template-columns:repeat(2,minmax(0,1fr));} .hero {min-height:140px;} .ring {width:84px;height:84px;border-width:5px;} .ring strong {font-size:24px;} .ring span {font-size:9px;} .hero h2 {font-size:16px;} .hero h3 {font-size:21px;} .chips {gap:6px;font-size:10px;} .hero-copy {border:0;padding:0;} }
-@media(max-width:360px) { .metrics,.actions {grid-template-columns:1fr;} .hero {flex-direction:column;align-items:flex-start;} }
+@media(max-width:1200px) { .metrics {grid-template-columns:repeat(5,minmax(0,1fr));} .lower {grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);} .metric .value {font-size:22px;} .metric {padding:10px;} .spark {display:none;} }
+@media(max-width:1050px) { .shell {grid-template-columns:184px minmax(0,1fr);} .brand {margin-left:3px; gap:5px;} .brand svg {width:30px;} .brand strong {font-size:17px;} .brand small {font-size:9px;} .metrics {grid-template-columns:repeat(3,minmax(0,1fr));} .lower {grid-template-columns:1fr;} .actions {grid-template-columns:repeat(4,minmax(0,1fr));} }
+@media(max-width:760px) { .shell {grid-template-columns:1fr;} .sidebar {padding:14px;} .brand {margin:0 0 10px;} nav button {padding:9px;} .metrics {grid-template-columns:repeat(2,minmax(0,1fr));} .actions {grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media(max-width:360px) { .metrics,.actions {grid-template-columns:1fr;} }
 
 /* DESK-06A2: internal screens. All data and interactions are local fixtures. */
 .inner-page {display:grid;gap:var(--gap);}
@@ -158,10 +144,6 @@ main {padding:20px 24px 14px; max-width:1800px; margin:0 auto;}
 .ambient-light { opacity:.7; }
 .secondary-light { opacity:.46; }
 .edge-pulse { opacity:.82; }
-.light-flow { display:none; }
-.beam { stroke-dasharray:12 88; stroke-dashoffset:100; opacity:.84; filter:drop-shadow(0 0 4px #23ebca); }
-html[data-effects="full"] .light-flow { display:inline; }
-html[data-effects="full"] .beam { animation:edge-travel 9s linear infinite; }
 html[data-effects="full"] .beam-2 { animation-duration:12s; animation-delay:-4s; }
 html[data-effects="full"] .beam-3 { animation-duration:10s; animation-delay:-7s; }
 html[data-effects="full"] .ambient-light { animation:ambient-breathe 8s ease-in-out infinite; }
@@ -172,9 +154,7 @@ html[data-effects="full"] .edge-pulse,html[data-effects="balanced"] .edge-pulse 
 @keyframes edge-travel { from {stroke-dashoffset:100;} to {stroke-dashoffset:0;} }
 @keyframes edge-breathe { 0%,100% {opacity:.42;} 50% {opacity:1;} }
 @keyframes ambient-breathe { 0%,100% {opacity:.30;} 50% {opacity:1;} }
-html:not([data-effects="static"]) nav button { transition:background-color .18s ease,color .18s ease,border-color .18s ease; }
-html[data-effects="full"] .hero { box-shadow:inset 0 1px 0 #6dfff23b,0 0 20px #11e6cb15; }
-html[data-paused="true"] .beam,html[data-paused="true"] .edge-pulse,html[data-paused="true"] .ambient-light { animation-play-state:paused !important; }
+html:not([data-effects="static"]) nav button { transition:background-color .18s ease,color .18s ease,border-color .18s ease; }html[data-paused="true"] .edge-pulse, html[data-paused="true"] .ambient-light { animation-play-state:paused !important; }
 .effects-options { display:grid; gap:8px; margin-top:10px; }
 .effects-options label { display:flex; align-items:flex-start; gap:9px; border:1px solid var(--line); padding:10px; border-radius:8px; cursor:pointer; background:#102735; }
 .effects-options input { accent-color:var(--accent); margin-top:4px; flex:none; }
@@ -182,9 +162,7 @@ html[data-paused="true"] .beam,html[data-paused="true"] .edge-pulse,html[data-pa
 .effects-options label:has(input:checked) {border-color:var(--accent);background:#134044;}
 .effects-options small {display:block;color:var(--muted);font-size:11px;}
 #effects-status {margin-top:10px;}
-@media(prefers-reduced-motion:reduce) {
-  .beam,.edge-pulse,.ambient-light {animation:none !important;}
-  html[data-effects="full"] .light-flow {display:none;}
+@media(prefers-reduced-motion:reduce) {.edge-pulse, .ambient-light {animation:none !important;}
   nav button {transition:none !important;}
 }
 
@@ -202,14 +180,6 @@ html[data-theme="light"] nav button:hover {background:#e0edf2;color:var(--text);
 html[data-theme="light"] nav button[aria-current="page"] {background:linear-gradient(90deg,#b6e4dc,#e5f4f5);border-color:#80bdb7;color:#12463f;box-shadow:inset 4px 0 var(--accent);}
 html[data-theme="light"] .notice {background:#e4eff4;color:#38596a;border-color:#b8ced8;}
 html[data-theme="light"] .panel {background:linear-gradient(145deg,#ffffffed,#f1f7faef);box-shadow:0 4px 16px #143c5010;border-color:var(--line);}
-html[data-theme="light"] .hero {background:linear-gradient(100deg,#d5f2eb,#edf8f8 65%,#d6ecef);border-color:#91c6c2;}
-html[data-theme="light"][data-effects="full"] .hero {box-shadow:0 0 18px #15968d18;}
-html[data-theme="light"] .hero h3 {color:#086b65;}
-html[data-theme="light"] .hero-copy {border-color:#a5cfca;}
-html[data-theme="light"] .ring {border-color:#b9d9d8;border-top-color:#00867a;border-right-color:#20a79a;border-bottom-color:#4ab5ab;background:radial-gradient(circle,#fff,#e4f4f2);box-shadow:0 0 14px #14968b24;}
-html[data-theme="light"] .ring span {color:#426a6b;}
-html[data-theme="light"] .chips span {color:#315b60;}
-html[data-theme="light"] .chips span::before {color:#08796c;}
 html[data-theme="light"] .metric-label {color:#315366;}
 html[data-theme="light"] .track {background:#cbdde4;}
 html[data-theme="light"] .action {background:linear-gradient(155deg,#f6fcfd,#e5f1f5);border-color:#b6cfd8;box-shadow:none;}
@@ -258,7 +228,6 @@ html[data-theme="light"] svg [fill="#a5b9c6"] {fill:#476272;}
 html[data-theme="light"] svg [fill="#33b9ff"] {fill:#097baa;}
 html[data-theme="light"] svg [fill="#39f2a6"] {fill:#128658;}
 html[data-theme="light"] svg [fill="#a68bff"] {fill:#7554c2;}
-html[data-theme="light"] .beam {filter:drop-shadow(0 0 4px #16a99b);}
 @media(max-width:460px){.theme-options{grid-template-columns:1fr;}}
 
 /* DESK-06B1: live read-only values, never fabricated graphs. */
@@ -278,7 +247,6 @@ html[data-theme="light"] .track[data-state="unknown"] span {background:#526575;}
 .rule strong,.rule small,.data-row {overflow-wrap:anywhere;}
 .device {min-width:0;max-width:45%;overflow-wrap:anywhere;}
 .device>div {min-width:0;}
-.ring {border-color:var(--line);border-top-color:var(--accent);border-right-color:var(--accent);}
 .history-chart svg {width:100%;height:auto;max-height:220px;display:block;}
 .empty-history {min-height:115px;display:grid;align-content:center;gap:8px;}
 @media(max-width:760px){.device{max-width:100%;}.rule{grid-template-columns:minmax(0,1fr) auto;}.rule p{grid-column:1/-1;}}
@@ -306,7 +274,6 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:3px so
 .brand svg { width:46px; height:46px; filter:drop-shadow(0 0 7px #2af0cf38); }
 .brand strong { letter-spacing:-.4px; }
 .panel { padding:22px; border-radius:var(--radius); }
-.hero { box-shadow:inset 0 1px 0 #7df9e32b,0 10px 30px #020b1426,0 0 24px #11e6cb12; }
 .metric,.action,.tool { transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
 @media(hover:hover) and (pointer:fine) {
   .metric:hover,.action:hover,.tool:hover { transform:translateY(-2px); border-color:#3a7d8c; box-shadow:0 10px 24px #020b142e,0 0 16px #2af0cf14; }
@@ -347,12 +314,6 @@ nav button:hover { background:#262D35; color:var(--text); }
 nav button[aria-current="page"] { background:#2A333C; border-color:transparent; color:var(--text); box-shadow:inset 3px 0 var(--warn); }
 .icon { stroke-width:1.9; stroke-linecap:square; stroke-linejoin:miter; }
 .panel { background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:none; padding:20px; }
-.hero { background:#20262D; border-color:var(--line); border-radius:14px 14px 14px 4px; box-shadow:none; min-height:148px; }
-html[data-effects="full"] .hero { box-shadow:none; }
-.ring { width:104px; height:104px; border-width:5px; border-color:#39434D; border-top-color:var(--accent); border-right-color:var(--accent); border-bottom-color:#4A6B66; background:#1C2127; box-shadow:none; }
-.hero-copy { border-left:1px solid var(--line); }
-.hero h3 { color:var(--text); font-size:28px; }
-.chips span { border-radius:4px; border-color:var(--line); color:var(--muted); background:#22282F; }
 .metric,.action,.tool,.rule,.effects-options label { background:var(--surface-2); border-color:var(--line); box-shadow:none; }
 .metric { border-radius:8px; } .action,.tool { border-radius:10px 10px 10px 4px; }
 @media(hover:hover) and (pointer:fine) { .metric:hover,.action:hover,.tool:hover { transform:none; border-color:#55636F; box-shadow:none; } }
@@ -367,32 +328,25 @@ html[data-effects="full"] .hero { box-shadow:none; }
 .track { background:#39434D; border-radius:3px; } .track span { border-radius:3px; }
 html[data-theme="light"] { --bg:#F3F1EC; --sidebar:#E9E6DE; --surface:#FBFAF7; --surface-2:#F4F2ED; --line:#C9C4B8; --text:#20242A; --muted:#59616B; --accent:#08776D; --blue:#245F8F; --warn:#8A5A12; --success:#2E7D4F; --info:#245F8F; --warning:#8A5A12; --danger:#A33B3B; --focus:#8A5A12; }
 html[data-theme="light"] .shell,html[data-theme="light"] .sidebar { background:var(--sidebar); }
-html[data-theme="light"] .panel,html[data-theme="light"] .quick-action { background:var(--surface); box-shadow:none; }
-html[data-theme="light"] .hero,html[data-theme="light"] .page-banner { background:#EFECE4; border-color:var(--line); box-shadow:none; }
-html[data-theme="light"] .ring { background:#FBFAF7; border-color:#C9C4B8; border-top-color:var(--accent); border-right-color:var(--accent); border-bottom-color:#7FA8A0; box-shadow:none; }
+html[data-theme="light"] .panel,html[data-theme="light"] .quick-action { background:var(--surface); box-shadow:none; }html[data-theme="light"] .page-banner { background:#EFECE4; border-color:var(--line); box-shadow:none; }
 html[data-theme="light"] .metric,html[data-theme="light"] .action,html[data-theme="light"] .tool,html[data-theme="light"] .rule,html[data-theme="light"] .effects-options label { background:var(--surface-2); box-shadow:none; }
 html[data-theme="light"] nav button[aria-current="page"] { background:#FBFAF7; border-color:transparent; box-shadow:inset 3px 0 var(--warn); color:var(--text); }
 html[data-theme="light"] .page-action,html[data-theme="light"] .filter,html[data-theme="light"] .minor-btn { background:#EFECE4; }
-html[data-theme="light"] .chips span { background:#FBFAF7; color:var(--muted); }
 html[data-theme="light"] .brand svg { filter:none; }
-@media(max-width:760px){.hero{min-height:128px}.ring{width:80px;height:80px}.panel{padding:16px}}
+@media(max-width:760px){.panel{padding:16px}}
 
 /* DESK-58 LED identity restored: light shapes and LED glow over matte surfaces. */
 .facets,.shell>.ambient { display:block !important; }
 .page-banner::after { display:block !important; }
 .shell { background:radial-gradient(ellipse at 95% 100%,#0b3544 0,transparent 48%),var(--bg); }
 .sidebar { background:linear-gradient(160deg,#1C2127,#141a20 60%,#10222b); }
-.hero { background:linear-gradient(110deg,#20262D,#16232c 62%,#14303a); box-shadow:inset 0 1px 0 #7df9e32b,0 0 24px #11e6cb14; }
 .page-banner { background:linear-gradient(110deg,#20262D,#16232c 65%,#143a3d); }
-.ring { box-shadow:0 0 18px #1cf4c255,inset 0 0 18px #12d2ad26; }
 .tag::before { box-shadow:0 0 8px currentColor; }
 .brand svg { filter:drop-shadow(0 0 8px #2af0cf55); }
 nav button[aria-current="page"] { box-shadow:inset 3px 0 var(--warn),0 0 16px #00dac622; }
 .quick-action:not(:disabled):hover,.page-action:not(:disabled):hover { border-color:var(--accent); box-shadow:0 0 16px #2af0cf22; }
 html[data-theme="light"] .shell { background:radial-gradient(ellipse at 95% 100%,#b8e1e6,transparent 48%),var(--bg); }
-html[data-theme="light"] .sidebar { background:linear-gradient(160deg,#E9E6DE,#dfe9e4 65%); }
-html[data-theme="light"] .hero,html[data-theme="light"] .page-banner { background:linear-gradient(110deg,#EFECE4,#e2efe9 65%); }
-html[data-theme="light"] .ring { box-shadow:0 0 14px #08776d33; }
+html[data-theme="light"] .sidebar { background:linear-gradient(160deg,#E9E6DE,#dfe9e4 65%); }html[data-theme="light"] .page-banner { background:linear-gradient(110deg,#EFECE4,#e2efe9 65%); }
 @media(max-width:760px){.side-foot,.sidebar .facets{display:none !important}}
 @media(forced-colors:active){.facets,.shell>.ambient{display:none !important}}
 
@@ -407,7 +361,6 @@ body { font-size:15px; line-height:1.55; }
 .brand small { font-size:11px; }
 .side-foot { font-size:13px; }
 .notice { font-size:13px; }
-.chips { font-size:13px; }
 .metric .small { font-size:13px; }
 .action p,.tool p,.rule p,.event { font-size:13px; }
 .rule small,.data-row small,.effects-options small { font-size:12px; }
@@ -437,7 +390,6 @@ html[data-text="large"] .detail-toggle { font-size:15px; }
 html[data-text="large"] nav button { font-size:17px; }
 html[data-text="large"] h1 { font-size:31px; }
 html[data-text="large"] h2 { font-size:20px; }
-html[data-text="large"] .hero h3 { font-size:32px; }
 html[data-text="large"] .quick-action strong { font-size:18px; }
 html[data-text="large"] .quick-action span { font-size:15px; }
 @media(max-width:900px) {
@@ -445,9 +397,6 @@ html[data-text="large"] .quick-action span { font-size:15px; }
   main { padding:16px 14px 12px; }
   .brand strong { font-size:16px; }
   nav button { font-size:14px; padding:10px 9px; gap:8px; }
-  .hero { gap:14px; padding:16px; min-height:0; }
-  .ring { width:88px; height:88px; }
-  .hero-copy { padding-left:14px; }
   .metrics { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .quick-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .lower,.inner-grid { grid-template-columns:1fr; }
@@ -462,17 +411,10 @@ html[data-text="large"] .quick-action span { font-size:15px; }
   .top { margin-bottom:8px; }
   .notice { margin-bottom:8px; }
   .panel { padding:15px; }
-  .hero { padding:13px 15px; }
 }
 @media(forced-colors:active) {
-  .facets,.shell>.ambient,.page-banner::after { display:none !important; }
-  .beam,.edge-pulse,.ambient-light,.light-flow { animation:none !important; display:none !important; }
-  .shell,.sidebar,.panel,.hero,.page-banner,.metric,.action,.tool,.rule,.quick-action,
-  .detail-region,.notice,.callout,.chips span { background:Canvas !important; color:CanvasText !important;
-    border-color:CanvasText !important; box-shadow:none !important; }
-  .muted,.small,.brand small,.side-foot,.chips span,.quick-action span,.action p,.tool p,
-  .rule p,.rule small,.data-row small,.setting-value,.hero h3,.good,.elevated,.attention,
-  .critical,.unknown { color:CanvasText !important; }
+  .facets,.shell>.ambient,.page-banner::after { display:none !important; }.edge-pulse, .ambient-light { animation:none !important; display:none !important; }.shell, .sidebar, .panel, .page-banner, .metric, .action, .tool, .rule, .quick-action, .detail-region, .notice, .callout { background:Canvas !important; color:CanvasText !important;
+    border-color:CanvasText !important; box-shadow:none !important; }.muted, .small, .brand small, .side-foot, .quick-action span, .action p, .tool p, .rule p, .rule small, .data-row small, .setting-value, .good, .elevated, .attention, .critical, .unknown { color:CanvasText !important; }
   nav button,.page-action,.filter,.minor-btn,.detail-toggle,.effects-options label {
     background:ButtonFace !important; color:ButtonText !important; border:1px solid ButtonText !important;
     box-shadow:none !important; forced-color-adjust:none; }
@@ -483,15 +425,13 @@ html[data-text="large"] .quick-action span { font-size:15px; }
     outline:3px solid Highlight !important; outline-offset:3px; box-shadow:none !important; }
   .tag { border-color:CanvasText !important; color:CanvasText !important; }
   .tag::before { background:CanvasText !important; box-shadow:none !important; animation:none !important; }
-  .ring { border-color:CanvasText !important; background:Canvas !important; box-shadow:none !important; }
   .track { background:Canvas !important; border:1px solid CanvasText; }
   .track span { background:Highlight !important; }
   .brand svg,.icon,.heading .icon,.metric-label .icon,.page-banner>.icon { color:CanvasText !important; filter:none !important; }
   a { color:LinkText !important; }
 }
 @media(prefers-contrast:more) {
-  .facets,.shell>.ambient { opacity:.35; }
-  .beam,.edge-pulse,.ambient-light { animation:none !important; }
+  .facets,.shell>.ambient { opacity:.35; }.edge-pulse, .ambient-light { animation:none !important; }
 }
 /* DESK-63 progresso da verificacao: barra LED integrada a faixa,
    preenchimento derivado dos itens ja respondidos (nunca por tempo),
@@ -572,6 +512,223 @@ html[data-paused="true"] .brand-logo,html[data-paused="true"] .brand-logo * { an
 @media(forced-colors:active) {
   .brand-logo { filter:none !important; animation:none !important; }
   .brand-logo * { animation:none !important; }
+}
+/* VIS-01: compact dashboard presentation; native action and state contracts unchanged. */
+#dashboard { --overview-gap:12px; }
+#dashboard .overview-controls { margin:8px 0 18px; gap:8px; }
+#dashboard .overview-controls .detail-toggle { margin:0; }
+#dashboard .overview-controls .detail-region { flex:1 0 100%; margin:0; }
+#dashboard .overview-controls .primary { background:var(--accent); border-color:var(--accent); color:#10201c; box-shadow:none; }
+html[data-theme="light"] #dashboard .overview-controls .primary { color:#fff; }
+#dashboard .overview-controls .primary:disabled { background:var(--surface-2); border-color:var(--line); color:var(--muted); }
+#dashboard .overview-heading { font-size:16px; margin:0 0 8px; }
+#dashboard .metrics { gap:var(--overview-gap); margin:0 0 18px; grid-template-columns:repeat(5,minmax(0,1fr)); }
+#dashboard .metric { padding:12px 14px; min-height:0; border-radius:10px; overflow-wrap:anywhere; }
+#dashboard .metric .value { font-size:20px; line-height:1.3; margin:6px 0 2px; }
+#dashboard .metric .small { line-height:1.4; }
+#dashboard .quick-actions { gap:var(--overview-gap); margin:0 0 18px; }
+#dashboard .quick-action { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 14px; min-height:64px; }
+#dashboard .quick-action:not(:disabled):hover { border-color:var(--accent); background:var(--surface-2); box-shadow:none; }
+#dashboard .quick-action strong { margin-bottom:3px; }
+#dashboard .lower { gap:var(--overview-gap); margin-top:0; }
+#dashboard .lower .panel { padding:16px; }
+.sidebar .facets { opacity:.85; }
+.shell>.ambient { opacity:.50; }
+html[data-text="large"] #dashboard .overview-heading { font-size:18px; }
+html[data-text="large"] #dashboard .metric .value { font-size:23px; }
+@media(max-width:1150px) { #dashboard .metrics { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:760px) { #dashboard .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:440px) { #dashboard .metrics { grid-template-columns:minmax(0,1fr); } }
+@media(forced-colors:active) {
+  #dashboard .overview-controls .primary { background:Highlight !important; color:HighlightText !important; border-color:Highlight !important; }
+  #dashboard .quick-action { background:Canvas; border-color:CanvasText; }
+  #dashboard .overview-controls .primary:disabled { color:GrayText !important; background:Canvas !important; border-color:GrayText !important; }
+}
+/* VIS-02: shared presentation tokens and component variants. No host contract changes. */
+:root {
+  --vis-space-xs:4px; --vis-space-sm:8px; --vis-space-md:12px;
+  --vis-space-lg:16px; --vis-space-xl:24px;
+  --vis-radius-card:10px; --vis-radius-control:8px;
+  --vis-control-height:44px; --vis-control-ink:#10201C;
+  --vis-card-pad:var(--vis-space-lg); --vis-panel-title:18px;
+  --vis-banner-glow:.42;
+}
+html[data-theme="light"] { --vis-control-ink:#FFFFFF; --vis-banner-glow:.25; }
+#dashboard { --overview-gap:var(--vis-space-md); }
+#dashboard .lower .panel,.inner-page .panel { padding:var(--vis-card-pad); border-radius:var(--vis-radius-card); }
+#dashboard .metric,#dashboard .quick-action { border-radius:var(--vis-radius-card); }
+#dashboard .overview-heading,.inner-page .panel h2 { font-weight:650; }
+.inner-page { gap:var(--vis-space-lg); }
+.inner-page .panel h2 { font-size:var(--vis-panel-title); line-height:1.35; }
+.inner-page .panel h3 { margin-top:var(--vis-space-md); }
+.inner-page .panel .heading h2,.inner-page .tool h3 { margin-top:0; }
+.inner-page .panel>h2+*,.inner-page .panel>h3+* { margin-top:var(--vis-space-sm); }
+.inner-page .panel>.page-actions { margin:var(--vis-space-md) 0 0; }
+.inner-page>.page-actions { margin:0; gap:var(--vis-space-sm); }
+.inner-page .page-banner { background:var(--surface); min-height:0; gap:var(--vis-space-md); }
+html[data-theme="light"] .inner-page .page-banner { background:var(--surface); }
+.inner-page .page-banner::after { opacity:var(--vis-banner-glow); inset:0 0 0 68%; }
+.inner-page .page-banner>.icon { width:32px; height:32px; filter:none; }
+.inner-page .page-banner>div { min-width:0; max-width:calc(68% - 44px); overflow-wrap:anywhere; }
+.inner-page .page-banner p { color:var(--muted); margin-top:var(--vis-space-xs); }
+html[data-theme="light"] .inner-page .page-banner p { color:var(--muted); }
+.page-actions .page-action,.inner-page .page-action,.inner-page .minor-btn,.inner-page .filter,.detail-toggle {
+  border-radius:var(--vis-radius-control); min-height:var(--vis-control-height);
+  padding:8px 14px; text-align:center; overflow-wrap:anywhere; max-width:100%;
+}
+.page-actions .page-action,.inner-page .page-action,.inner-page .minor-btn,.inner-page .filter { background:var(--surface-2); color:var(--text); }
+html[data-theme="light"] .page-actions .page-action,
+html[data-theme="light"] .inner-page .page-action,
+html[data-theme="light"] .inner-page .minor-btn,
+html[data-theme="light"] .inner-page .filter { background:var(--surface-2); color:var(--text); }
+.page-actions .page-action.primary,.inner-page .page-action.primary,#dashboard .overview-controls .primary,
+html[data-theme="light"] .page-actions .page-action.primary,
+html[data-theme="light"] .inner-page .page-action.primary,
+html[data-theme="light"] #dashboard .overview-controls .primary {
+  background:var(--accent); border-color:var(--accent); color:var(--vis-control-ink);
+  box-shadow:none;
+}
+.page-actions .page-action:disabled,.inner-page .page-action:disabled,#dashboard .overview-controls .primary:disabled,
+html[data-theme="light"] .page-actions .page-action:disabled,
+html[data-theme="light"] .inner-page .page-action:disabled,
+html[data-theme="light"] #dashboard .overview-controls .primary:disabled,
+.inner-page .minor-btn:disabled,html[data-theme="light"] .inner-page .minor-btn:disabled {
+  background:var(--surface-2); border-color:var(--line); color:var(--muted); opacity:1;
+}
+.inner-page .filter[aria-pressed="true"],
+html[data-theme="light"] .inner-page .filter[aria-pressed="true"] {
+  background:var(--surface); color:var(--text); border-color:var(--accent);
+  box-shadow:inset 0 -3px var(--accent); font-weight:650;
+}
+.inner-page .summary-grid,.inner-page .tool-grid,.inner-page .inner-grid { gap:var(--vis-space-md); }
+.inner-page .summary-tile { min-width:0; overflow-wrap:anywhere; }
+.inner-page .rule-list { gap:var(--vis-space-sm); }
+.inner-page .rule { padding:var(--vis-space-md); gap:var(--vis-space-md); }
+.inner-page .tag { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.inner-page .tag::before { flex:none; }
+.inner-page .history-row,.inner-page .data-row { padding:var(--vis-space-md) 0; overflow-wrap:anywhere; }
+.inner-page .setting-value { overflow-wrap:anywhere; }
+.inner-page .tool { min-height:0; gap:var(--vis-space-sm); }
+.inner-page .tool>.icon { width:26px; height:26px; }
+.inner-page .tool .page-action { margin-top:auto; min-height:var(--vis-control-height); }
+html[data-text="large"] { --vis-panel-title:20px; }
+html[data-text="large"] .page-actions .page-action,html[data-text="large"] .inner-page .page-action,
+html[data-text="large"] .inner-page .filter,html[data-text="large"] .inner-page .minor-btn { font-size:16px; }
+@media(max-width:900px) {
+  :root { --vis-card-pad:var(--vis-space-md); --vis-banner-glow:.15; }
+  html[data-theme="light"] { --vis-banner-glow:.12; }
+  .inner-page .page-banner>div { max-width:100%; }
+  .inner-page .rule { grid-template-columns:minmax(0,1fr) auto; }
+  .inner-page .rule p { grid-column:1/-1; grid-row:2; }
+  .inner-page .data-row { flex-wrap:wrap; }
+}
+@media(max-width:560px) {
+  .inner-page .rule { grid-template-columns:minmax(0,1fr); }
+  .inner-page .rule p { grid-column:auto; grid-row:auto; }
+  .inner-page .rule .tag { justify-self:start; }
+  .inner-page .setting-value { max-width:100%; text-align:left; }
+}
+@media(prefers-contrast:more) {
+  .sidebar .facets,.shell>.ambient { opacity:.25; }
+  .inner-page .page-banner::after { opacity:.12; }
+}
+@media(forced-colors:active) {
+  .inner-page .page-banner::after { display:none !important; }
+  .page-actions .page-action.primary,.inner-page .page-action.primary,#dashboard .overview-controls .primary,
+  .inner-page .filter[aria-pressed="true"] {
+    background:Highlight !important; color:HighlightText !important; border-color:Highlight !important;
+    box-shadow:none !important;
+  }
+  .page-actions .page-action:disabled,.inner-page .page-action:disabled,#dashboard .overview-controls .primary:disabled,
+  .inner-page .minor-btn:disabled {
+    background:ButtonFace !important; color:GrayText !important; border-color:GrayText !important;
+  }
+}
+/* VIS-03–06: page composition, actionable cards and controlled visual identity. */
+.section-heading { font-size:17px; line-height:1.35; margin:var(--vis-space-sm) 0 0; }
+.inner-page .summary-tile { padding:var(--vis-space-md); }
+.inner-page .summary-tile strong { font-size:26px; font-variant-numeric:tabular-nums; }
+.inner-page .summary-tile>span { display:block; line-height:1.3; }
+.inner-page .summary-grid { align-items:stretch; }
+.scope-note { margin:var(--vis-space-sm) 0 var(--vis-space-md); border:1px solid var(--line);
+  border-radius:var(--vis-radius-control); background:var(--surface-2); }
+.scope-note>summary { min-height:44px; padding:10px 12px; cursor:pointer; color:var(--text); font-weight:600; }
+.scope-note>p { margin:0; padding:0 12px 12px; overflow-wrap:anywhere; }
+.scope-note>summary:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+.visual-action-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--vis-space-md); }
+.visual-action-grid>.panel { display:flex; flex-direction:column; gap:var(--vis-space-sm); min-width:0; }
+.visual-action-grid>.panel>h2+* { margin-top:0; }
+.visual-action-grid>.panel>.page-action { align-self:start; margin-top:auto; }
+.visual-action-card>.icon { width:28px; height:28px; color:var(--blue); }
+.visual-action-card>p { flex:1; }
+#solucoes .visual-action-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.settings-grid { align-items:start; }
+.settings-column { display:grid; gap:var(--vis-space-lg); min-width:0; align-content:start; }
+.settings-column>.panel { min-width:0; }
+.inner-page .page-banner { border-left:3px solid var(--accent); }
+.inner-page .page-banner>div { max-width:calc(68% - 44px); }
+html[data-text="large"] .section-heading { font-size:19px; }
+html[data-text="large"] .scope-note>summary { font-size:16px; }
+.page-action[aria-pressed="true"] { border-color:var(--accent); }
+html[data-effects="static"] .page-action[data-busy="true"]::before,
+html[data-effects="static"] .tag.good::before { animation:none !important; }
+html[data-paused="true"] .page-action[data-busy="true"]::before,
+html[data-paused="true"] .tag.good::before { animation-play-state:paused !important; }
+@media(max-width:1100px) {
+  #solucoes .visual-action-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:900px) { .inner-page .page-banner>div { max-width:100%; } }
+@media(max-width:660px) {
+  #solucoes .visual-action-grid,.visual-action-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media(forced-colors:active) {
+  .scope-note { background:Canvas !important; color:CanvasText !important; border-color:CanvasText !important; }
+  .scope-note>summary { color:CanvasText !important; }
+  .scope-note>summary:focus-visible { outline:3px solid Highlight !important; }
+  .page-action[aria-pressed="true"] { outline:2px solid Highlight; }
+}
+/* VIS-09: premium finishing; product identity remains orbital and illuminated. */
+:root { --vis-depth:0 5px 18px #0002; --vis-card-sheen:#ffffff05; --vis-soft-line:color-mix(in srgb,var(--line) 66%,var(--surface)); }
+html[data-theme="light"] { --vis-depth:0 4px 14px #20242a0c; --vis-card-sheen:#ffffff80; }
+#dashboard .overview-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:17px; }
+#dashboard .metric-caption { font-weight:400; }
+#dashboard .overview-controls { margin:8px 0 20px; }
+#dashboard .metrics { margin-bottom:18px; }
+#dashboard .metric { background:linear-gradient(160deg,var(--vis-card-sheen),transparent 62%),var(--surface); border-color:var(--vis-soft-line); padding:14px; box-shadow:var(--vis-depth); }
+html[data-theme="light"] #dashboard .metric { background:linear-gradient(160deg,var(--vis-card-sheen),transparent 62%),var(--surface); }
+#dashboard .metric-label { color:var(--muted); font-size:13px; }
+#dashboard .metric-label .icon { width:19px; height:19px; }
+#dashboard .metric .value { font-variant-numeric:tabular-nums; font-size:clamp(18px,1.8vw,24px); line-height:1.25; margin:8px 0 5px; overflow-wrap:anywhere; }
+#dashboard .metric .track { height:5px; margin:8px 0; }
+#dashboard .metric .track[hidden] { display:none; }
+#dashboard [id^="state-"]:empty { display:none; }
+#dashboard .overview-priority { grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); margin:0 0 20px; }
+#dashboard .alert-focus { border-left:3px solid var(--blue); box-shadow:var(--vis-depth); }
+#dashboard .alert-focus .heading { margin-bottom:8px; }
+#dashboard #alert-center-status { font-size:15px; color:var(--text); margin:4px 0; }
+#dashboard #alert-center-list:empty { display:none; }
+#dashboard #alert-center-list:not(:empty) { margin:10px 0; }
+#dashboard #investigation-overview { margin:8px 0; }
+#dashboard .dashboard-link { margin-top:10px; min-height:44px; }
+#dashboard .recent-focus .empty-history { min-height:0; padding:8px 0; }
+#dashboard .quick-action { display:flex; flex-direction:column; align-items:flex-start; text-align:left; gap:4px; padding:14px; min-height:112px; border-color:var(--line); background:var(--surface); box-shadow:var(--vis-depth); }
+#dashboard .quick-action>.icon { color:var(--blue); width:24px; height:24px; margin-bottom:4px; }
+#dashboard .quick-action strong { font-size:15px; margin:0; }
+#dashboard .quick-action span { line-height:1.35; }
+#dashboard .quick-action:not(:disabled):hover { border-color:var(--accent); background:var(--surface-2); }
+#dashboard .quick-action:disabled { opacity:.85; }
+.inner-page .panel { box-shadow:var(--vis-depth); }
+.inner-page .diagnostic-context p { margin-top:6px; }
+html[data-text="large"] #dashboard .metric .value { font-size:23px; }
+html[data-text="large"] #dashboard .quick-action strong { font-size:18px; }
+@media(max-width:900px) {
+  #dashboard .overview-priority { grid-template-columns:minmax(0,1fr); }
+  #dashboard .metric { padding:12px; }
+}
+@media(forced-colors:active) {
+  #dashboard .metric,#dashboard .quick-action,#dashboard .alert-focus,.inner-page .panel { box-shadow:none !important; border-color:CanvasText !important; background:Canvas !important; }
+  #dashboard .metric-label,#dashboard #alert-center-status { color:CanvasText !important; }
+  #dashboard .quick-action:disabled { color:GrayText !important; opacity:1; }
 }
 </style>
 </head>
@@ -656,60 +813,53 @@ html[data-paused="true"] .brand-logo,html[data-paused="true"] .brand-logo * { an
 <main id="conteudo">
 <header class="top"><div><h1 id="page-title">Dashboard</h1><p class="muted" id="page-subtitle">Como está seu PC</p></div><div class="device"><svg class="icon"><use href="#i-pc"/></svg><div><strong id="station-name">Coletando…</strong><p class="muted small" id="station-os">Windows · aguardando leitura</p></div></div></header>
 <div class="notice collection-notice" id="collection-notice" data-state="loading" aria-busy="true"><div class="collection-line"><span class="collection-led" aria-hidden="true"></span><strong>Verificação do PC</strong> · <span id="collection-status" aria-hidden="true">Analisando seu PC… 0 de 14 itens</span><span class="visually-hidden" id="collection-announcer" role="status">Analisando seu PC…</span></div><div class="collection-progress" id="collection-progress" role="progressbar" aria-label="Progresso da verificação do PC" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0" aria-valuetext="0 de 14 itens verificados"><span class="collection-progress-fill" id="collection-progress-fill"></span></div></div>
-<section id="dashboard" aria-labelledby="page-title"><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action" data-native-action="refresh" disabled>Verificar agora</button></div><div class="quick-actions" aria-label="Ações rápidas">
-<button type="button" class="quick-action" data-native-action="maintenance" disabled><strong>Limpar</strong><span>Libere espaço, com desfazer.</span></button>
-<button type="button" class="quick-action" data-native-action="startup" disabled><strong>Otimizar</strong><span>Veja o que abre com o Windows.</span></button>
-<button type="button" class="quick-action" data-native-action="antivirus" disabled><strong>Verificar arquivos</strong><span>Confira arquivos e pastas.</span></button>
-<button type="button" class="quick-action" data-native-action="advanced" disabled><strong>Central avançada</strong><span>Limpeza profunda e reparos.</span></button>
-</div>
-<div class="panel hero">
-<svg class="facets" viewBox="0 0 600 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
-    <linearGradient id="heroa" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#071624"/><stop offset=".58" stop-color="#0d5d67"/><stop offset="1" stop-color="#14948c"/></linearGradient>
-    <linearGradient id="herob" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b2330"/><stop offset="1" stop-color="#17616b"/></linearGradient>
-    <radialGradient id="herog"><stop stop-color="#62ffe1" stop-opacity=".75"/><stop offset=".24" stop-color="#00ddbd" stop-opacity=".3"/><stop offset="1" stop-color="#008a9d" stop-opacity="0"/></radialGradient>
-    <linearGradient id="herol"><stop stop-color="#09e3bd" stop-opacity="0"/><stop offset=".62" stop-color="#56ffe3"/><stop offset="1" stop-color="#09e3bd" stop-opacity=".05"/></linearGradient>
-    <filter id="herof" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>
-    <path fill="#0b2535" d="M0 0H210L156 139Z"/><path fill="url(#herob)" d="M210 0 330 0 156 139Z"/><path fill="#103b4b" d="M0 0 156 139 0 256Z"/>
-    <path fill="#09212e" d="M0 256 156 139 268 270Z"/><path fill="url(#heroa)" d="M156 139 330 0 378 118Z"/><path fill="#0e3545" d="M330 0 510 0 378 118Z"/>
-    <path fill="#0d2636" d="M156 139 378 118 268 270Z"/><path fill="url(#herob)" d="M0 256 268 270 136 360 0 360Z"/><path fill="#09212f" d="M136 360 268 270 421 360Z"/>
-    <path fill="url(#heroa)" d="M378 118 510 0 600 48 472 181Z"/><path fill="#145561" d="M510 0H600V48Z"/><path fill="#0b2b3a" d="M378 118 472 181 268 270Z"/><path fill="url(#herob)" d="M472 181 600 48 600 220Z"/><path fill="#0e4a58" d="M268 270 472 181 421 360Z"/><path fill="url(#heroa)" d="M472 181 600 220 600 360 421 360Z"/>
-    <ellipse class="ambient-light" cx="378" cy="118" rx="145" ry="115" fill="url(#herog)"/><ellipse class="ambient-light secondary-light" cx="472" cy="181" rx="100" ry="85" fill="url(#herog)" opacity=".7"/>
-    <g class="edge-pulse" fill="none" stroke="url(#herol)"><path d="M156 139 378 118 510 0M268 270 472 181 600 48M421 360 472 181 600 220" stroke-width="7" filter="url(#herof)"/><path d="M156 139 378 118 510 0M268 270 472 181 600 48M421 360 472 181 600 220" stroke-width="1.4"/></g><g class="light-flow" fill="none" stroke-linecap="round"><path class="beam beam-1" d="M156 139 378 118 510 0" pathLength="100" stroke-width="2.3" stroke="#b7fff1"/><path class="beam beam-2" d="M268 270 472 181 600 48" pathLength="100" stroke-width="2.3" stroke="#b7fff1"/><path class="beam beam-3" d="M421 360 472 181 600 220" pathLength="100" stroke-width="2.3" stroke="#b7fff1"/></g></svg>
-<div class="ring" aria-label="14 itens verificados"><div><strong>14</strong><span>itens<br>verificados</span></div></div>
-<div class="hero-copy"><h2>Como está este PC</h2><h3>Verificação rápida</h3><p class="muted">Veja o que pede atenção e escolha o que fazer.</p><div class="chips"><span>Feito neste PC</span><span>Você confirma cada ação</span><span>Sem envio de arquivos</span></div><button type="button" class="detail-toggle" aria-expanded="false" aria-controls="hero-detail">Ver detalhes</button><div class="detail-region" id="hero-detail" hidden>Verificação local de 14 itens (CPU, memória, disco, serviços, segurança e rede). O resumo mostra o que pede atenção; o detalhe técnico de cada item fica em Diagnóstico, em “Ver detalhes”. Nada é corrigido sem a sua confirmação.</div></div>
-</div>
+<section id="dashboard" aria-labelledby="page-title">
+<div class="page-actions overview-controls" aria-label="Ações desta página"><button type="button" class="page-action primary" data-native-action="refresh" disabled>Verificar agora</button><button type="button" class="detail-toggle" aria-expanded="false" aria-controls="hero-detail">Ver detalhes</button><div class="detail-region" id="hero-detail" hidden>Verificação local de 14 itens (CPU, memória, disco, serviços, segurança e rede). O resumo mostra o que pede atenção; o detalhe técnico de cada item fica em Diagnóstico, em “Ver detalhes”. Feito neste PC, sem envio de arquivos. Nada é corrigido sem a sua confirmação.</div></div>
+<h2 class="overview-heading">Recursos do sistema <span class="small muted metric-caption">Última amostra local</span></h2>
 <div class="metrics" aria-label="Indicadores de leitura local">
-<div class="panel metric"><div class="metric-label"><svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg>CPU</div><div class="value" id="metric-cpu">Aguardando</div><p class="muted small" id="sub-cpu">Uso na amostra</p><div class="track" id="track-cpu" hidden aria-hidden="true"><span></span></div><p class="small unknown" id="state-cpu">Aguardando</p></div>
-<div class="panel metric"><div class="metric-label"><svg class="icon" aria-hidden="true"><use href="#i-ram"/></svg>RAM</div><div class="value" id="metric-ram">Aguardando</div><p class="muted small" id="sub-ram">Total desconhecido</p><div class="track" id="track-ram" hidden aria-hidden="true"><span></span></div><p class="small unknown" id="state-ram">Aguardando</p></div>
-<div class="panel metric"><div class="metric-label"><svg class="icon" aria-hidden="true"><use href="#i-disk"/></svg><span id="label-disk">Disco do sistema</span></div><div class="value" id="metric-disk">Aguardando</div><p class="muted small" id="sub-disk">Volume do sistema</p><p class="muted small" id="free-disk">Espaço livre desconhecido</p><div class="track" id="track-disk" hidden aria-hidden="true"><span></span></div><p class="small unknown" id="state-disk">Aguardando</p></div>
+<div class="panel metric"><div class="metric-label"><svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg>CPU</div><div class="value" id="metric-cpu">Aguardando</div><p class="muted small" id="sub-cpu">Uso na amostra</p><div class="track" id="track-cpu" hidden aria-hidden="true"><span></span></div><p class="small unknown" id="state-cpu"></p></div>
+<div class="panel metric"><div class="metric-label"><svg class="icon" aria-hidden="true"><use href="#i-ram"/></svg>RAM</div><div class="value" id="metric-ram">Aguardando</div><p class="muted small" id="sub-ram">Memória total: —</p><div class="track" id="track-ram" hidden aria-hidden="true"><span></span></div><p class="small unknown" id="state-ram"></p></div>
+<div class="panel metric"><div class="metric-label"><svg class="icon" aria-hidden="true"><use href="#i-disk"/></svg><span id="label-disk">Disco do sistema</span></div><div class="value" id="metric-disk">Aguardando</div><p class="muted small" id="sub-disk">Volume do sistema</p><p class="muted small" id="free-disk">Espaço livre: —</p><div class="track" id="track-disk" hidden aria-hidden="true"><span></span></div><p class="small unknown" id="state-disk"></p></div>
 <div class="panel metric"><div class="metric-label"><svg class="icon" aria-hidden="true"><use href="#i-network"/></svg>Rede</div><div class="value" id="metric-network">Verificando…</div><p class="muted small" id="sub-network">IP da conexão</p></div>
 <div class="panel metric"><div class="metric-label"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>Antivírus</div><div class="value" id="metric-antivirus">Verificando…</div><p class="muted small" id="sub-antivirus">Proteção do Windows</p></div>
 </div>
-<div class="lower"><div class="stack">
-<section class="panel"><div class="heading"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><div><h2>O que pede atenção</h2><p class="muted small">Resultado da última verificação</p></div></div><p class="small muted" id="alert-center-status" role="status">Aguardando coleta local.</p><div id="alert-center-list"></div><p class="small muted" id="investigation-overview" role="status">Aguardando conclusão da coleta.</p><p class="small muted" id="trend-overview" role="status">Tendências: aguardando três coletas locais.</p><p class="small muted" id="posture-overview" role="status">Revisão passiva: aguardando coleta local.</p><p class="small muted" id="alert-event-recurrence" role="status">Aguardando amostra de eventos.</p><p class="small muted">Consulte Soluções rápidas para orientações e Segurança para detalhes das proteções. Condições não confirmadas são separadas dos alertas; não é detecção de ameaças.</p></section>
-<section class="panel"><div class="heading"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg><div><h2>Uso de recursos</h2><p class="muted small">CPU, memória e disco</p></div></div><div class="empty-history"><p class="muted">Sem série histórica disponível.</p><p class="small muted">CPU, RAM e disco acima representam somente a amostra local. Use Atualizar diagnóstico nesta página para uma nova amostra, quando disponível.</p></div></section>
+<div class="lower overview-priority"><section class="panel alert-focus"><div class="heading"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><div><h2>O que pede atenção</h2><p class="muted small">Resultado da última verificação</p></div></div><p class="small muted" id="alert-center-status" role="status">Aguardando coleta local.</p><div id="alert-center-list"></div><p class="small muted" id="investigation-overview" role="status">Aguardando conclusão da coleta.</p><p class="small muted">Consulte Soluções rápidas para orientações e Segurança para detalhes das proteções. Condições não confirmadas são separadas dos alertas; não é detecção de ameaças.</p><button type="button" class="page-action dashboard-link" data-local-page="diagnostico">Ver diagnóstico</button></section><section class="panel recent-focus"><div class="heading"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><div><h2>Atividades recentes</h2><p class="muted small">Suas últimas verificações</p></div></div><div class="empty-history muted" id="recent-session-summary">Nenhuma coleta concluída nesta sessão.</div></section></div>
+<h2 class="overview-heading">Ferramentas de manutenção</h2>
+<div class="quick-actions" aria-label="Ações rápidas">
+<button type="button" class="quick-action" data-native-action="maintenance" disabled><svg class="icon" aria-hidden="true"><use href="#i-disk"/></svg><strong>Limpar</strong><span>Estime o espaço antes de limpar.</span></button>
+<button type="button" class="quick-action" data-native-action="startup" disabled><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg><strong>Otimizar</strong><span>Revise a inicialização do Windows.</span></button>
+<button type="button" class="quick-action" data-native-action="antivirus" disabled><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><strong>Verificar arquivos</strong><span>Confira arquivos e pastas.</span></button>
+<button type="button" class="quick-action" data-native-action="advanced" disabled><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><strong>Manutenção</strong><span>Limpar, espaço, otimizar e reparar.</span></button>
+</div>
+</section>
+<section class="inner-page" id="diagnostico" hidden aria-labelledby="page-title"><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action primary" data-native-action="refresh" disabled>Verificar agora</button><button type="button" class="page-action" data-native-action="maintenance" disabled>Limpar</button><button type="button" class="page-action" data-native-action="startup" disabled>Otimizar</button><button type="button" class="page-action" data-native-action="repairs" disabled>Reparar</button><button type="button" class="page-action" data-native-action="export" disabled>Salvar resultado…</button></div>
+<div class="panel page-banner"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg><div><h2>Verificar o PC</h2><p>Veja o resultado e escolha o que corrigir.</p></div></div>
+<div class="summary-grid" aria-label="Contagem dos resultados da verificação"><div class="panel summary-tile"><span class="muted small">Tudo certo</span><strong class="good" id="count-good">0</strong></div><div class="panel summary-tile"><span class="muted small">Uso alto</span><strong class="elevated" id="count-elevated">0</strong></div><div class="panel summary-tile"><span class="muted small">Atenção</span><strong class="attention" id="count-attention">0</strong></div><div class="panel summary-tile"><span class="muted small">Crítico</span><strong class="critical" id="count-critical">0</strong></div><div class="panel summary-tile"><span class="muted small">Pendente / não confirmado</span><strong class="unknown" id="count-unknown">14</strong></div></div>
+<section class="panel"><h2>Resultados por categoria</h2><div class="toolbar"><div class="filters" aria-label="Filtrar regras" id="rule-filters"><button type="button" class="filter" data-rule-filter="Todos" aria-pressed="true">Todos</button><button type="button" class="filter" data-rule-filter="Hardware" aria-pressed="false">Hardware</button><button type="button" class="filter" data-rule-filter="Ambiente" aria-pressed="false">Ambiente</button><button type="button" class="filter" data-rule-filter="Segurança" aria-pressed="false">Segurança</button><button type="button" class="filter" data-rule-filter="Rede" aria-pressed="false">Rede</button></div><span id="rules-count" class="small muted" aria-live="polite"></span></div><div id="rules-list" class="rule-list"></div></section>
+<section class="panel diagnostic-context"><h2>Contexto da verificação</h2><p class="small muted" id="trend-overview" role="status">Tendências: aguardando três coletas locais.</p><p class="small muted" id="posture-overview" role="status">Revisão passiva: aguardando coleta local.</p><p class="small muted" id="alert-event-recurrence" role="status">Aguardando amostra de eventos.</p></section>
+<h2 class="section-heading">Informações do sistema</h2>
 <section class="panel"><h2>Este PC</h2><div id="identity-list" class="small muted">Aguardando coleta local…</div><h2>Hardware</h2><p class="small muted" id="hardware-status" role="status">Aguardando inventário local…</p><div id="hardware-list"></div><p class="small muted">Somente volumes fixos com letra; RAM física reportada por módulos. Número de série informado pela BIOS, apenas local.</p></section>
 <section class="panel"><h2>Programas instalados</h2><p id="software-status" class="small muted" role="status">Aguardando consulta local…</p><p class="small muted">Registros de programas do Windows (máquina e usuário atual); não inclui todos os aplicativos Store, portáteis ou outros perfis. Registros distintos podem corresponder ao mesmo programa.</p>
 <div class="software-controls"><label>Pesquisar<input id="software-search" type="search" maxlength="120" autocomplete="off" placeholder="Nome, versão ou fabricante"></label><label>Origem<select id="software-scope"><option value="all">Todas</option><option value="machine64">Máquina (64 bits)</option><option value="machine32">Máquina (32 bits)</option><option value="user">Usuário atual</option></select></label><label>Página<select id="software-page"><option value="0">1</option></select></label></div>
-<p class="small muted" id="software-count" aria-live="polite"></p><div id="software-list"></div></section></div>
-<section class="panel"><div class="heading"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><div><h2>Atividades recentes</h2><p class="muted small">Suas últimas verificações</p></div></div><div class="empty-history muted" id="recent-session-summary">Nenhuma coleta concluída nesta sessão.</div></section></div></section>
-<section class="inner-page" id="diagnostico" hidden aria-labelledby="page-title"><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action primary" data-native-action="refresh" disabled>Verificar agora</button><button type="button" class="page-action" data-native-action="maintenance" disabled>Limpar</button><button type="button" class="page-action" data-native-action="startup" disabled>Otimizar</button><button type="button" class="page-action" data-native-action="repairs" disabled>Reparar</button><button type="button" class="page-action" data-native-action="export" disabled>Salvar resultado…</button></div>
-<div class="panel page-banner"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg><div><h2>Verificar o PC</h2><p>Veja o resultado e escolha o que corrigir.</p></div></div>
-<div class="summary-grid"><div class="panel summary-tile"><span class="muted small">Tudo certo</span><strong class="good" id="count-good">0</strong></div><div class="panel summary-tile"><span class="muted small">Uso alto</span><strong class="elevated" id="count-elevated">0</strong></div><div class="panel summary-tile"><span class="muted small">Atenção</span><strong class="attention" id="count-attention">0</strong></div><div class="panel summary-tile"><span class="muted small">Crítico</span><strong class="critical" id="count-critical">0</strong></div><div class="panel summary-tile"><span class="muted small">Verificando</span><strong class="unknown" id="count-unknown">14</strong></div></div>
-<div class="panel"><div class="toolbar"><div class="filters" aria-label="Filtrar regras" id="rule-filters"><button type="button" class="filter" data-rule-filter="Todos" aria-pressed="true">Todos</button><button type="button" class="filter" data-rule-filter="Hardware" aria-pressed="false">Hardware</button><button type="button" class="filter" data-rule-filter="Ambiente" aria-pressed="false">Ambiente</button><button type="button" class="filter" data-rule-filter="Segurança" aria-pressed="false">Segurança</button><button type="button" class="filter" data-rule-filter="Rede" aria-pressed="false">Rede</button></div><span id="rules-count" class="small muted" aria-live="polite"></span></div><div id="rules-list" class="rule-list"></div></div>
-<section class="panel"><h2>Eventos do Windows</h2><p id="events-status" class="small muted" role="status">Aguardando consulta local…</p><p class="small muted">Amostra dos últimos 7 dias: até 100 eventos por canal (Sistema e Aplicativo), somente níveis crítico, erro e aviso. Não comprova ausência de falhas. Horários locais; interpretações são orientações, não causas confirmadas. Sem mensagens brutas ou dados internos do evento.</p>
+<p class="small muted" id="software-count" aria-live="polite"></p><div id="software-list"></div></section>
+
+<section class="panel"><h2>Eventos do Windows</h2><p id="events-status" class="small muted" role="status">Aguardando consulta local…</p><details class="scope-note"><summary>Escopo e limites</summary><p class="small muted">Amostra dos últimos 7 dias: até 100 eventos por canal (Sistema e Aplicativo), somente níveis crítico, erro e aviso. Não comprova ausência de falhas. Horários locais; interpretações são orientações, não causas confirmadas. Sem mensagens brutas ou dados internos do evento.</p></details>
 <div class="software-controls"><label>Canal<select id="events-channel"><option value="all">Todos</option><option value="System">Sistema</option><option value="Application">Aplicativo</option></select></label><label>Nível<select id="events-level"><option value="all">Todos</option><option value="1">Crítico</option><option value="2">Erro</option><option value="3">Aviso</option></select></label><label>Período da amostra<select id="events-period"><option value="7">7 dias</option><option value="3">3 dias</option><option value="1">24 horas</option></select></label><label>Página<select id="events-page"><option value="0">1</option></select></label></div>
 <h3>Ocorrências recorrentes</h3><p class="small muted">Agrupadas por canal, provedor e ID nos filtros atuais, antes da paginação. Horários iguais na precisão de milissegundos contam uma vez; grupos podem representar aplicativos ou serviços diferentes. Prioridade pelo nível mais grave observado.</p><p id="events-recurrence-status" class="small muted" role="status">Aguardando amostra de eventos.</p><div id="events-recurrence-list"></div><h3>Eventos individuais</h3><p id="events-count" class="small muted" aria-live="polite"></p><div id="events-list"></div></section>
-<section class="panel"><h2>Programas de inicialização</h2><p id="startup-status" class="small muted" role="status">Aguardando consulta local…</p><p class="small muted">Entradas registradas nas chaves Run da máquina e do usuário atual. Não inclui pastas de inicialização, tarefas agendadas, serviços ou outros perfis. Nome registrado não comprova aplicativo instalado. Estado registrado quando reconhecível; não comprova execução nem impacto no desempenho. Sem comandos ou argumentos.</p>
+<section class="panel"><h2>Programas de inicialização</h2><p id="startup-status" class="small muted" role="status">Aguardando consulta local…</p><details class="scope-note"><summary>Escopo e limites</summary><p class="small muted">Entradas registradas nas chaves Run da máquina e do usuário atual. Não inclui pastas de inicialização, tarefas agendadas, serviços ou outros perfis. Nome registrado não comprova aplicativo instalado. Estado registrado quando reconhecível; não comprova execução nem impacto no desempenho. Sem comandos ou argumentos.</p></details>
 <div class="software-controls"><label>Pesquisar<input id="startup-search" type="search" maxlength="120" autocomplete="off" placeholder="Nome da entrada"></label><label>Origem<select id="startup-scope"><option value="all">Todas</option><option value="machine64">Máquina (64 bits)</option><option value="machine32">Máquina (32 bits)</option><option value="user">Usuário atual</option></select></label><label>Estado registrado<select id="startup-state"><option value="all">Todos</option><option value="habilitado">Habilitado</option><option value="desabilitado">Desabilitado</option><option value="desconhecido">Desconhecido</option></select></label><label>Página<select id="startup-page"><option value="0">1</option></select></label></div>
 <p id="startup-count" class="small muted" aria-live="polite"></p><div id="startup-list"></div></section>
-<section class="panel"><h2>Rede</h2><p id="network-details-status" class="small muted" role="status">Aguardando consulta local…</p><p class="small muted">Adaptadores não loopback, IPv4, MAC, DHCP IPv4, gateways e DNS configurados. Apenas leitura; não comprova rota efetiva nem acesso à internet. Dados locais, sem histórico ou exportação automática.</p><div id="network-details-list"></div><p class="small muted">Para sondas sob demanda, abra a janela de testes e confirme a consulta. Nenhum teste ativo é iniciado automaticamente.</p><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action" data-native-action="network" disabled>Testes ativos de rede…</button></div></section>
+<section class="panel"><h2>Rede</h2><p id="network-details-status" class="small muted" role="status">Aguardando consulta local…</p><details class="scope-note"><summary>Escopo e limites</summary><p class="small muted">Adaptadores não loopback, IPv4, MAC, DHCP IPv4, gateways e DNS configurados. Apenas leitura; não comprova rota efetiva nem acesso à internet. Dados locais, sem histórico ou exportação automática.</p></details><div id="network-details-list"></div><p class="small muted">Para sondas sob demanda, abra a janela de testes e confirme a consulta. Nenhum teste ativo é iniciado automaticamente.</p><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action" data-native-action="network" disabled>Testes ativos de rede…</button></div></section>
 <div class="callout">Achou algo para corrigir? Use Limpar, Otimizar ou Reparar acima — você confirma antes de qualquer mudança.</div></section>
-<section class="inner-page" id="seguranca" hidden aria-labelledby="page-title"><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action primary" data-native-action="antivirus" disabled>Verificar arquivos</button><button type="button" class="page-action" data-native-action="refresh" disabled>Verificar agora</button></div><div class="panel page-banner"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><div><h2>Proteção</h2><p>Veja se está tudo protegido e verifique arquivos quando quiser.</p></div></div><div class="panel"><h2>Como está a proteção</h2><p class="muted" id="posture-status" role="status">Aguardando coleta local.</p><div id="posture-list"></div><p class="small muted">Somente evidências da última coleta local; sem inspeção de arquivos, detecção de malware, monitoramento em tempo real ou resposta automática. Não substitui o antivírus. As condições e indicadores não são somados nem alteram as 14 regras.</p></div><div class="panel"><h2>Inspeção de aplicativos e arquivos</h2><p class="small muted">Escolha um aplicativo registrado ou selecione um arquivo benigno local (SHA-256 até 64 MiB; assinatura opcional até 16 MiB). Não é análise de malware ou reputação. Resultado somente na janela nativa.</p><button type="button" class="page-action" data-native-action="integrity" disabled>Verificar aplicativos…</button></div><div class="panel"><h2>Verificar arquivos</h2><p class="small muted">Escolha arquivos para conferir SHA-256 e regras locais; suspeito pode ir para quarentena reversível com Desfazer. Complementa o Defender; monitoramento opcional de Downloads pode ser ligado na janela e vale enquanto ela estiver aberta, com alerta e quarentena só com consentimento; tempo real opcional em todo o sistema, feed de assinaturas e reputação de rede só por gesto também ficam na janela.</p><button type="button" class="page-action" data-native-action="antivirus" disabled>Verificar arquivos</button></div><div class="panel"><h2>Proteções do Windows</h2><div id="security-list" class="rule-list"></div></div><div class="panel"><h2>Mudanças nas condições de proteção</h2><p class="small muted" id="protection-changes-status" role="status">Aguardando duas coletas locais.</p><p class="small muted">Comparação das quatro regras locais de segurança entre duas coletas desta sessão; não é detecção de ameaças nem monitoramento em tempo real.</p><div id="protection-changes-list"></div></div><div class="panel"><h2>Microsoft Defender</h2><p class="muted" id="defender-status" role="status">Aguardando coleta local.</p><div id="defender-list"></div><h3>Orientação sobre o modo informado</h3><p class="small muted" id="defender-guidance" role="status">Aguardando conclusão da coleta.</p><h3>Mudanças no Microsoft Defender</h3><p class="small muted" id="defender-changes-status" role="status">Aguardando duas amostras locais válidas.</p><div id="defender-changes-list"></div><p class="muted">Dados informativos, sem alterar as 14 regras. Idade local não comprova assinatura mais recente. Modo passivo pode ser legítimo; confirme a proteção principal e a política corporativa. Nenhuma atualização ou verificação é iniciada.</p></div></section>
-<section class="inner-page" id="solucoes" hidden aria-labelledby="page-title"><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action primary" data-native-action="maintenance" disabled>Limpar</button><button type="button" class="page-action" data-native-action="startup" disabled>Otimizar</button><button type="button" class="page-action" data-native-action="repairs" disabled>Reparar</button><button type="button" class="page-action" data-native-action="antivirus" disabled>Verificar arquivos</button></div><div class="panel page-banner"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg><div><h2>O que você quer fazer?</h2><p>Limpeza, otimização e reparos com confirmação. Nenhuma correção é executada automaticamente.</p></div></div><div class="panel"><h2>Limpeza, otimização e reparos</h2><p class="small muted">Limpeza rápida e profunda, inicialização inteligente, analisador de disco, auditoria e reparos guiados. Tudo com estimativa e confirmação; nada é executado automaticamente.</p><div class="page-actions"><button type="button" class="page-action" data-native-action="maintenance" disabled>Limpar</button><button type="button" class="page-action" data-native-action="startup" disabled>Otimizar</button><button type="button" class="page-action" data-native-action="repairs" disabled>Reparar</button><button type="button" class="page-action" data-native-action="advanced" disabled>Central avançada</button></div></div><div class="panel"><h2>Resumo de investigação</h2><p class="small muted" id="investigation-status" role="status">Aguardando conclusão da coleta.</p><div id="investigation-list"></div></div><div class="panel" id="support-triage"><h2>Prioridades do diagnóstico atual</h2><p class="small muted" id="support-status" role="status">Aguardando a conclusão de uma coleta local.</p><p class="small muted">Ordem: críticos, atenção e condições não confirmadas; dentro da mesma gravidade, alertas recorrentes e contexto temático primeiro. Orientações de leitura, não diagnóstico de causa nem autorização de reparo.</p><div id="support-list" class="rule-list"></div></div><div class="panel"><h2>Alertas recorrentes</h2><p class="small muted" id="support-recurrence-status" role="status">Aguardando duas coletas locais.</p><p class="small muted">Somente alertas presentes em duas coletas consecutivas válidas. Não implica causa ou condição contínua.</p><div id="support-recurrence-list"></div></div><div class="toolbar"><div class="filters" aria-label="Filtros" data-filter-group="tools"><button type="button" class="filter" data-filter="Todos" aria-pressed="true">Todos</button><button type="button" class="filter" data-filter="Segurança" aria-pressed="false">Segurança</button><button type="button" class="filter" data-filter="Rede" aria-pressed="false">Rede</button><button type="button" class="filter" data-filter="Sistema" aria-pressed="false">Sistema</button></div><span class="small muted" id="tools-count" aria-live="polite">4 soluções exibidas</span></div><div class="tool-grid" id="tools-list">
+<section class="inner-page" id="seguranca" hidden aria-labelledby="page-title"><div class="panel page-banner"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><div><h2>Proteção</h2><p>Consulte as proteções do Windows e faça verificações complementares. Não substitui o Microsoft Defender.</p></div></div><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action" data-native-action="refresh" disabled>Verificar agora</button></div><div class="panel"><h2>Como está a proteção</h2><p class="muted" id="posture-status" role="status">Aguardando coleta local.</p><div id="posture-list"></div><p class="small muted">Somente evidências da última coleta local; sem inspeção de arquivos, detecção de malware, monitoramento em tempo real ou resposta automática. Não substitui o antivírus. As condições e indicadores não são somados nem alteram as 14 regras.</p></div><h2 class="section-heading">Verificações sob demanda</h2><div class="visual-action-grid"><div class="panel"><h2>Inspeção de aplicativos e arquivos</h2><p class="small muted">Escolha um aplicativo registrado ou selecione um arquivo benigno local (SHA-256 até 64 MiB; assinatura opcional até 16 MiB). Não é análise de malware ou reputação. Resultado somente na janela nativa.</p><button type="button" class="page-action" data-native-action="integrity" disabled>Verificar aplicativos…</button></div><div class="panel"><h2>Verificar arquivos</h2><p class="small muted">Escolha arquivos para conferir SHA-256 e regras locais; suspeito pode ir para quarentena reversível com Desfazer. Complementa o Defender; monitoramento opcional de Downloads pode ser ligado na janela e vale enquanto ela estiver aberta, com alerta e quarentena só com consentimento; tempo real opcional em todo o sistema, feed de assinaturas e reputação de rede só por gesto também ficam na janela.</p><button type="button" class="page-action primary" data-native-action="antivirus" disabled>Verificar arquivos</button></div></div>
+<h2 class="section-heading">Detalhes de proteção</h2>
+<div class="panel"><h2>Proteções do Windows</h2><div id="security-list" class="rule-list"></div></div><div class="panel"><h2>Mudanças nas condições de proteção</h2><p class="small muted" id="protection-changes-status" role="status">Aguardando duas coletas locais.</p><p class="small muted">Comparação das quatro regras locais de segurança entre duas coletas desta sessão; não é detecção de ameaças nem monitoramento em tempo real.</p><div id="protection-changes-list"></div></div><div class="panel"><h2>Microsoft Defender</h2><p class="muted" id="defender-status" role="status">Aguardando coleta local.</p><div id="defender-list"></div><h3>Orientação sobre o modo informado</h3><p class="small muted" id="defender-guidance" role="status">Aguardando conclusão da coleta.</p><h3>Mudanças no Microsoft Defender</h3><p class="small muted" id="defender-changes-status" role="status">Aguardando duas amostras locais válidas.</p><div id="defender-changes-list"></div><p class="muted">Dados informativos, sem alterar as 14 regras. Idade local não comprova assinatura mais recente. Modo passivo pode ser legítimo; confirme a proteção principal e a política corporativa. Nenhuma atualização ou verificação é iniciada.</p></div></section>
+<section class="inner-page" id="solucoes" hidden aria-labelledby="page-title"><div class="panel page-banner"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg><div><h2>O que você quer fazer?</h2><p>Limpeza, otimização e reparos com confirmação. Nenhuma correção é executada automaticamente.</p></div></div><div class="visual-action-grid" aria-label="Ferramentas de manutenção"><article class="panel visual-action-card"><svg class="icon" aria-hidden="true"><use href="#i-disk"/></svg><h2>Limpeza</h2><p class="small muted">Confira a estimativa e os itens antes de mover para a quarentena.</p><button type="button" class="page-action primary" data-native-action="maintenance" disabled>Limpar</button></article><article class="panel visual-action-card"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg><h2>Inicialização</h2><p class="small muted">Revise as recomendações antes de alterar a inicialização.</p><button type="button" class="page-action" data-native-action="startup" disabled>Otimizar</button></article><article class="panel visual-action-card"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg><h2>Reparos</h2><p class="small muted">Escolha um reparo guiado e confirme antes de aplicar.</p><button type="button" class="page-action" data-native-action="repairs" disabled>Reparar</button></article><article class="panel visual-action-card"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><h2>Arquivos</h2><p class="small muted">Verificação complementar, com limites e confirmação quando aplicável.</p><button type="button" class="page-action" data-native-action="antivirus" disabled>Verificar arquivos</button></article><article class="panel visual-action-card"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><h2>Manutenção</h2><p class="small muted">Limpar, espaço, otimizar, reparar, histórico e agendamentos.</p><button type="button" class="page-action" data-native-action="advanced" disabled>Abrir manutenção</button></article></div>
+<h2 class="section-heading">Prioridades e investigação</h2>
+<div class="panel"><h2>Resumo de investigação</h2><p class="small muted" id="investigation-status" role="status">Aguardando conclusão da coleta.</p><div id="investigation-list"></div></div><div class="panel" id="support-triage"><h2>Prioridades do diagnóstico atual</h2><p class="small muted" id="support-status" role="status">Aguardando a conclusão de uma coleta local.</p><p class="small muted">Ordem: críticos, atenção e condições não confirmadas; dentro da mesma gravidade, alertas recorrentes e contexto temático primeiro. Orientações de leitura, não diagnóstico de causa nem autorização de reparo.</p><div id="support-list" class="rule-list"></div></div><div class="panel"><h2>Alertas recorrentes</h2><p class="small muted" id="support-recurrence-status" role="status">Aguardando duas coletas locais.</p><p class="small muted">Somente alertas presentes em duas coletas consecutivas válidas. Não implica causa ou condição contínua.</p><div id="support-recurrence-list"></div></div><h2 class="section-heading">Consultas do sistema</h2><div class="toolbar"><div class="filters" aria-label="Filtros" data-filter-group="tools"><button type="button" class="filter" data-filter="Todos" aria-pressed="true">Todos</button><button type="button" class="filter" data-filter="Segurança" aria-pressed="false">Segurança</button><button type="button" class="filter" data-filter="Rede" aria-pressed="false">Rede</button><button type="button" class="filter" data-filter="Sistema" aria-pressed="false">Sistema</button></div><span class="small muted" id="tools-count" aria-live="polite">4 soluções exibidas</span></div><div class="tool-grid" id="tools-list">
 <article class="panel tool" data-category="Sistema"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg><div><h3>Verificar o PC</h3><span class="small muted">Sistema · Consulta</span></div><p>Obter nova amostra de leitura. Não aplica correções nem modifica configurações.</p><button type="button" class="page-action" data-native-action="refresh" disabled>Verificar agora</button></article>
 <article class="panel tool" data-category="Segurança"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><div><h3>Proteção</h3><span class="small muted">Segurança · Consulta</span></div><p>Consultar a página de segurança e os dados disponíveis do Defender. Não altera políticas ou proteções.</p><button type="button" class="page-action" data-local-page="seguranca">Ver segurança</button></article>
-<article class="panel tool" data-category="Sistema"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg><div><h3>Este PC</h3><span class="small muted">Sistema · Consulta</span></div><p>Consultar hardware, software, eventos e inicialização na amostra disponível.</p><button type="button" class="page-action" data-local-page="diagnostico">Verificar</button></article><article class="panel tool" data-category="Rede"><svg class="icon" aria-hidden="true"><use href="#i-network"/></svg><div><h3>Rede</h3><span class="small muted">Rede · Consulta</span></div><p>Abrir a janela de testes ativos de rede. O alvo e o início do teste dependem de confirmação no diálogo nativo.</p><button type="button" class="page-action" data-native-action="network" disabled>Testar rede</button></article></div><div class="callout">Você escolhe e confirma antes de qualquer mudança. Algumas ações pedem permissão do Windows.</div></section><section class="inner-page" id="historico" hidden aria-labelledby="page-title"><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action" data-native-action="save-history" disabled>Salvar histórico da sessão…</button><button type="button" class="page-action" data-native-action="open-history" disabled>Abrir histórico salvo…</button><button type="button" class="page-action" data-native-action="timing" disabled>Detalhes técnicos · duração da última coleta…</button></div><div class="panel page-banner"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><div><h2>Histórico da sessão</h2><p>Até 20 resumos de diagnósticos locais desta abertura. Não inclui intervenções, serviço ou registros anteriores.</p></div></div><div class="panel"><h2>Salvamento automático local</h2><p class="small muted">Opcional por sessão. Escolha um JSON local novo ou existente; até 20 coletas. Não é auditoria autenticada. Abra o arquivo salvo para consultar registros anteriores.</p><p class="small muted" id="native-auto-history-status" aria-live="polite">Desligado</p><button type="button" class="page-action" data-native-action="auto-history" disabled>Ativar salvamento automático…</button></div><div class="panel"><h2>Coletas concluídas</h2><p class="small muted" id="session-history-status" aria-live="polite">Nenhuma coleta concluída nesta sessão.</p><p class="small muted" id="session-trend-status" aria-live="polite">Aguardando duas coletas para comparar amostras.</p><div class="history-chart" id="session-history-chart"></div><p class="small muted">CPU (azul) · RAM (âmbar) · disco livre (verde). Eixo horizontal: ordem das coletas, não tempo proporcional. Lacunas: desconhecido.</p><div id="session-history-list"></div><p class="small muted">CPU e RAM: utilização; disco: espaço livre. Variação em pontos percentuais entre duas amostras, não média nem previsão. Monitoramento opcional em Configurações: desligado por padrão, 5 ou 15 minutos após o fim da coleta, somente com janela ativa.</p><p class="small muted">A sessão em memória desaparece ao fechar. Use os botões desta página para salvar um JSON novo, ativar salvamento automático por sessão ou abrir arquivo salvo separado. Exportar relatório salva apenas a coleta atual. Ausência de alerta não comprova saúde global.</p></div><div class="panel"><h2>Tendências e condições na sessão</h2><p class="small muted" id="trend-window-status" role="status">Aguardando três coletas locais consecutivas.</p><p class="small muted">CPU e RAM: aumento; disco: redução de espaço livre. Uma variação desfavorável requer direção monotônica e pelo menos 10 pontos percentuais em três amostras. Não é média, previsão, nova regra de saúde ou monitoramento contínuo.</p><h3>Variações de recursos</h3><div id="trend-metric-list"></div><h3>Condições ao longo das amostras</h3><div id="trend-condition-list"></div><p class="small muted">Se o alerta sumiu, verifique de novo para confirmar.</p></div><div class="panel" id="archive-history-panel" hidden><h2>Arquivo salvo</h2><p class="small muted" id="archive-history-status"></p><div class="history-chart" id="archive-history-chart"></div><p class="small muted">CPU (azul) · RAM (âmbar) · disco livre (verde). Ordem registrada no arquivo, sem validação de origem.</p><div id="archive-history-list"></div></div></section><section class="inner-page" id="configuracoes" hidden aria-labelledby="page-title"><div class="panel page-banner"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><div><h2>Preferências</h2><p>Tema, movimento e informações do aplicativo.</p></div></div><div class="inner-grid"><div class="panel"><div class="heading"><div><h2>Aparência</h2><p class="small muted">Preferências visuais</p></div></div><fieldset class="theme-field"><legend><strong>Tema</strong></legend><p class="small muted">Uma única interface, com duas aparências.</p><div class="effects-options theme-options"><label><input type="radio" name="theme" value="dark" checked><span><strong>Escuro (padrão)</strong><small>Grafite fosco, texto quente e um acento discreto.</small></span></label><label><input type="radio" name="theme" value="light"><span><strong>Claro</strong><small>Papel quente, superfícies sólidas e contraste reforçado.</small></span></label></div><p id="theme-status" class="small muted" role="status">Escuro · preferência nesta sessão.</p></fieldset><fieldset class="theme-field"><legend><strong>Tamanho do texto</strong></legend><p class="small muted">Texto maior sem cortar o layout; o zoom do Windows continua valendo.</p><div class="effects-options theme-options"><label><input type="radio" name="text-size" value="normal" checked><span><strong>Normal</strong><small>Fonte padrão do aplicativo.</small></span></label><label><input type="radio" name="text-size" value="large"><span><strong>Grande</strong><small>Texto e botões maiores, mesma tela.</small></span></label></div><p id="text-size-status" class="small muted" role="status">Normal · preferência nesta sessão.</p></fieldset><fieldset style="border:0;padding:12px 0;margin:0;min-width:0"><legend><strong>Efeitos visuais</strong></legend><p class="small muted">Ajuste apenas o movimento dos indicadores de estado.</p><div class="effects-options"><label><input type="radio" name="effects" value="full" checked><span><strong>Completo</strong><small>Indicadores de estado com movimento discreto.</small></span></label><label><input type="radio" name="effects" value="balanced"><span><strong>Equilibrado</strong><small>Movimento reduzido nos indicadores.</small></span></label><label><input type="radio" name="effects" value="static"><span><strong>Desempenho</strong><small>Sem animações.</small></span></label></div><p class="small muted" id="effects-status" role="status">Completo · preferência nesta sessão.</p></fieldset><p class="small muted">Somente tema e efeitos. O monitoramento e o salvamento de diagnósticos não são reativados ao abrir.</p><p id="visual-preferences-status" class="small muted" role="status">Persistência visual indisponível.</p><div class="page-actions"><button type="button" id="visual-preferences-save" class="page-action" data-visual-preference="save" disabled>Salvar preferências visuais</button><button type="button" id="visual-preferences-reset" class="page-action" data-visual-preference="reset" disabled>Restaurar padrões visuais</button></div><div class="data-row"><div><strong>Idioma</strong><small>Interface em português</small></div><span class="setting-value">Português (Brasil)</span></div></div><div class="panel"><div class="heading"><div><h2>Segurança de operação</h2><p class="small muted">Sem alteração de configuração do Windows</p></div></div><div class="data-row"><div><strong>Modo de consulta</strong><small>Interface sem elevação administrativa</small></div><span class="setting-value">Sem elevação</span></div><div class="data-row"><div><strong>Políticas do Windows</strong><small>Respeitar GPO, UAC e proteções</small></div><span class="setting-value">Requisito</span></div></div><div class="panel"><div class="heading"><div><h2>Monitoramento</h2><p class="small muted">Monitoramento portátil durante esta abertura</p></div></div><p id="native-monitor-status" class="small muted" role="status">Desligado</p><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action" data-native-action="monitor-off" disabled>Desligado</button><button type="button" class="page-action" data-native-action="monitor-5" disabled>5 minutos</button><button type="button" class="page-action" data-native-action="monitor-15" disabled>15 minutos</button></div></div><div class="panel"><div class="heading"><div><h2>Armazenamento local</h2><p class="small muted">Preferências visuais e histórico são independentes.</p></div></div><div class="data-row"><div><strong>Histórico automático</strong><small>Consentimento por abertura; arquivo selecionado em Histórico.</small></div><span id="storage-history-state" class="setting-value">Estado indisponível</span></div><div class="data-row"><div><strong>Retenção portátil</strong><small>Limites por arquivo; registros não autenticados.</small></div><span class="setting-value">20 coletas / 32 KiB</span></div><p class="small muted">O estado indica a sessão atual, não uma verificação contínua do arquivo. Nenhum arquivo é enviado automaticamente.</p></div><div class="panel"><div class="heading"><div><h2>Sobre o SentinelCore</h2><p class="small muted">Diagnóstico, manutenção e suporte de TI</p></div></div><div class="data-row"><div><strong>Versão de interface</strong><small>Em desenvolvimento</small></div><span class="setting-value">Interface local</span></div><div class="data-row"><div><strong>Modo de execução</strong><small>Funciona neste PC</small></div><span class="setting-value">Neste PC</span></div><div class="page-actions"><button type="button" class="page-action" data-native-action="updates" disabled>Verificar atualizações…</button></div><p class="small muted">Consulta as releases oficiais no GitHub somente com o seu consentimento; download com conferência de SHA-256 e sem downgrade.</p><div class="data-row"><div><strong>Distribuição</strong><small>Apache-2.0; binário não assinado</small></div><span class="setting-value">GitHub Releases</span></div></div></div></section>
+<article class="panel tool" data-category="Sistema"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg><div><h3>Este PC</h3><span class="small muted">Sistema · Consulta</span></div><p>Consultar hardware, software, eventos e inicialização na amostra disponível.</p><button type="button" class="page-action" data-local-page="diagnostico">Verificar</button></article><article class="panel tool" data-category="Rede"><svg class="icon" aria-hidden="true"><use href="#i-network"/></svg><div><h3>Rede</h3><span class="small muted">Rede · Consulta</span></div><p>Abrir a janela de testes ativos de rede. O alvo e o início do teste dependem de confirmação no diálogo nativo.</p><button type="button" class="page-action" data-native-action="network" disabled>Testar rede</button></article></div><div class="callout">Você escolhe e confirma antes de qualquer mudança. Algumas ações pedem permissão do Windows.</div></section><section class="inner-page" id="historico" hidden aria-labelledby="page-title"><div class="panel page-banner"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><div><h2>Histórico da sessão</h2><p>Até 20 resumos de diagnósticos locais desta abertura. Não inclui intervenções, serviço ou registros anteriores.</p></div></div><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action" data-native-action="save-history" disabled>Salvar histórico da sessão…</button><button type="button" class="page-action" data-native-action="open-history" disabled>Abrir histórico salvo…</button><button type="button" class="page-action" data-native-action="timing" disabled>Detalhes técnicos · duração da última coleta…</button></div><div class="panel"><h2>Coletas concluídas</h2><p class="small muted" id="session-history-status" aria-live="polite">Nenhuma coleta concluída nesta sessão.</p><p class="small muted" id="session-trend-status" aria-live="polite">Aguardando duas coletas para comparar amostras.</p><div class="history-chart" id="session-history-chart"></div><p class="small muted">CPU (azul) · RAM (âmbar) · disco livre (verde). Eixo horizontal: ordem das coletas, não tempo proporcional. Lacunas: desconhecido.</p><div id="session-history-list"></div><p class="small muted">CPU e RAM: utilização; disco: espaço livre. Variação em pontos percentuais entre duas amostras, não média nem previsão. Monitoramento opcional em Configurações: desligado por padrão, 5 ou 15 minutos após o fim da coleta, somente com janela ativa.</p><p class="small muted">A sessão em memória desaparece ao fechar. Use os botões desta página para salvar um JSON novo, ativar salvamento automático por sessão ou abrir arquivo salvo separado. Exportar relatório salva apenas a coleta atual. Ausência de alerta não comprova saúde global.</p></div><div class="panel"><h2>Salvamento automático local</h2><p class="small muted">Opcional por sessão. Escolha um JSON local novo ou existente; até 20 coletas. Não é auditoria autenticada. Abra o arquivo salvo para consultar registros anteriores.</p><p class="small muted" id="native-auto-history-status" aria-live="polite">Desligado</p><button type="button" class="page-action" data-native-action="auto-history" disabled>Ativar salvamento automático…</button></div><div class="panel"><h2>Tendências e condições na sessão</h2><p class="small muted" id="trend-window-status" role="status">Aguardando três coletas locais consecutivas.</p><p class="small muted">CPU e RAM: aumento; disco: redução de espaço livre. Uma variação desfavorável requer direção monotônica e pelo menos 10 pontos percentuais em três amostras. Não é média, previsão, nova regra de saúde ou monitoramento contínuo.</p><h3>Variações de recursos</h3><div id="trend-metric-list"></div><h3>Condições ao longo das amostras</h3><div id="trend-condition-list"></div><p class="small muted">Se o alerta sumiu, verifique de novo para confirmar.</p></div><div class="panel" id="archive-history-panel" hidden><h2>Arquivo salvo</h2><p class="small muted" id="archive-history-status"></p><div class="history-chart" id="archive-history-chart"></div><p class="small muted">CPU (azul) · RAM (âmbar) · disco livre (verde). Ordem registrada no arquivo, sem validação de origem.</p><div id="archive-history-list"></div></div></section><section class="inner-page" id="configuracoes" hidden aria-labelledby="page-title"><div class="panel page-banner"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><div><h2>Preferências</h2><p>Tema, movimento e informações do aplicativo.</p></div></div><div class="inner-grid settings-grid"><div class="settings-column"><div class="panel"><div class="heading"><div><h2>Aparência</h2><p class="small muted">Preferências visuais</p></div></div><fieldset class="theme-field"><legend><strong>Tema</strong></legend><p class="small muted">Uma única interface, com duas aparências.</p><div class="effects-options theme-options"><label><input type="radio" name="theme" value="dark" checked><span><strong>Escuro (padrão)</strong><small>Grafite fosco, texto quente e um acento discreto.</small></span></label><label><input type="radio" name="theme" value="light"><span><strong>Claro</strong><small>Papel quente, superfícies sólidas e contraste reforçado.</small></span></label></div><p id="theme-status" class="small muted" role="status">Escuro · preferência nesta sessão.</p></fieldset><fieldset class="theme-field"><legend><strong>Tamanho do texto</strong></legend><p class="small muted">Texto maior sem cortar o layout; o zoom do Windows continua valendo.</p><div class="effects-options theme-options"><label><input type="radio" name="text-size" value="normal" checked><span><strong>Normal</strong><small>Fonte padrão do aplicativo.</small></span></label><label><input type="radio" name="text-size" value="large"><span><strong>Grande</strong><small>Texto e botões maiores, mesma tela.</small></span></label></div><p id="text-size-status" class="small muted" role="status">Normal · preferência nesta sessão.</p></fieldset><fieldset style="border:0;padding:12px 0;margin:0;min-width:0"><legend><strong>Efeitos visuais</strong></legend><p class="small muted">Ajuste o movimento da marca, das luzes e dos indicadores.</p><div class="effects-options"><label><input type="radio" name="effects" value="full" checked><span><strong>Completo</strong><small>Indicadores de estado com movimento discreto.</small></span></label><label><input type="radio" name="effects" value="balanced"><span><strong>Equilibrado</strong><small>Movimento reduzido nos indicadores.</small></span></label><label><input type="radio" name="effects" value="static"><span><strong>Desempenho</strong><small>Sem animações.</small></span></label></div><p class="small muted" id="effects-status" role="status">Completo · preferência nesta sessão.</p></fieldset><p class="small muted">Somente tema e efeitos. O monitoramento e o salvamento de diagnósticos não são reativados ao abrir.</p><p id="visual-preferences-status" class="small muted" role="status">Persistência visual indisponível.</p><div class="page-actions"><button type="button" id="visual-preferences-save" class="page-action" data-visual-preference="save" disabled>Salvar preferências visuais</button><button type="button" id="visual-preferences-reset" class="page-action" data-visual-preference="reset" disabled>Restaurar padrões visuais</button></div><div class="data-row"><div><strong>Idioma</strong><small>Interface em português</small></div><span class="setting-value">Português (Brasil)</span></div></div></div><div class="settings-column"><div class="panel"><div class="heading"><div><h2>Segurança de operação</h2><p class="small muted">Sem alteração de configuração do Windows</p></div></div><div class="data-row"><div><strong>Modo de consulta</strong><small>Interface sem elevação administrativa</small></div><span class="setting-value">Sem elevação</span></div><div class="data-row"><div><strong>Políticas do Windows</strong><small>Respeitar GPO, UAC e proteções</small></div><span class="setting-value">Requisito</span></div></div><div class="panel"><div class="heading"><div><h2>Monitoramento</h2><p class="small muted">Monitoramento portátil durante esta abertura</p></div></div><p id="native-monitor-status" class="small muted" role="status">Desligado</p><div class="page-actions" aria-label="Ações desta página"><button type="button" class="page-action" data-native-action="monitor-off" disabled>Desligado</button><button type="button" class="page-action" data-native-action="monitor-5" disabled>5 minutos</button><button type="button" class="page-action" data-native-action="monitor-15" disabled>15 minutos</button></div></div><div class="panel"><div class="heading"><div><h2>Armazenamento local</h2><p class="small muted">Preferências visuais e histórico são independentes.</p></div></div><div class="data-row"><div><strong>Histórico automático</strong><small>Consentimento por abertura; arquivo selecionado em Histórico.</small></div><span id="storage-history-state" class="setting-value">Estado indisponível</span></div><div class="data-row"><div><strong>Retenção portátil</strong><small>Limites por arquivo; registros não autenticados.</small></div><span class="setting-value">20 coletas / 32 KiB</span></div><p class="small muted">O estado indica a sessão atual, não uma verificação contínua do arquivo. Nenhum arquivo é enviado automaticamente.</p></div><div class="panel"><div class="heading"><div><h2>Sobre o SentinelCore</h2><p class="small muted">Diagnóstico, manutenção e suporte de TI</p></div></div><div class="data-row"><div><strong>Versão de interface</strong><small>Em desenvolvimento</small></div><span class="setting-value">Interface local</span></div><div class="data-row"><div><strong>Modo de execução</strong><small>Funciona neste PC</small></div><span class="setting-value">Neste PC</span></div><div class="page-actions"><button type="button" class="page-action" data-native-action="updates" disabled>Verificar atualizações…</button></div><p class="small muted">Consulta as releases oficiais no GitHub somente com o seu consentimento; download com conferência de SHA-256 e sem downgrade.</p><div class="data-row"><div><strong>Distribuição</strong><small>Apache-2.0; binário não assinado</small></div><span class="setting-value">GitHub Releases</span></div></div></div></div></section>
 <footer class="footer">SentinelCore · Você confirma cada ação.</footer>
 </main></div>
 <script>
