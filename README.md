@@ -1,166 +1,249 @@
-# SentinelCore
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="desktop/SentinelCore.Desktop/Assets/readme-escuro.png">
+  <img alt="SentinelCore — cubo facetado em hexágono ciano, com diamante luminoso e órbita turquesa" src="desktop/SentinelCore.Desktop/Assets/readme-claro.png" width="640">
+</picture>
 
-**Diagnóstico, manutenção, otimização e segurança complementar para Windows.**
-Para usuários pessoais e profissionais de TI. Baixe o instalador pronto ou o ZIP portátil em [Releases](https://github.com/JoaoL0pez/SentinelCore/releases) — não é preciso compilar. Requer Windows 10/11 x64 e Microsoft Edge WebView2 Runtime (externo, não baixado pelo SentinelCore). Binários ainda não assinados digitalmente: o Windows SmartScreen pode avisar; confira o `SHA256SUMS.txt` da release.
+**Diagnóstico, manutenção, otimização e segurança complementar para Windows** —
+para uso pessoal e para profissionais de TI. Gratuito e de código aberto
+(Apache-2.0). Sem telemetria, sem conta, sem propaganda.
 
-O que funciona nas releases públicas: diagnóstico e vistoria de segurança ao lado do Defender; limpeza rápida e profunda em níveis (caches conhecidos de navegadores fechados/apps/desenvolvimento e, separada com UAC, áreas do sistema), sempre para quarentena reversível com estimativa por categoria; analisador de espaço somente revisão; inicialização inteligente com recomendações explicadas e desativação reversível do usuário; diagnóstico/auditoria avançados somente leitura; reparos rápidos e guiados de catálogo fechado com confirmação e log; atualizador pelo GitHub somente por gesto, com conferência de hash e sem downgrade; antivírus em evolução — vistoria de arquivos/pastas/sistema com limites, assinaturas e regras locais, monitoramento opcional de Downloads e tempo real opcional desligado por padrão, processo ativo com consentimento, varredura agendada opcional, backup versionado opcional contra ransomware (local ou destino externo escolhido), quarentena gerenciável (listar/restaurar/excluir com confirmação), navegação segura de URLs, proteção local de e-mail/anexos, feed assinado e reputação de rede somente por gesto (reputação envia só o SHA-256, nunca o arquivo), menu “Analisar com SentinelCore” no Explorador, exclusões auditáveis com expiração, agendamento configurável só relatório, retenção consentida da quarentena, histórico local auditável de ações (limpeza/quarentena/reparos/varreduras, últimos 1.000 eventos neste computador, exportável em JSON/CSV para arquivo novo escolhido por você; registro local não autenticado) e manutenção agendada opcional desligada por padrão somente relatório (estima limpeza e resume quarentena, nunca limpa automaticamente), identidade visual com formas de luz/LED no fundo e diálogos simples no tema do SentinelCore (sem janela branca do sistema).
+[Download](#download) · [O que funciona](#o-que-funciona--e-o-que-não-funciona) ·
+[Segurança e privacidade](#segurança-e-privacidade) ·
+[English summary](README.en.md)
 
-Limites honestos: não é antivírus completo, não substitui o Defender, o tempo real não intercepta execução e tem cobertura parcial, e “sem sinais” nunca é garantia de limpo/seguro. Licença Apache-2.0; painel legado removido da árvore atual e créditos preservados (histórico Git anterior ainda contém o material removido).
+> [!NOTE]
+> **Versão atual: v0.1.0-rc.7.** É uma versão candidata (release
+> candidate): funcional e validada, mas ainda sem assinatura digital e sem
+> o selo de estável. Quem usa versão anterior deve atualizar para esta.
+> Histórico completo no [CHANGELOG](CHANGELOG.md).
 
-Acessibilidade (DESK-60, na RC7 preparada e ainda não publicada): detalhe técnico por botão “Ver detalhes” clicável (mouse, toque e teclado, com Esc fechando o detalhe sem cancelar nada), foco de teclado visível, contraste medido nos temas claro/escuro, alto contraste do Windows sem efeitos de luz competindo, opção de texto grande e layout conferido em 820×600. A RC7 preparada não está publicada; a release pública mais recente continua sendo a indicada em Releases.
+## Download
+
+Não é preciso compilar nada: o programa pronto fica em
+**[Releases](https://github.com/JoaoL0pez/SentinelCore/releases)**.
+
+1. Abra a release [v0.1.0-rc.7](https://github.com/JoaoL0pez/SentinelCore/releases/tag/v0.1.0-rc.7).
+2. Baixe **um** dos dois arquivos:
+   - **Instalador** (`SentinelCore-v0.1.0-rc.7-Setup-PerUser.exe`) — recomendado.
+     Instala só para o seu usuário, sem pedir senha de administrador.
+   - **ZIP portátil** (`SentinelCore-v0.1.0-rc.7-Portable-x64.zip`) — extraia a pasta
+     inteira e abra o `SentinelCore.exe` de dentro dela. Não copie só o
+     `.exe`: ele precisa dos arquivos que vêm junto no ZIP.
+3. Confira o hash antes de abrir (leva menos de um minuto — veja
+   [Instalação](#instalação-atualização-e-o-aviso-do-smartscreen)).
+
+**Requisitos:** Windows 10 ou 11, 64 bits, e o Microsoft Edge WebView2 Runtime
+(já vem com o Windows 11 e com o Edge atualizado; o SentinelCore não baixa
+nada por conta própria para instalar).
+
+
+## O que funciona — e o que não funciona
+
+### Funciona hoje
+
+- **Verificação do PC** — diagnóstico de saúde e de segurança em linguagem
+  direta (Protegido / Atenção necessária), com o detalhe técnico a um clique
+  para quem quiser. Rede mostra conectado ou não, o IP e a velocidade do link
+  da placa ("conexão de até X Mbps" — é a velocidade do link, não medição da
+  sua internet).
+- **Limpeza reversível** — rápida e profunda, em níveis: caches conhecidos de
+  navegadores fechados, aplicativos e ferramentas de desenvolvimento e, numa
+  etapa separada com confirmação do Windows (UAC), áreas do sistema. Nada é
+  apagado de imediato: tudo vai para uma **quarentena** com estimativa por
+  categoria, de onde dá para restaurar ou excluir depois, com confirmação.
+- **Analisador de espaço** — mostra o que ocupa o disco, só para revisão;
+  ele não apaga nada sozinho.
+- **Inicialização inteligente** — recomenda o que pode sair da inicialização
+  do Windows, explicando o motivo, e desativa de forma reversível (só itens
+  do seu usuário).
+- **Reparos guiados** — catálogo fechado de reparos rápidos, cada um com
+  confirmação antes e registro depois. Nada roda escondido.
+- **Verificação de arquivos (antivírus em evolução)** — vistoria de arquivos,
+  pastas e do sistema com limites declarados, assinaturas e regras locais,
+  monitoramento opcional da pasta Downloads, varredura agendada opcional,
+  menu "Analisar com SentinelCore" no Explorador de Arquivos, quarentena
+  gerenciável, backup versionado opcional contra ransomware (local ou num
+  destino externo que você escolhe), checagem local de URLs e de e-mail/anexos
+  e exclusões auditáveis com data de expiração.
+- **Histórico local** — registro neste computador das ações (limpeza,
+  quarentena, reparos, varreduras), exportável em JSON/CSV para um arquivo
+  novo escolhido por você. É um registro local comum, não um cofre: outros
+  programas do seu usuário podem alterá-lo.
+- **Manutenção agendada só de relatório** (opcional, desligada por padrão) —
+  estima a limpeza e resume a quarentena; **nunca limpa automaticamente**.
+  Agir continua exigindo a sua confirmação no aplicativo.
+- **Atualizador pelo GitHub** — só quando você clica: consulta as releases
+  oficiais, baixa o instalador, confere tamanho e SHA-256 e só então abre a
+  instalação. Não faz downgrade. O aviso de nova versão é opcional e vem
+  desligado.
+- **Acessibilidade** — detalhe técnico por botão clicável (mouse, toque e
+  teclado, Esc fecha o detalhe sem cancelar nada), foco de teclado visível,
+  contraste medido nos temas claro e escuro, alto contraste do Windows sem
+  efeitos competindo, opção de texto grande e layout que cabe em 820×600.
+
+### Não funciona / não é
+
+- **Não é um antivírus completo e não substitui o Microsoft Defender.**
+  Use os dois juntos: o Defender continua sendo a proteção principal, e o
+  SentinelCore entra como camada complementar de vistoria e manutenção.
+- **O tempo real é parcial e opcional (desligado por padrão).** Ele observa
+  pastas escolhidas, mas **não intercepta a execução** de programas. Não
+  conte com ele para barrar um arquivo malicioso no clique.
+- **O feed de assinaturas ainda é pequeno.** "Sem sinais encontrados" quer
+  dizer apenas que nada foi detectado naquela vistoria — **nunca é garantia
+  de que o computador está limpo ou seguro**.
+- **Não é um serviço residente** nem painel web: é um aplicativo que você
+  abre, com tarefas agendadas opcionais e limitadas. Fechou, parou (exceto o
+  que você agendou explicitamente).
+- **Não conserta hardware, não recupera arquivo apagado de verdade** (a
+  quarentena só protege o que o próprio SentinelCore moveu) e **não promete
+  deixar o PC "X% mais rápido"** — qualquer ganho depende do que for
+  encontrado e do que você aprovar.
+- **Os binários ainda não são assinados digitalmente** (veja
+  [Code signing policy](#code-signing-policy)). Por isso o SmartScreen pode
+  avisar na primeira abertura, e conferir o hash é parte do download, não
+  um extra.
+
+## Segurança e privacidade
+
+- **Sem telemetria, sem conta, sem rastreamento.** O diagnóstico, o histórico
+  e as configurações ficam neste computador.
+- **Nada sai da máquina sem um gesto seu.** As únicas saídas de rede do
+  produto são estas, todas nomeadas:
+  1. **Atualizador** — ao clicar em verificar atualização, consulta as
+     releases oficiais no GitHub e, com a sua confirmação, baixa o instalador.
+  2. **Feed de assinaturas** — arquivo de assinaturas assinado digitalmente,
+     baixado das releases oficiais; assinatura inválida é recusada.
+  3. **Reputação de arquivo** — só quando você pede, sobre um arquivo
+     específico, e envia **somente o SHA-256** dele. O arquivo, o nome e o
+     caminho nunca são enviados.
+- **Confirmação antes de agir.** Limpar, reparar, restaurar, excluir da
+  quarentena e atualizar pedem confirmação mostrando o que vai acontecer.
+  Elevação (UAC) só aparece nas etapas que mexem em áreas do sistema.
+- **Reversível por padrão.** Limpeza vai para quarentena; desativar item de
+  inicialização pode ser desfeito; exclusão definitiva é uma ação separada e
+  confirmada.
+- **Código aberto e auditável.** Todo o código está neste repositório, com
+  histórico de versões, evidências de validação e decisões registradas em
+  [`docs/`](docs/) e no [`CHANGELOG.md`](CHANGELOG.md).
+
+## Instalação, atualização e o aviso do SmartScreen
+
+1. Baixe o instalador da release e o arquivo `SHA256SUMS.txt` da mesma release.
+2. Confira o hash: abra o PowerShell na pasta do download e rode
+
+   ```powershell
+   Get-FileHash .\SentinelCore-*-Setup-PerUser.exe -Algorithm SHA256
+   ```
+
+   O valor exibido tem de ser **idêntico** ao da linha correspondente no
+   `SHA256SUMS.txt`. Se não bater, apague o arquivo e baixe de novo só da
+   página oficial de Releases — não execute.
+3. Abra o instalador. Como os binários ainda não são assinados, o Windows
+   SmartScreen pode mostrar "O Windows protegeu o computador": clique em
+   **Mais informações → Executar assim mesmo** apenas se o hash conferiu e o
+   download veio da página oficial. Esse aviso significa "publicador ainda
+   não reconhecido pelo Windows", não "vírus detectado" — mas também não é
+   prova de que está tudo bem; quem prova a origem é o hash conferido.
+4. O instalador é por usuário (pasta do seu perfil, atalho no Menu Iniciar,
+   desinstalador normal do Windows). Não instala serviço, não pede
+   administrador para instalar e não baixa nada durante a instalação.
+
+**Atualizar:** dentro do aplicativo, em Configurações, ou baixando o
+instalador novo da página de Releases e instalando por cima. O atualizador
+confere o hash antes de abrir qualquer instalador e recusa voltar para uma
+versão mais antiga.
+
+**Desinstalar:** pelo "Aplicativos instalados" do Windows. A quarentena e o
+histórico local ficam na pasta do aplicativo no seu perfil — se quiser
+apagar tudo, exclua essa pasta depois de desinstalar (itens em quarentena
+excluídos assim não têm restauração).
+
+## Uso rápido
+
+1. Abra o SentinelCore e clique em **Verificar agora**. A faixa de
+   verificação mostra o progresso real da análise, item a item.
+2. Leia o resumo: **Protegido** ou **Atenção necessária**, com a sugestão do
+   que fazer em seguida. "Ver detalhes" abre a parte técnica, se quiser.
+3. **Limpar** mostra a estimativa por categoria antes de mover qualquer
+   coisa para a quarentena. **Otimizar** cuida da inicialização.
+   **Reparar** lista os reparos guiados disponíveis. **Verificar arquivos**
+   faz a vistoria de segurança.
+4. Nada é aplicado sem a sua confirmação — e o que foi feito fica no
+   Histórico, com desfazer onde ele existe.
+
+## Suporte e como relatar um problema
+
+- **Problema ou sugestão:** abra uma
+  [issue](https://github.com/JoaoL0pez/SentinelCore/issues) contando a versão
+  do SentinelCore, a versão do Windows, o que você clicou, o que esperava e o
+  que aconteceu. Captura de tela da mensagem ajuda.
+- **Nunca anexe** arquivo pessoal, documento, senha ou o conteúdo da
+  quarentena. Hash (SHA-256) de um arquivo suspeito pode ser colado como
+  texto; o arquivo em si, não.
+- **Falha de segurança:** não abra issue pública com detalhe que permita
+  explorar a falha. Abra uma issue curta pedindo um canal privado de
+  contato, sem o detalhe técnico, e aguarde a correção antes de divulgar.
+- Este é um projeto mantido por uma pessoa, sem suporte comercial nem prazo
+  garantido de resposta. Relatos claros e reproduzíveis são os que andam
+  mais rápido.
 
 ## Code signing policy
 
-Os binários atuais **não são assinados digitalmente**; o Windows
-SmartScreen pode avisar e o `SHA256SUMS.txt` de cada release deve ser
-conferido. A candidatura à assinatura gratuita via SignPath
-Foundation foi submetida em 2026-12-25 e aguarda resposta; nada
-está assinado ainda (ver `docs/ASSINATURA_SIGNPATH.md`);
-quando aprovada, esta seção passará a declarar: "Free code signing
-provided by SignPath.io, certificate by SignPath Foundation".
-Assinatura identifica o publicador; não prova que o software é seguro.
-
-## Origem e créditos
-
-O SentinelCore é o aplicativo desktop atual, desenvolvido pelo
-mantenedor. Projetos anteriores de terceiros foram consultados como
-referência de ideia e estão creditados em [`AUTHORS.md`](AUTHORS.md):
-Otimizador Empresarial (PedroJcodificador) e StationCare Enterprise
-(Davi de Souza Freitas). A auditoria de proveniência e o estado do
-código legado histórico estão em
-[`docs/SEC-01A.md`](docs/SEC-01A.md) e
-[`docs/SEC-01A_AUDITORIA_PROVENIENCIA.md`](docs/SEC-01A_AUDITORIA_PROVENIENCIA.md) e [`docs/MARCA_E_CAPTURAS.md`](docs/MARCA_E_CAPTURAS.md).
-
-O painel HTTP legado histórico foi removido da árvore atual no
-DESK-52 (SEC-01A); ele nunca fez parte do instalador nem do ZIP
-portátil. Use o executável desktop das Releases. Os créditos de
-Pedro e Davi são mantidos, os contatos aos autores foram enviados
-em 2026-12-25 e aguardam resposta como cortesia, e o histórico Git
-anterior ainda contém o material removido. Silêncio não é
-autorização e isto não é um fechamento jurídico do SEC-01A (ver
-`docs/SEC-01A.md`).
-
-![Ícone do SentinelCore](desktop/SentinelCore.Desktop/Assets/sentinelcore.png)
-
-### FND-06C — estado terminal do legado
-
-No painel HTTP legado, apenas sucesso reportado após finalização do pipeline atinge 100%; parcial, falha e cancelado permanecem abaixo desse limite. Pedido de cancelamento não garante interrupção nem rollback. O desktop permanece separado e nenhuma operação administrativa real foi habilitada por este incremento.
-
-## Atualização portátil e histórico da sessão (candidato DESK-08A/B)
-O desktop permite iniciar nova coleta de leitura pelo botão nativo Atualizar diagnóstico. A exportação continua restrita à coleta atual consolidada; a tela Histórico reúne até 20 resumos da abertura atual, sem gravação em disco. Não representa monitoramento em segundo plano, histórico protegido, intervenção ou serviço instalado. Ver estado e limites em docs/ESTADO_ATUAL.md.
-
-## Monitoramento portátil opcional (candidato DESK-08C/D)
-O botão Auto permite desligar ou selecionar 5/15 minutos após a conclusão de cada diagnóstico. Desligado por padrão a cada abertura; somente janela ativa, sem serviço, sem persistência. Histórico inclui CPU/RAM utilizados, disco livre, horário da amostra, duração e variação entre as duas últimas coletas. Timeout bloqueia repetição até reabrir; zero regras conhecidas desliga o automático. Candidato condicionado a aceite prático e medição de recursos no Windows.
-
-## Arquivo histórico e gráficos (candidato DESK-08E/F)
-Histórico na barra superior permite salvar um JSON novo com até 20 coletas da sessão ou abrir um arquivo salvo, em unidade fixa local. A sessão continua volátil; a persistência depende da exportação explícita. Arquivo aberto aparece separado, não autenticado e não altera diagnóstico atual. Gráficos por ordem de coleta com CPU/RAM utilizados e disco livre; lacunas são desconhecidas. Não é armazenamento protegido do serviço.
-
-## Observação portátil de recursos (SVC-07C/D e DESK-08G candidato)
-Ferramentas opcionais de desenvolvimento para observar o host principal e resumir arquivo histórico exportado, sem serviço, elevação ou aprovação de desempenho. Consulte [ensaio de recursos](docs/ENSAIO_RECURSOS.md).
-
-
-## SVC-07E/F — observação parcial da coorte WebView2
-
-SVC-07E/F (candidato): ferramenta separada `tools/medir_arvore_portatil.py` para coorte fixa de host Release e descendentes WebView2 observados por metadados Toolhelp. Somente leitura, PID raiz explícito e caminho exato; filhos por nome, ancestralidade e ordem de criação, handles vivos e coorte igual antes/depois de cada amostra. Nenhuma autenticação de fornecedor/exclusividade, identificação de processo no JSON, contagem de ciclos, persistência automática ou aprovação de gate. Mudança de coorte, erro ou regressão individual invalida a janela. 14 novos testes Python de fixtures aprovados localmente; previsão 1069 testes; Windows pendente. Serviço, ACL, WMI de laboratório, SVC-G05 e publicação permanecem bloqueados. Ver [procedimento de ensaio](docs/ENSAIO_RECURSOS.md).
-
-
-SVC-07G/H: `tools/medir_arvore_portatil.py --details --progress` permite detalhamento anônimo e progresso opcional em ensaios de leitura. Consulte [ensaio de recursos](docs/ENSAIO_RECURSOS.md); não constitui homologação integral.
-
-DESK-08H/I (candidato): duração da última coleta por fonte no menu Histórico, somente leitura e em memória; sem persistência automática. Consulte [ensaio de recursos](docs/ENSAIO_RECURSOS.md).
-
-## DESK-08J — observação interna da segurança
-
-O relatório local de duração (Histórico > Duração da última coleta) passa a detalhar as três consultas de segurança, sem modificar o diagnóstico.
-
-
-### Central de soluções rápidas (candidato DESK-09C/D)
-
-Consultas locais e triagem das condições do diagnóstico atual. As remediações administrativas ainda estão indisponíveis; veja o guia técnico e as restrições de segurança.
-
-## DESK-09E/F — observações locais consecutivas
-
-DESK-09E/F (candidato): Segurança apresenta mudanças das quatro regras SEC entre duas coletas locais consecutivas, e Soluções rápidas lista condições de atenção/críticas repetidas nas duas amostras. Desconhecido é disponibilidade de evidência, não perda/recuperação; ausência de mudança não comprova ausência de ameaça. Comparação somente após resumo terminal coerente, em ordem temporal; timeout, resumo inválido ou contagens divergentes interrompem a sequência. Nova coleta oculta comparações anteriores; histórico importado não participa. Apenas projeção volátil de IDs/estados e horário, sem nova coleta, novos limiares, persistência, rede, ação administrativa, inferência causal ou alteração do Defender. ADR-0009 continua proposta. 9 novos testes Python estáticos, 133 testes Python desktop e fixtures JS em Node aprovados localmente; previsão 1128 testes Windows (325 PS, 460 Python, 343 C#).
-
-
-## DESK-09G/H — central de alertas e observações Defender
-
-DESK-09G/H (candidato): Central de alertas no Dashboard substitui quatro cartões provisórios duplicados; apresenta crítico, atenção e não confirmado em ordem de prioridade a partir das 14 regras existentes, somente após resumo terminal coerente. Timeout explicitado; nova coleta e inconsistência ocultam evidência anterior. Segurança acrescenta orientação conforme modo do Defender, sem tratar modos diferentes de Normal como falha automática, e compara modo e quatro indicadores booleanos (serviço, antivírus, tempo real, adulteração) entre amostras consecutivas válidas em memória. Distingue desconhecido de falso; lacuna ou timeout interrompe comparação, mudança não demonstra incidente ou reparo. Sem novos coletores, novas regras nativas, limiares, persistência, comandos, rede, elevação, alteração do Defender ou alegação de eficácia. 10 novos testes Python de contrato; 143 testes Python desktop e fixtures JS em Node aprovados localmente (DOM fictício, `node tests/desktop_alert_fixtures.js` a partir da raiz). Previsão 1138 testes Windows (325 PS, 470 Python, 343 C#). Windows e homologação real pendentes; armazenamento protegido, serviço e remediações continuam bloqueados pelos gates; ADR-0009 segue proposta.
-
-DESK-10A (candidato): Histórico oferece salvamento automático por sessão, com seleção nativa de arquivo local e limite de 20 resumos. Arquivo não autenticado, separado do diagnóstico atual; não é auditoria protegida. Homologação Windows pendente.
-
-DESK-10B/C (candidato): Configurações permite salvar ou restaurar tema e efeitos no perfil local WebView2; não reativa monitoramento nem histórico automático. Painel de armazenamento informa estado da sessão e limites, sem auditoria protegida.
-
-
-Fechamento DESK-10C-CHECKPOINT (07/12/2026): validacao tecnica Windows de 1159 testes (325 PowerShell, 483 Python, 351 C#), 30 etapas e 61 arquivos antes do registro; homologacoes declaradas em seis blocos (38 criterios no total). Consulte `docs/validacoes/DESK-10C-CHECKPOINT.json` e a evidencia gerada pelo registrador. Os registros de candidato anteriores sao historicos; o aceite aplica-se apenas aos cenarios declarados. Integracao Git pendente. Sem novo aceite de gates de servico, ACL, protecao, remediacao ou desempenho de producao.
-
-## SVC-03C/05I/01F — composição do serviço de leitura (candidato)
-
-Os componentes de laboratório de leitura, identidade, histórico e retomada passam a ser compostos no processo de testes. Não há serviço residente ou instalação; o modo portátil permanece independente. A validação consolidada exige Windows e o relatório integral; gates de WMI, IPC, ACL e instalação exigem VM autorizada. Ver `docs/evidencias/SVC-03C_05I_01F.md`.
-
-## SVC-01G/02H — executável dedicado e ensaio de máquina (candidato)
-
-O projeto separado `SentinelCore.ServiceLab` prepara o binário de laboratório para o futuro serviço, não é um serviço SCM. A validação consolidada exercita somente o modo fictício. A coleta única de máquina é reservada a VM autorizada; ver `docs/evidencias/SVC-01G_02H.md`. Nenhuma alteração no modo portátil.
-
-## Fechamento da fase de laboratório — 07/12/2026
-
-Relatório Windows UTC 2026-12-07T20:06:25.549097+00:00, SHA-256 `2d7a09e08ca61015b7e8c421fae6f741f6b84b16ca19da2bd174d7bf1757da2e`: 1230 testes (325 PowerShell, 505 Python, 400 C#), 30/30 etapas, 46 arquivos antes do fechamento, entradas e Git estáveis, build desktop sem erros/avisos e reproduzível (SDK 10.0.404). Oito casos físicos SVC-05J aprovados. Integração Git pendente. Aprovação restrita a fixtures e processo finito de laboratório. Sem WMI real, token dedicado, sessão 0, transporte autenticado, ACL de produção, âncora durável, crash real, SCM, remediação ou publicação. Gates SVC-G02 a G07 permanecem abertos. O hash do bundle desktop não cobre ServiceLab. Consulte `docs/validacoes/SVC-05J-CHECKPOINT.json`. Registrar manifesto no Windows original e integrar na main local sem push. Gerar ZIP e contexto pós-merge. Retomar SVC-02G/H em VM autorizada com snapshot e conta padrão, antes de identidade dedicada, IPC, ACL, consumo e instalação; não executar ensaio WMI na estação real.
-
-
-## DESK-11A/B — recorrências de eventos e orientação de investigação (candidato)
-
-Reutiliza a amostra local DESK-05C1 dos últimos sete dias (até 100 eventos por canal Sistema/Aplicativo). Agrupa por canal, provedor e ID, exige pelo menos dois horários distintos na precisão de milissegundos; sem unir amostras sobrepostas. Ordena pelo nível mais grave, quantidade de horários e horário recente. Diagnóstico mostra até dez grupos antes da paginação, respeitando filtros; Central de alertas resume a amostra completa independentemente dos filtros. Orientações fixas para reinicializações inesperadas, relato de erro do sistema, falhas de serviço e aplicativo, com alternativa genérica. Cobertura parcial, indisponibilidade e nova coleta explicitadas; não preserva grupos anteriores. Recorrência não comprova mesma causa, aplicativo, serviço ou incidente; zero não comprova ausência de falhas. Sem novas consultas, novas regras de saúde, persistência, rede, IPC, comandos, alteração de serviços ou remediação. Mantém as 14 condições e gates de VM.
-
-## DESK-11C/D/E — contexto temático, prioridades e resumo de investigação (candidato)
-
-DESK-11C: associação exclusivamente temática de grupos recorrentes do canal System com alertas nativos atuais: Service Control Manager (IDs 7000, 7001, 7009, 7011, 7023, 7024, 7031, 7034) com SVC-001/002/003; Microsoft-Windows-DNS-Client 1014 com NET-004. Não confirma o serviço, incidente, falha de resolução atual ou causa. Reutiliza a amostra DESK-11A/B já validada, sem filtros da tela e sem agregar eventos de ciclos diferentes. Só no fechamento de ciclo consistente, sem timeout; horário da amostra e da regra dentro do limite temporal conservador [consolidado menos duração, consolidado], não prova início exato nem simultaneidade. Cobertura parcial explícita; ausência de associação não exclui relação. DESK-11D: ordena Soluções rápidas pela gravidade nativa (crítico, atenção, desconhecido), depois recorrência nas duas últimas coletas válidas em ordem temporal, depois presença de contexto temático; empates mantêm ordem do catálogo. Nenhum peso altera as 14 regras nem suas contagens. DESK-11E: resumo na Central de alertas com total de alertas, não confirmadas e primeira prioridade; painel de até três prioridades com evidência, horário, recorrência, até três grupos temáticos por regra e orientação existente. Lista completa preservada. Limpa ao iniciar nova coleta ou resumo inválido/inconsistente. Timeout não compara contexto; desconhecido não recebe associação nem conselho de reparo. Sem nova consulta, comando, intenção nativa, exportação, persistência, rede, IPC, elevação ou remediação. Gates de VM permanecem abertos.
-
-
-## DESK-11F/G/H — tendências e condições em três coletas locais (candidato)
-
-DESK-11F: reutiliza o fechamento de ciclo consistente do DESK-11C/D/E; uma janela separada e volátil retém somente as três últimas coletas locais consecutivas, com percentuais minimizados e estados das 14 regras. Não altera o histórico existente de 20 registros, exportações, arquivo importado ou relatório. Ciclo inválido, inconsistente, sem regras conhecidas, com timeout ou horário de conclusão não crescente interrompe a sequência; intervalo de conclusão superior a 20 min inicia nova janela. Cada observação exige horário dentro do limite conservador [consolidado menos duração, consolidado], ordem estritamente crescente, pelo menos 5 min da primeira à última e até 20 min entre adjacentes; valor/estado desconhecido ou horário inválido impede comparação daquela métrica/regra. Percentuais inteiros 0–100 e horário coincidente com a regra básica. Não comprova simultaneidade, cobertura contínua ou causa.
-
-DESK-11G: CPU/RAM crescentes ou disco livre decrescente em três medições monotônicas (igualdade intermediária permitida) e variação total desfavorável de pelo menos 10 pontos percentuais recebem indicador informativo. Exibe valores, variação e período; não calcula previsão, taxa por hora, média ou nova severidade. Mantém os limiares das 14 regras e ordem das recomendações. DESK-11H: compara estados conhecidos de cada regra na mesma janela: três alertas; sem alerta após dois alertas; alerta apenas no meio; alerta apenas na última amostra. Outros padrões não classificados; não equivale a reparo, causa ou persistência contínua. Central de alertas resume contagens e cobertura; Histórico mostra detalhes separados. Oculta durante nova coleta; não usa arquivo importado. Nenhuma consulta adicional, timer, intenção nativa, rede, privilégio, nova persistência ou remediação. Gates de VM permanecem abertos.
-
-Nove testes Python estáticos adicionais; 198 testes Python desktop e três fixtures Node locais (recorrência, investigação e tendência) com DOM fictício aprovados. Node não é dependência nova da validação Windows. Previsão: 1284 testes (325 PS, 559 Python, 400 C#), 31 etapas. Build .NET e homologação funcional pendentes. Otimização de coletores não incluída: requer evidências de duração antes de alterar consultas.
-
-## Fechamento DESK-11A/H (08/12/2026)
-
-DESK-11A/H: relatorio Windows UTC 2026-12-08T18:22:07.616595+00:00, SHA-256 78c530c0ce096d5854b255dcb81b195818c3b8ac76df15c6c368820ba1f3cf46; branch feature/inteligencia-diagnostico, base 23acb9061f3fd9c2ea35dd7edbce1681d16207cc. 1284 testes (325 PowerShell, 559 Python, 400 C#), 31/31 etapas, 23 arquivos consistentes, entradas estaveis, compilacao sem avisos/erros. Mantenedor confirmou 15/15 criterios funcionais em tres grupos de cinco, incluindo os casos condicionais quando aplicaveis; nao forneceu valores ou exemplos especificos de tendencias ou eventos. Suites cumulativas: 1266, 1275 e 1284, nao somar. Sem novas consultas, remediacao, servico instalado, assinatura ou publicacao. Integracao Git pendente. Consulte `docs/validacoes/DESK-11H-CHECKPOINT.json` e `docs/evidencias/DESK-11H-CHECKPOINT.md` (registro pelo registrador no Windows).
-
-
-## DESK-12A/B/C/D — desempenho (candidato)
-
-DESK-12A/B: três ciclos manuais na estação do mantenedor (5954/5906/5976 ms), BitLocker 5014/5029/5010 ms com falha (84,4% agregado); dois eventos 5858 com 0x80041003, associação temporal sem identificação confirmada do PID. DESK-12C/D (candidato): espera local de 15 min após negativa explícita da própria consulta BitLocker, manual/periódica, sem armazenar saúde; SEC-004 desconhecido, tentativa no próximo ciclo após expiração ou reabertura; demais consultas intactas. Duração local schema 3, distingue `acesso_negado` e `adiada_acesso_negado` só no detalhe BitLocker. Sem elevação, persistência, mudança de ACL, serviço ou remediação. Não promete cobertura equivalente durante a espera nem ganho no primeiro ciclo; custo de CPU/RAM/I/O não medido. 8 novos C# preparados e 1 Python de ledger; previsão 1293 testes, 31 etapas. Homologação e comparação DESK-12E pendentes. Ver `docs/evidencias/DESK-12A_B_C_D.md`.
-
-## Fechamento DESK-12A/E (08/12/2026)
-
-DESK-12A/E: relatorio Windows UTC 2026-12-08T18:49:22.401702+00:00, SHA-256 1bd372aeb1458dc88f0d8091f1fcd30ceb6a78da9cfdbeeb2f929d66c4b00726; branch feature/otimizacao-desempenho, base b6ce991bd35f7226fbf6da5b7f9a01c3bd2a8b09. 1293 testes (325 PowerShell, 560 Python, 408 C#), 31/31 etapas, 20 arquivos consistentes, entradas estaveis, compilacao sem erros/avisos. Mantenedor confirmou 5/5 criterios funcionais. Meta exploratoria de latencia abaixo de 2 s atingida em duas coletas com adiamento (908 e 1336 ms; media 1122 ms contra 5945,33 ms em tres ciclos anteriores; reducao 81,13%). Nova tentativa: 6800 ms, BitLocker acesso_negado 5015 ms. Integracao Git pendente.
-
-Comparacao de latencia de uma estacao, tres amostras antes e duas adiadas depois; nao representa todos os ciclos, CPU, memoria, I/O ou outras estacoes. Primeira tentativa e nova tentativa apos expirar podem permanecer lentas. SEC-004 desconhecido durante negativa/adiamento; 14 regras mantidas, cobertura BitLocker indisponivel. Sem nova prova de protecao, servico, remediacao ou gate de VM. Consulte `docs/validacoes/DESK-12E-CHECKPOINT.json` e `docs/evidencias/DESK-12E-CHECKPOINT.md` (registro pelo registrador no Windows).
-
-## PROT-04B/05B/06B — revisão passiva de proteção
-
-PROT-04B/05B/06B (candidato, 08/12/2026): revisão passiva da postura de proteção, sem scanner ou monitoramento comportamental de produção. PROT-04B apresenta cobertura separada de quatro regras SEC e cinco indicadores suplementares Defender (modo e quatro flags); só usa fechamento local consistente, sem timeout, com horários válidos. Regras SEC exigem horário entre consolidado menos duração e consolidado; Defender é consultado depois de report.ConsolidadoUtc e antes da mensagem terminal, exigindo horário entre consolidado e consolidado mais duração. São limites conservadores, não horários exatos de início/fim nem simultaneidade. PROT-05B destaca condições nativas adversas e lacunas separadamente; indicadores falsos no modo Normal recebem revisão, modo não Normal pode ser legítimo e WSC sem alerta não identifica o antivírus principal. Nenhum novo alerta nativo, limiar, suspeita de malware ou inferência causal. PROT-06B orientações fixas de revisão com TI, sem alteração de perfil/política, notificações de SO ou resposta. Dashboard resume cobertura; Segurança mostra motivos; oculta na nova coleta e invalidação; arquivo importado não participa. Sem nova consulta, scanner, rede, timer, persistência, permissão, alteração do Defender ou ações reais. ADR-0009 segue proposta; perfis e sinais anteriores continuam inertes; PROT-02/03 (fontes, direitos e cadeia de confiança), PROT-04/05 (inspeção e comportamento reais), PROT-06 (perfis efetivos), PROT-07/08 e gates de VM não encerrados. 7 novos testes Python de contrato, 205 testes Python desktop aprovados localmente; fixture Node com DOM fictício aprovada. Previsão Windows: 1300 testes (325 PS, 567 Python, 408 C#), 31 etapas; build .NET e homologação Windows pendentes. Node não é dependência nova da validação consolidada.
-
-Ver `docs/evidencias/PROT-04B_05B_06B.md`.
-
-## PROT-06B-CHECKPOINT — aceite registrado (08/12/2026)
-
-PROT-04B/05B/06B: relatorio Windows UTC 2026-12-08T19:07:24.422659+00:00, SHA-256 8b0bbea426f54712c5baa937e5206aaf3471a365c3bec1b8c31df8d2aba8d124; branch feature/protecao-complementar, base 933daf576e66c01b1d258e8216afb855db825a7d. 1300 testes (325 PowerShell, 567 Python, 408 C#), 31/31 etapas, 17 arquivos consistentes, entradas estaveis, compilacao sem erros/avisos. Mantenedor confirmou 5/5 criterios funcionais. Revisao passiva de postura, sem novas consultas ou motor de deteccao; integracao pendente. Consulte `docs/validacoes/PROT-06B-CHECKPOINT.json` e `docs/evidencias/PROT-06B-CHECKPOINT.md`. O registro acima de candidato é histórico. ADR-0009 continua proposta; sem inspeção de arquivos, coleta comportamental real, perfil efetivo, inteligencia de ameacas ativa, eficacia antivirus, notificacoes do SO, resposta, quarentena, elevacao ou gate de VM. Cobertura conhecida nao significa protecao integral.
-
-## PROT-04C/D - integridade de arquivo sob demanda
-
-PROT-04C/D (candidato, 08/12/2026; base 503a5a8): PROT-06B integrado conforme Git/contexto do mantenedor, 1300 testes historicos e 5/5 criterios funcionais; impressao tecnica e bundles iguais ao relatorio segundo contexto Windows. PROT-04C adiciona leitura de um arquivo benigno e autorizado, caminho absoluto digitado/colado na janela nativa (sem dialogo de navegacao, argumentos do renderer ou selecao automatica). Recusa lexica de UNC, dispositivos, ADS, segmentos ambiguos, nomes DOS e caminho maior que 259 caracteres; exige DriveType.Fixed, verifica atributos da raiz, ancestrais e alvo (recusa reparse, offline, device e flags de recall observados), tamanho maximo 16 MiB, FileMode.Open/FileAccess.Read/FileShare.Read. Reconfere caminho, comprimento e mtime; verificacoes por caminho sao best effort, nao garantem identidade por handle, ausencia de corridas, redirecionamentos SUBST ou isolamento contra arquivos hostis. Leitura pode gerar efeitos normais do SO/antivirus. PROT-04D calcula SHA-256 incremental em blocos de ate 64 KiB, sem publicar hash parcial; comparacao opcional com 64 hex de referencia informada pelo usuario (sem autenticacao da referencia, sem veredito). Modal exclusivo pausa monitoramento e bloqueia fechamento enquanto worker ativo; prazo de 20 s e cancelamento cooperativos, nao hard timeout. Resultados somente no modal, limpam ao alterar entrada ou repetir; sem armazenamento, exportacao, rede intencional, execucao, elevacao, alteracao do alvo, scanner, reputacao, assinatura digital ou resposta. Diagnostico e 14 regras preservados; sem nova coleta automatica. ADR-0009 segue proposta; confianca de assinatura, cadeia/revogacao, fontes, comportamento, perfis, resposta, homologacao VM e distribuicao pendentes. 4 novos testes Python de contrato, 1 novo teste do ledger e 8 novos casos C# deterministas (nao executados localmente). 209 testes Python desktop e 88 do validador aprovados localmente; build legado --check e pscheck aprovados. Previsao Windows 1313 testes (325 PS, 572 Python, 416 C#), 31 etapas. Compilacao C# e homologacao Windows pendentes. Ver docs/evidencias/PROT-04C_D.md.
-
-## PROT-04D-CHECKPOINT — aceite registrado (08/12/2026)
-
-PROT-04C/04D: relatorio Windows UTC 2026-12-08T19:25:52.109349+00:00, SHA-256 982705d89c6e9ccbd0f321c20a6c0ff2028a5abf253a8b3e49f2b25b4e6379dd; branch feature/inspecao-integridade, base 503a5a8f724dba2226903c76647b3d6555301586. 1313 testes (325 PowerShell, 572 Python, 416 C#), 31/31 etapas, 27 caminhos conferidos e consistentes, entradas estaveis, compilacao desktop sem erros/avisos. Mantenedor confirmou 5/5 criterios funcionais. Inspecao local de arquivo benigno e comparacao SHA-256; integracao pendente. PROT-06B integrado na main 503a5a8 segundo contexto Windows. Consulte `docs/validacoes/PROT-04D-CHECKPOINT.json` e `docs/evidencias/PROT-04D-CHECKPOINT.md`. O registro de candidato e historico. Escopo: um arquivo benigno autorizado, caminho absoluto local digitado/colado, 16 MiB, prazo cooperativo de 20 s. Verificacoes de caminho e atributos best effort; nao comprovam identidade por handle, ausencia de corridas, redirecionamento SUBST ou isolamento hostil. Leitura pode gerar efeitos normais do SO/antivirus; cancelamento real nao foi declarado separadamente. Referencia SHA-256 nao autenticada; igualdade nao demonstra seguranca. ADR-0009 continua proposta. Sem veredito de malware, assinatura digital, reputacao, inteligencia ativa, comportamento real, perfis efetivos, resposta, quarentena, elevacao ou homologacao VM. Nenhuma nova medicao de CPU/RAM/I/O ou latencia.
-
-## PROT-04E/F - avaliacao Authenticode local (candidato)
-
-PROT-04E/F (candidato, 08/12/2026; base 6de250ce074c69d75d3425b07684195965bbd559): PROT-04D integrado na main conforme Git/contexto do mantenedor; 1313 testes historicos e 5/5 criterios; impressao tecnica e bundles iguais ao relatorio segundo contexto Windows. PROT-04E integra chamada opcional WinVerifyTrust, WINTRUST_ACTION_GENERIC_VERIFY_V2, WTD_CHOICE_FILE, UI_NONE e HWND -1, WTD_STATEACTION_IGNORE, CACHE_ONLY_URL_RETRIEVAL, REVOCATION_CHECK_NONE e DISABLE_MD2_MD4. Apenas extensoes .exe/.dll, um arquivo benigno e autorizado, mesmo handle aberto somente leitura para SHA-256, caminho completo requerido pela API, controles e limite de 16 MiB preservados. Nao garante identidade contra corridas de caminho, isolamento hostil, ausencia de trafego de terceiros/OS ou revogacao atual; nao pesquisa catalogos explicitamente. PROT-04F projeta retorno zero como aceita pela politica local, nao localizada pelo provedor, digest invalido, rejeitada em codigos explicitos e indeterminada nos demais; formato fora do escopo e nao solicitada distintos. Codigo de retorno hex quando disponivel. Nao extrai publicador/certificado, nao comprova cadeia independente, carimbo de tempo, todas as assinaturas ou ausencia de malware. Opt-in desmarcado por padrao em nova janela, mudanca de entrada limpa resultado, cancelamento e prazo de 20 s cooperativos; chamada nativa sincrona pode exceder prazo, resultado tardio descartado e modal permanece bloqueando sobreposicao ate retorno. Sem nova coleta automatica, persistencia, envio intencional, elevacao, execucao do alvo ou remediacao. Sem mudanca em regras, IPC ou servico. 3 novos testes Python desktop e 1 de ledger, 8 novos casos C# deterministas preparados. Testes locais: 212 desktop Python, 89 validador, 18 registrador, 45 contexto aprovados; build legado --check e pscheck OK. Previsao Windows: 1325 testes (325 PS, 576 Python, 424 C#), 31 etapas. Sem SDK .NET neste ambiente; compilacao, chamada nativa Windows e homologacao pendentes. ADR-0009 segue proposta; publicador, cadeia/revogacao, catalogos, inteligencia, eficacia, isolamento hostil, VM e distribuicao pendentes. Ver docs/evidencias/PROT-04E_F.md.
-
-## PROT-04F-CHECKPOINT — aceite registrado (08/12/2026)
-
-PROT-04E/F: relatorio Windows UTC 2026-12-08T19:40:30.722267+00:00, SHA-256 dc132324c1f93db5ddf9ddeb07a7d83586f44b631e84a9392d33f6768b14ab91; branch feature/assinatura-authenticode, base 6de250ce074c69d75d3425b07684195965bbd559. 1325 testes (325 PowerShell, 576 Python, 424 C#), 31/31 etapas, 23 caminhos conferidos e consistentes, entradas estaveis, compilacao desktop sem erros/avisos. Mantenedor confirmou 5/5 criterios funcionais e enviou tres capturas de consultas benignas. Integracao pendente. PROT-04D integrado na main 6de250c segundo contexto Windows. Consulte `docs/validacoes/PROT-04F-CHECKPOINT.json` e `docs/evidencias/PROT-04F-CHECKPOINT.md`. O registro de candidato e historico. Escopo benigno: um arquivo local, EXE/DLL opt-in, 16 MiB, prazo cooperativo 20 s. WinVerifyTrust pode bloquear ate retornar; nao foi medido trafego do SO ou testado cancelamento real separadamente. Sem garantia de identidade contra corridas de caminho ou isolamento hostil. ADR-0009 permanece proposta. Sem revogacao atual, pesquisa explicita de catalogos, extracao de publicador/certificado, avaliacao independente de cadeia, timestamp individual ou todas as assinaturas. Aceite local nao e veredito de seguranca. Sem inteligencia ativa, comportamento real, perfis efetivos, quarentena, remediacao, VM ou distribuicao. Nenhuma nova medicao de CPU/RAM/I/O.
-
+Binaries are **not yet code-signed**; Windows SmartScreen may warn on first
+run, and the `SHA256SUMS.txt` published with each release must be checked
+before executing any download (see the installation section above). An
+application for free code signing through the SignPath Foundation was
+submitted on 2026-12-25 and is awaiting a response; nothing is signed yet
+(see `docs/ASSINATURA_SIGNPATH.md`). Once approved, this section will state:
+"Free code signing provided by SignPath.io, certificate by SignPath
+Foundation". Code signing identifies the publisher; it does not by itself
+prove that software is safe.
+
+## Licença e créditos
+
+O SentinelCore é distribuído sob a licença **Apache-2.0**
+([`LICENSE`](LICENSE), [`NOTICE`](NOTICE)).
+
+O aplicativo desktop atual é desenvolvimento do mantenedor. Dois projetos
+anteriores de terceiros foram consultados como referência de ideia e
+permanecem creditados em [`AUTHORS.md`](AUTHORS.md): *Otimizador Empresarial*
+(PedroJcodificador) e *StationCare Enterprise* (Davi de Souza Freitas). O
+painel legado histórico foi removido da árvore atual e nunca fez parte do
+instalador nem do ZIP portátil; o histórico Git anterior ainda contém esse
+material. A auditoria de proveniência e o estado dessa questão estão em
+[`docs/SEC-01A.md`](docs/SEC-01A.md) — os créditos são mantidos e nada aqui
+transfere ou relicencia direitos de terceiros.
+
+## Governança e auditoria
+
+- **Versões:** [`CHANGELOG.md`](CHANGELOG.md) registra o que entrou em cada
+  versão, incluindo o que ficou de fora e por quê.
+- **Estado e evidências:** [`docs/ESTADO_ATUAL.md`](docs/ESTADO_ATUAL.md) e a proveniência da marca em [`docs/MARCA_E_CAPTURAS.md`](docs/MARCA_E_CAPTURAS.md) e
+  [`docs/evidencias/`](docs/evidencias/) guardam validações, critérios e
+  limitações de cada bloco. Neste projeto, "integrado" não significa
+  "validado", e "validado" não significa "autorizado para execução real" —
+  cada estado só é declarado com a evidência correspondente.
+- **Decisões:** arquitetura e decisões técnicas em
+  [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e [`docs/adr/`](docs/adr/).
+- **Revisão:** mudanças passam por revisão cruzada antes de entrar na
+  `main`; publicação de release é uma decisão separada e registrada.
+
+## Contribuição
+
+Relatos, correções e melhorias são bem-vindos pelas
+[issues](https://github.com/JoaoL0pez/SentinelCore/issues) e por pull
+requests. Antes de codar, leia [`AGENTS.md`](AGENTS.md) — ele traz as regras
+do projeto (privilégio mínimo, confirmação antes de agir, nada de operação
+destrutiva por padrão, evidência antes de declarar algo pronto).
+
+Build do desktop a partir da raiz do repositório:
+
+```sh
+python tools/build_desktop.py
+```
+
+A validação consolidada é `python tools/validar_projeto.py` (exige Windows
+para as etapas completas). Mudanças que mexem em limpeza, quarentena,
+elevação, atualizador ou antivírus precisam vir com testes e com a limitação
+declarada no texto — neste projeto, prometer menos e provar é o padrão.
