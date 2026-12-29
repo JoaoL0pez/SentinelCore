@@ -1784,11 +1784,23 @@ class ValidationTests(unittest.TestCase):
         for summary, count in (("DESK-04C2A pipe: 10 tests passed.", 10),
                                ("DESK-04C2B peers: 8 tests passed.", 8),
                                ("DESK-04C3 isolation: 3 tests passed.", 3),
-                               ("DESK-13M/N maintenance identity lease fixture: 10 tests passed.", 10)):
+                               ("DESK-13M/N maintenance identity lease fixture: 10 tests passed.", 10),
+                               ("DESK-13O/P integrated maintenance fixture: 10 tests passed.", 10),
+                               ("DESK-13Q/R maintenance root and scope fixture: 12 tests passed.", 12),
+                               ("DESK-13S/T maintenance authority and admission: 12 tests passed.", 12),
+                               ("DESK-13U/V protected source and bound review: 12 tests passed.", 12),
+                               ("DESK-13W/X provisioning plan and executor fixture: 12 tests passed.", 12),
+                               ("DESK-13Y/Z publication and visual selection: 10 tests passed.", 10),
+                               ("DESK-14A cleanup session composition: 13 tests passed.", 13),
+                               ("DESK-14B cleanup confirmation flow: 12 tests passed.", 12),
+                               ("DESK-14B confirmation binding: 8 tests passed.", 8),
+                               ("DESK-14C progress cancellation results: 12 tests passed.", 12)):
             end = lines.index(summary)
             for i in range(end - count, end):
-                lines[i] = ("SKIP:" + lines[i][len("PASS:"):]
-                            + " (elevated token; requires non-elevated)")
+                # SKIP totals are always zero-padded, even where PASS is not.
+                lines[i] = ("SKIP:" + lines[i][len("PASS:"):].replace(
+                    f"/{count} ", f"/{count:02d} ", 1)
+                    + " (elevated token; requires non-elevated)")
             lines[end] = summary.replace("tests passed.", "tests skipped (elevated token).")
         return "\n".join(lines)
 
@@ -1797,7 +1809,7 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(len(output.splitlines()), 1286)
         self.assertTrue(v.native_read_tests_ok(output, ""))
         normalized, skipped = v.normalize_elevated_skips(output.splitlines())
-        self.assertEqual(skipped, 31)
+        self.assertEqual(skipped, 144)
         self.assertEqual(normalized, self.native_output().splitlines())
         # Partial or extra skips never pass.
         partial = output.replace("DESK-04C3 isolation: 3 tests skipped (elevated token).",
@@ -1807,7 +1819,7 @@ class ValidationTests(unittest.TestCase):
                                "SKIP: 01/10 assertion 1 (elevated token; requires non-elevated)")
         self.assertFalse(v.native_read_tests_ok(extra, ""))
         # Lease running and passing its exact 10 checks is also exact:
-        # 21 declared pipe skips + lease passed, never a partial lease.
+        # 134 declared mandatory skips + lease passed, never a partial lease.
         lease_passed = self.elevated_skip_output()
         lease_lines = lease_passed.splitlines()
         end = lease_lines.index(
@@ -1819,19 +1831,19 @@ class ValidationTests(unittest.TestCase):
         lease_passed = "\n".join(lease_lines)
         self.assertTrue(v.native_read_tests_ok(lease_passed, ""))
         normalized, skipped = v.normalize_elevated_skips(lease_passed.splitlines())
-        self.assertEqual(skipped, 21)
+        self.assertEqual(skipped, 134)
         self.assertEqual(normalized, self.native_output().splitlines())
         with patch.object(v, "windows_elevated", return_value=True), \
                 patch.object(v, "run", return_value=(0, lease_passed, "")):
             step = v.record_read_tests(self.root, ["fixture"])
         self.assertEqual(step["status"], "aprovado")
-        self.assertEqual(step["testes_pulados_token_elevado"], 21)
-        # Elevated run must declare 21 or 31 exact skips; non-elevated none.
+        self.assertEqual(step["testes_pulados_token_elevado"], 134)
+        # Elevated run must declare 134 or 144 exact skips; non-elevated none.
         with patch.object(v, "windows_elevated", return_value=True), \
                 patch.object(v, "run", return_value=(0, output, "")):
             step = v.record_read_tests(self.root, ["fixture"])
         self.assertEqual(step["status"], "aprovado")
-        self.assertEqual(step["testes_pulados_token_elevado"], 31)
+        self.assertEqual(step["testes_pulados_token_elevado"], 144)
         with patch.object(v, "windows_elevated", return_value=True), \
                 patch.object(v, "run", return_value=(0, self.native_output(), "")):
             self.assertEqual(v.record_read_tests(self.root, ["fixture"])["status"], "falhou")

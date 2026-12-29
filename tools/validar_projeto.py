@@ -72,8 +72,35 @@ ELEVATED_SKIP_SUITES = (
     ("DESK-04C3 isolation: 3 tests passed.", "DESK-04C3 isolation: 3 tests skipped (elevated token).", 3, False),
     ("DESK-13M/N maintenance identity lease fixture: 10 tests passed.",
      "DESK-13M/N maintenance identity lease fixture: 10 tests skipped (elevated token).", 10, True),
+    # Integrated/root-guard/admission fixtures require the same
+    # non-elevated interactive maintenance token; mandatory skips when
+    # elevated (Validate #5 aborted mid-suite without them).
+    ("DESK-13O/P integrated maintenance fixture: 10 tests passed.",
+     "DESK-13O/P integrated maintenance fixture: 10 tests skipped (elevated token).", 10, False),
+    ("DESK-13Q/R maintenance root and scope fixture: 12 tests passed.",
+     "DESK-13Q/R maintenance root and scope fixture: 12 tests skipped (elevated token).", 12, False),
+    ("DESK-13S/T maintenance authority and admission: 12 tests passed.",
+     "DESK-13S/T maintenance authority and admission: 12 tests skipped (elevated token).", 12, False),
+    ("DESK-13U/V protected source and bound review: 12 tests passed.",
+     "DESK-13U/V protected source and bound review: 12 tests skipped (elevated token).", 12, False),
+    ("DESK-13W/X provisioning plan and executor fixture: 12 tests passed.",
+     "DESK-13W/X provisioning plan and executor fixture: 12 tests skipped (elevated token).", 12, False),
+    ("DESK-13Y/Z publication and visual selection: 10 tests passed.",
+     "DESK-13Y/Z publication and visual selection: 10 tests skipped (elevated token).", 10, False),
+    ("DESK-14A cleanup session composition: 13 tests passed.",
+     "DESK-14A cleanup session composition: 13 tests skipped (elevated token).", 13, False),
+    ("DESK-14B cleanup confirmation flow: 12 tests passed.",
+     "DESK-14B cleanup confirmation flow: 12 tests skipped (elevated token).", 12, False),
+    ("DESK-14B confirmation binding: 8 tests passed.",
+     "DESK-14B confirmation binding: 8 tests skipped (elevated token).", 8, False),
+    ("DESK-14C progress cancellation results: 12 tests passed.",
+     "DESK-14C progress cancellation results: 12 tests skipped (elevated token).", 12, False),
 )
-ELEVATED_SKIP_TOTALS = (21, 31)
+ELEVATED_SKIP_TOTALS = (134, 144)
+# Suites whose PASS lines use an unpadded total (isolation /3, not /03);
+# SKIP lines always pad, normalization restores the exact PASS form.
+ELEVATED_PASS_UNPADDED = {"DESK-04C2B peers: 8 tests passed.",
+                          "DESK-04C3 isolation: 3 tests passed."}
 
 
 def normalize_elevated_skips(lines):
@@ -104,15 +131,16 @@ def normalize_elevated_skips(lines):
             return None, 0
         names = []
         for i, line in enumerate(block[:-1], 1):
-            prefix = f"SKIP: {i:02d}/{count} "
+            prefix = f"SKIP: {i:02d}/{count:02d} "
             suffix = " (elevated token; requires non-elevated)"
             if not line.startswith(prefix) or not line.endswith(suffix):
                 return None, 0
             names.append(line[len(prefix):-len(suffix)])
         if len(set(names)) != count or not all(names):
             return None, 0
+        total = str(count) if passed in ELEVATED_PASS_UNPADDED else f"{count:02d}"
         lines[start:start + count + 1] = (
-            [f"PASS: {i:02d}/{count} {name}" for i, name in enumerate(names, 1)]
+            [f"PASS: {i:02d}/{total} {name}" for i, name in enumerate(names, 1)]
             + [passed])
         skipped += count
     if any(line.startswith("SKIP:") or "tests skipped" in line for line in lines):

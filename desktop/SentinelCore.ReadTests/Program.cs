@@ -36,7 +36,7 @@ bool elevatedToken = OperatingSystem.IsWindows() &&
 void SkipSuite(string summary, params string[] labels)
 {
     for (int i = 0; i < labels.Length; i++)
-        Console.WriteLine($"SKIP: {i + 1:00}/{labels.Length} {labels[i]} (elevated token; requires non-elevated)");
+        Console.WriteLine($"SKIP: {i + 1:00}/{labels.Length:00} {labels[i]} (elevated token; requires non-elevated)");
     Console.WriteLine(summary);
 }
 // Deterministic test fixtures; the production WMI adapter is never invoked here.
@@ -292,16 +292,148 @@ try
             "fresh reservation after owned child termination");
     else
         await SentinelCore.ReadTests.WindowsPipeLabTests.RunMaintenanceLeaseFixtureAsync();
-    SentinelCore.ReadTests.MaintenanceIdentityTests.RunIntegratedFixture();
-    SentinelCore.ReadTests.MaintenanceRootGuardTests.Run();
-    SentinelCore.ReadTests.MaintenanceAdmissionTests.Run();
-    await SentinelCore.ReadTests.MaintenanceBoundReviewTests.RunAsync();
-    SentinelCore.ReadTests.MaintenanceExecutorFixtureTests.Run();
-    SentinelCore.ReadTests.MaintenancePublicationSelectionTests.Run();
-    SentinelCore.ReadTests.MaintenanceCleanupSessionTests.Run();
-    SentinelCore.ReadTests.MaintenanceCleanupFlowTests.Run();
-    SentinelCore.ReadTests.MaintenanceConfirmationTests.Run();
-    SentinelCore.ReadTests.MaintenanceCleanupProgressTests.Run();
+    if (elevatedToken)
+    {
+        // These three fixtures also require the non-elevated interactive
+        // maintenance token (TryMaintenanceToken rejects elevation), so in
+        // an elevated runner they skip declared, never abort mid-suite.
+        SkipSuite("DESK-13O/P integrated maintenance fixture: 10 tests skipped (elevated token).",
+            "unknown policy and invalid selection refused", "refusal burns integrated review",
+            "revoked fixture policy denies and consumes review",
+            "occupied reservation burns review and releases normally",
+            "reservation held through verification and unselected slot preserved",
+            "two verified slots and ordered logical accounting",
+            "changed snapshot stops remaining targets", "locked slot stops remaining targets",
+            "cancellation preserves prior confirmation and prevents replay",
+            "simulated missing confirmation stops batch without retry");
+        SkipSuite("DESK-13Q/R maintenance root and scope fixture: 12 tests skipped (elevated token).",
+            "fixed current user root only", "redirected and nonlocal roots denied",
+            "windows overlap and aliases denied", "real known root metadata verified",
+            "physical fixture root rechecked", "distinct physical roots have distinct reservation keys",
+            "missing and nonlocal directories refused", "cancelled root observation refused",
+            "same root independent observations share reservation",
+            "distinct child refused while scope held", "independent physical scope admitted",
+            "scope released and fixtures preserved");
+        SkipSuite("DESK-13S/T maintenance authority and admission: 12 tests skipped (elevated token).",
+            "native own token matches homologated evidence",
+            "missing production authority denies without fallback",
+            "signed authority bound to current user scope",
+            "consent and explicit policy denial take precedence", "wrong or missing user denied",
+            "generation floor and expiry enforced",
+            "wrong anchor altered bytes and noncanonical policy denied",
+            "native preflight denies missing policy refusal and wrong session",
+            "native shared scope refuses second reservation",
+            "independent physical scope admitted without file mutation",
+            "cancelled observation does not silently release reservation",
+            "released scope admitted and fixture preserved");
+    }
+    else
+    {
+        SentinelCore.ReadTests.MaintenanceIdentityTests.RunIntegratedFixture();
+        SentinelCore.ReadTests.MaintenanceRootGuardTests.Run();
+        SentinelCore.ReadTests.MaintenanceAdmissionTests.Run();
+    }
+    if (elevatedToken)
+    {
+        // Same non-elevated interactive principal requirement
+        // (MaintenancePrincipal.Observe rejects elevation): declared skips.
+        SkipSuite("DESK-13U/V protected source and bound review: 12 tests skipped (elevated token).",
+            "trusted owner and read only users accepted",
+            "untrusted owner write and absent dacl denied",
+            "canonical envelope bound without production enrollment",
+            "stale malformed and oversized envelopes denied",
+            "signed revocation denies and changes observation",
+            "physical leaf evidence distinguishes equal length files",
+            "closed bounded selection rejects aliases and missing targets",
+            "refusal consumes physical review",
+            "selection and current policy bound to one admission",
+            "distinct process blocked and revoked review sealed",
+            "distinct process admitted after release",
+            "changed metadata seals review and preserves all fixtures");
+        SkipSuite("DESK-13W/X provisioning plan and executor fixture: 12 tests skipped (elevated token).",
+            "explicit initial provisioning plan without enrollment",
+            "successor bound to exact predecessor",
+            "generation and floor regressions refused",
+            "wrong authority user and corrupt predecessor refused",
+            "detached revocation plan retains signed denial",
+            "refusal seals executor without mutation",
+            "revocation at exclusive handle blocks entire batch",
+            "changed snapshot stops remaining targets",
+            "exclusive handle contention preserves fixtures",
+            "pre cancellation burns review without removal",
+            "cancellation preserves confirmed bytes and prevents replay",
+            "same handle disposition confirms two selected slots only");
+        SkipSuite("DESK-13Y/Z publication and visual selection: 10 tests skipped (elevated token).",
+            "preview does not write policy",
+            "unknown is not confirmed absence",
+            "changed predecessor blocks publication",
+            "initial publication requires exact readback",
+            "revocation confirmed and rollback refused",
+            "unconfirmed publication never retries",
+            "cancelled publication does not write",
+            "flat row binds observed physical identity",
+            "mixed scope missing and duplicate evidence refused",
+            "changed metadata refuses confirmation without removal");
+        SkipSuite("DESK-14A cleanup session composition: 13 tests skipped (elevated token).",
+            "production entry denied without provisioned authority",
+            "closed selection rejects empty aliases duplicates and missing targets",
+            "refusal consumes the session without observation",
+            "bound observation completes with progress and preserves fixtures",
+            "completed session cannot be replayed",
+            "revoked fresh policy refuses before admission",
+            "pre cancellation stops without mutation",
+            "confirmation binds session selection principal scope and expiry",
+            "mid cancellation preserves confirmed observed bytes",
+            "progress callback failure blocks preserving observed bytes",
+            "dispose is idempotent and refuses later use",
+            "mid block preserves confirmed observed bytes",
+            "fixture disposition removes only the selected disposable slots");
+        SkipSuite("DESK-14B cleanup confirmation flow: 12 tests skipped (elevated token).",
+            "initial selection empty and nothing pre-marked or prepared",
+            "production unavailable without confirmation panel or fallback",
+            "confirmed subset only completes with distinct per-target bytes",
+            "refusal means do not execute and preserves fixtures",
+            "reprepare and reconfirm after refusal uses a new session",
+            "confirmation timeout expires without execution",
+            "confirmation never cloned or reissued with fresh validity",
+            "selection change invalidates preparation and confirmation",
+            "windows scope duplicates and visible limits rejected before session",
+            "refresh exception structured as blocked preserving observed bytes",
+            "cancellation structured preserving observed bytes",
+            "dispose during run seals flow without deadlock or exception");
+        SkipSuite("DESK-14B confirmation binding: 8 tests skipped (elevated token).",
+            "foreign confirmation with distinct selection size refused",
+            "selection digest divergence refused",
+            "principal divergence refused",
+            "windows scope never widens current user confirmation",
+            "expired presentation consumes session without observation",
+            "reused confirmation refused after single use",
+            "validity above ceiling clamped to two minutes",
+            "bound confirmation observes exact distinct byte total");
+        SkipSuite("DESK-14C progress cancellation results: 12 tests skipped (elevated token).",
+            "progress monotonic per target with observed bytes only",
+            "completed result reconciles count and bytes exactly",
+            "cancel during preserves observed and reconciles partial",
+            "indeterminate blocked stops without retry and preserves bytes",
+            "cancel before start deterministic with nothing observed",
+            "cancel after completion does not rewrite completed result",
+            "partial headline never completion and never freed bytes",
+            "production unavailable summary promises no freed bytes",
+            "defect distinguished from ordinary block without retry",
+            "dispose during run deterministic end state reconciles",
+            "per-target outcomes exact with distinct bytes and labels",
+            "reconciliation invariant holds for blocked pending mix");
+    }
+    else
+    {
+        await SentinelCore.ReadTests.MaintenanceBoundReviewTests.RunAsync();
+        SentinelCore.ReadTests.MaintenanceExecutorFixtureTests.Run();
+        SentinelCore.ReadTests.MaintenancePublicationSelectionTests.Run();
+        SentinelCore.ReadTests.MaintenanceCleanupSessionTests.Run();
+        SentinelCore.ReadTests.MaintenanceCleanupFlowTests.Run();
+        SentinelCore.ReadTests.MaintenanceConfirmationTests.Run();
+        SentinelCore.ReadTests.MaintenanceCleanupProgressTests.Run();
+    }
     SentinelCore.ReadTests.StartupPlanTests.Run();
     SentinelCore.ReadTests.StartupSessionTests.Run();
     SentinelCore.ReadTests.StartupFlowTests.Run();
