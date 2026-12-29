@@ -546,47 +546,32 @@ html[data-paused="true"] .collection-led { animation-play-state:paused !importan
   .collection-led { background:CanvasText !important; box-shadow:none !important; animation:none !important; }
   .page-action[data-busy="true"]::before { border-color:ButtonText; border-top-color:transparent; animation:none !important; }
 }
-/* DESK-63 logo viva: mesma marca, respiro lento do nucleo/halo e
-   varredura de luz discreta pelo escudo/placa em intervalos longos.
-   So opacity/transform/stroke-dashoffset, sem animar layout e sem
-   filtro novo. A cor da logo nao afirma protecao nem saude do PC;
-   o estado (html[data-collection]) so muda o ritmo do movimento. */
-.brand-logo .logo-core,.brand-logo .logo-core-detail { transform-origin:32px 32px; }
-.brand-logo .logo-halo { transform-origin:32px 32px; }
-html[data-effects="full"] .brand-logo .logo-core { animation:logo-breathe 6s ease-in-out infinite; }
-html[data-effects="full"] .brand-logo .logo-halo { animation:logo-halo-breathe 6s ease-in-out infinite; }
-html[data-effects="full"] .brand-logo .logo-shield-sweep { animation:logo-sweep 14s ease-in-out infinite; }
-html[data-effects="full"] .brand-logo .logo-plate-sweep { animation:logo-sweep 14s ease-in-out infinite; animation-delay:-7s; }
-html[data-effects="balanced"] .brand-logo .logo-core { animation:logo-breathe 10s ease-in-out infinite; }
-html[data-effects="balanced"] .brand-logo .logo-halo { animation:logo-halo-breathe 10s ease-in-out infinite; }
+/* DESK-63 logo viva: identidade orbital aprovada, respiro lento do
+   diamante e giro discreto da orbita. So transform/opacity, sem animar
+   layout. A cor da logo nao afirma protecao nem saude do PC; o estado
+   (html[data-collection]) so muda o ritmo do movimento. */
+.brand-logo .diamond,.brand-logo .orbit-spin { transform-origin:130px 130px; }
+html[data-effects="full"] .brand-logo .diamond { animation:logo-breathe 6s ease-in-out infinite; }
+html[data-effects="full"] .brand-logo .orbit-spin { animation:logo-orbit 60s linear infinite; }
+html[data-effects="balanced"] .brand-logo .diamond { animation:logo-breathe 10s ease-in-out infinite; }
 @keyframes logo-breathe { 0%,100% {transform:scale(1)} 50% {transform:scale(1.07)} }
-@keyframes logo-halo-breathe { 0%,100% {opacity:.08; transform:scale(.94)} 50% {opacity:.2; transform:scale(1.05)} }
-@keyframes logo-sweep { 0%,72% {stroke-dashoffset:18; opacity:0} 78% {opacity:.85} 92%,100% {stroke-dashoffset:-82; opacity:0} }
+@keyframes logo-orbit { to {transform:rotate(360deg)} }
 /* Analisando: pulso um pouco mais presente, no ritmo da faixa. */
-html[data-collection="loading"][data-effects="full"] .brand-logo .logo-core { animation-duration:2.4s; }
-html[data-collection="loading"][data-effects="full"] .brand-logo .logo-halo { animation-duration:2.4s; }
-html[data-collection="loading"][data-effects="full"] .brand-logo .logo-shield-sweep { animation-duration:5s; }
-html[data-collection="loading"][data-effects="balanced"] .brand-logo .logo-core { animation-duration:4s; }
-html[data-collection="loading"][data-effects="balanced"] .brand-logo .logo-halo { animation-duration:4s; }
+html[data-collection="loading"][data-effects="full"] .brand-logo .diamond { animation-duration:2.4s; }
+html[data-collection="loading"][data-effects="full"] .brand-logo .orbit-spin { animation-duration:24s; }
+html[data-collection="loading"][data-effects="balanced"] .brand-logo .diamond { animation-duration:4s; }
 /* Conclusao: um unico pulso suave e volta ao repouso. */
 html[data-collection="done"][data-effects="full"] .brand-logo,
 html[data-collection="partial"][data-effects="full"] .brand-logo,
 html[data-collection="failed"][data-effects="full"] .brand-logo { animation:logo-settle 1.2s ease-out 1; }
 @keyframes logo-settle { 0% {transform:scale(1)} 35% {transform:scale(1.045)} 100% {transform:scale(1)} }
-html[data-theme="light"] .brand-logo .logo-halo { opacity:.1; }
 html[data-paused="true"] .brand-logo,html[data-paused="true"] .brand-logo * { animation-play-state:paused !important; }
 @media(prefers-reduced-motion:reduce) {
   .brand-logo,.brand-logo * { animation:none !important; }
-  .brand-logo .logo-shield-sweep,.brand-logo .logo-plate-sweep { opacity:0 !important; }
 }
 @media(forced-colors:active) {
   .brand-logo { filter:none !important; animation:none !important; }
   .brand-logo * { animation:none !important; }
-  .brand-logo .logo-halo,.brand-logo .logo-shield-sweep,.brand-logo .logo-plate-sweep { display:none !important; }
-  .brand-logo .logo-plate { fill:Canvas !important; stroke:CanvasText !important; }
-  .brand-logo .logo-shield { fill:Canvas !important; stroke:CanvasText !important; }
-  .brand-logo .logo-core { fill:CanvasText !important; }
-  .brand-logo .logo-core-detail { fill:Highlight !important; }
 }
 </style>
 </head>
@@ -634,7 +619,31 @@ html[data-paused="true"] .brand-logo,html[data-paused="true"] .brand-logo * { an
     <path fill="url(#sidea)" d="M378 118 510 0 600 48 472 181Z"/><path fill="#145561" d="M510 0H600V48Z"/><path fill="#0b2b3a" d="M378 118 472 181 268 270Z"/><path fill="url(#sideb)" d="M472 181 600 48 600 220Z"/><path fill="#0e4a58" d="M268 270 472 181 421 360Z"/><path fill="url(#sidea)" d="M472 181 600 220 600 360 421 360Z"/>
     <ellipse class="ambient-light" cx="378" cy="118" rx="145" ry="115" fill="url(#sideg)"/><ellipse class="ambient-light secondary-light" cx="472" cy="181" rx="100" ry="85" fill="url(#sideg)" opacity=".7"/>
     <g class="edge-pulse" fill="none" stroke="url(#sidel)"><path d="M156 139 378 118 510 0M268 270 472 181 600 48M421 360 472 181 600 220" stroke-width="7" filter="url(#sidef)"/><path d="M156 139 378 118 510 0M268 270 472 181 600 48M421 360 472 181 600 220" stroke-width="1.4"/></g><g class="light-flow" fill="none" stroke-linecap="round"><path class="beam beam-1" d="M156 139 378 118 510 0" pathLength="100" stroke-width="2.3" stroke="#b7fff1"/><path class="beam beam-2" d="M268 270 472 181 600 48" pathLength="100" stroke-width="2.3" stroke="#b7fff1"/><path class="beam beam-3" d="M421 360 472 181 600 220" pathLength="100" stroke-width="2.3" stroke="#b7fff1"/></g></svg>
-<div class="brand"><svg class="brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><circle class="logo-halo" cx="32" cy="32" r="17" fill="none" stroke="#2FA89A" stroke-width="7" opacity=".14"/><path class="logo-plate" d="M13 4h30l17 17v30a9 9 0 0 1-9 9H13a9 9 0 0 1-9-9V13a9 9 0 0 1 9-9Z" fill="#20262D" stroke="#3A454F" stroke-width="2"/><path class="logo-plate-sweep" pathLength="100" d="M13 4h30l17 17v30a9 9 0 0 1-9 9H13a9 9 0 0 1-9-9V13a9 9 0 0 1 9-9Z" fill="none" stroke="#7DF9E3" stroke-width="2" stroke-linecap="round" stroke-dasharray="14 86" opacity="0"/><path class="logo-shield" d="M32 12 46 17v13c0 9-5.6 15.4-14 20-8.4-4.6-14-11-14-20V17Z" fill="#252E36" stroke="#2FA89A" stroke-width="4"/><path class="logo-shield-sweep" pathLength="100" d="M32 12 46 17v13c0 9-5.6 15.4-14 20-8.4-4.6-14-11-14-20V17Z" fill="none" stroke="#B7FFF1" stroke-width="4" stroke-linecap="round" stroke-dasharray="18 82" opacity="0"/><path class="logo-core" d="M32 24 38 32 32 40 26 32Z" fill="#F3EFE6"/><path class="logo-core-detail" d="M30.5 29h3v6h-3Z" fill="#D8A24A"/></svg><div><strong>SentinelCore</strong><small>Diagnóstico &amp; manutenção</small></div></div>
+<div class="brand"><svg class="brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260" aria-hidden="true">
+<defs>
+<linearGradient id="top-s-brand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7db9c4"/><stop offset="1" stop-color="#3d8296"/></linearGradient>
+<linearGradient id="left-s-brand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a7289"/><stop offset="1" stop-color="#16485e"/></linearGradient>
+<linearGradient id="right-s-brand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#143f54"/><stop offset="1" stop-color="#092837"/></linearGradient>
+<radialGradient id="dia-s-brand"><stop offset="0" stop-color="#eafffb"/><stop offset=".45" stop-color="#17dcbf"/><stop offset="1" stop-color="#17dcbf" stop-opacity=".25"/></radialGradient>
+<filter id="glow-s-brand" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+  <g class="orbit-spin">
+    <circle cx="130" cy="130" r="112" fill="none" stroke="#2e6a7d" stroke-width="1.4" opacity=".72"/>
+    <circle cx="130" cy="130" r="103" fill="none" stroke="#2e6a7d" stroke-width="1.6" stroke-dasharray="0.1 7" stroke-linecap="round" opacity=".55"/>
+    <path d="M 30 101 A 112 112 0 0 1 151 20" fill="none" stroke="#3ff0d2" stroke-width="4" stroke-linecap="round" filter="url(#glow-s-brand)"/>
+    <path d="M 190 226 A 112 112 0 0 0 234 165" fill="none" stroke="#3ff0d2" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>
+    <circle cx="158" cy="19" r="4.2" fill="#f4fffc" filter="url(#glow-s-brand)"/>
+  </g>
+
+<polygon points="130,48 196,86 196,162 130,200 64,162 64,86" fill="none" stroke="#7fc9d6" stroke-width="3.6" stroke-linejoin="round"/>
+<g stroke="#bfeef4" stroke-width="1.4" stroke-linejoin="round">
+<polygon points="130,66 180,95 130,124 80,95" fill="url(#top-s-brand)"/>
+<polygon points="80,95 130,124 130,180 80,151" fill="url(#left-s-brand)"/>
+<polygon points="180,95 130,124 130,180 180,151" fill="url(#right-s-brand)"/>
+</g>
+<g class="diamond"><polygon points="130,106 143,124 130,142 117,124" fill="url(#dia-s-brand)" stroke="#bfeef4" stroke-width="1.6" filter="url(#glow-s-brand)"/><circle cx="130" cy="124" r="2.6" fill="#ffffff"/></g>
+
+</svg><div><strong>SentinelCore</strong><small>Diagnóstico &amp; manutenção</small></div></div>
 <nav id="nav" aria-label="Menu principal">
 <button data-page="dashboard" aria-current="page"><svg class="icon"><use href="#i-home"/></svg>Dashboard</button>
 <button data-page="diagnostico"><svg class="icon"><use href="#i-pulse"/></svg>Diagnóstico</button>

@@ -58,15 +58,15 @@
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
           <Viewbox x:Name="StartupArtwork" Width="116" Height="116" Margin="0,0,0,22">
             <Grid Width="64" Height="64">
-              <Path Fill="#20262D" Stroke="#3A454F" StrokeThickness="2" Data="M13 4h30l17 17v30a9 9 0 0 1-9 9H13a9 9 0 0 1-9-9V13a9 9 0 0 1 9-9Z" />
-              <Path x:Name="StartupUpper" Fill="#252E36" Stroke="#2FA89A" StrokeThickness="4" Data="M32 12 46 17v13c0 9-5.6 15.4-14 20-8.4-4.6-14-11-14-20V17Z" />
-              <Path x:Name="StartupLower" Fill="#F3EFE6" Data="M32 24 38 32 32 40 26 32Z" />
-              <Path x:Name="StartupCore" Fill="#D8A24A" Data="M30.5 29h3v6h-3Z" />
+              <Path Fill="Transparent" Stroke="#7FC9D6" StrokeThickness="1.6" StrokeLineJoin="Round" Data="M32 8 52 19.5v25L32 56 12 44.5v-25Z" />
+              <Path x:Name="StartupUpper" Fill="#2A7289" Stroke="#BFEFF4" StrokeThickness="0.8" StrokeLineJoin="Round" Data="M32 17 45 24.5 32 32 19 24.5Z" />
+              <Path x:Name="StartupLower" Fill="#16485E" Stroke="#BFEFF4" StrokeThickness="0.8" StrokeLineJoin="Round" Data="M19 24.5 32 32v15L19 39.5Z M45 24.5 32 32v15l13-7.5Z" />
+              <Path x:Name="StartupCore" Fill="#17DCBF" Stroke="#BFEFF4" StrokeThickness="0.8" Data="M32 27.5 35.5 32 32 36.5 28.5 32Z" />
             </Grid>
           </Viewbox>
           <TextBlock x:Name="StartupName" Text="SentinelCore" Foreground="#F0EEE8" FontSize="38" FontWeight="SemiBold" TextAlignment="Center" />
           <TextBlock x:Name="StartupStatus" Text="Inicializando interface local…" Foreground="#B7BCC2" FontSize="15" TextAlignment="Center" Margin="0,12,0,0" />
-          <Border x:Name="StartupAccent" Background="#D8A24A" Width="64" Height="2" CornerRadius="1" Margin="0,22,0,0" />
+          <Border x:Name="StartupAccent" Background="#17DCBF" Width="64" Height="2" CornerRadius="1" Margin="0,22,0,0" />
         </StackPanel>
       </Grid>
       <TextBlock x:Name="Notice" Visibility="Collapsed" Margin="24" TextWrapping="Wrap" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
