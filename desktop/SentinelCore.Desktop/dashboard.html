@@ -486,6 +486,32 @@ html[data-paused="true"] .collection-led { animation-play-state:paused !importan
   .collection-led { background:CanvasText !important; box-shadow:none !important; animation:none !important; }
   .page-action[data-busy="true"]::before { border-color:ButtonText; border-top-color:transparent; animation:none !important; }
 }
+/* Anel luminoso compacto: progresso real dos 14 itens, sem score. */
+.collection-notice { display:flex; align-items:center; gap:14px; }
+.collection-body { flex:1; min-width:0; }
+.collection-ring { position:relative; width:54px; height:54px; flex:none; }
+.collection-ring svg { width:54px; height:54px; transform:rotate(-90deg); }
+.collection-ring .ring-track { fill:none; stroke:color-mix(in srgb,var(--line) 60%,transparent); stroke-width:5; }
+.collection-ring .ring-arc { fill:none; stroke:var(--accent); stroke-width:5; stroke-linecap:round;
+  stroke-dasharray:150.8; stroke-dashoffset:150.8; transition:stroke-dashoffset .45s ease,stroke .3s ease;
+  filter:drop-shadow(0 0 5px color-mix(in srgb,var(--accent) 55%,transparent)); }
+.collection-notice[data-state="done"] .ring-arc { stroke:var(--success); }
+.collection-notice[data-result="attention"] .ring-arc { stroke:var(--warn); }
+.collection-notice[data-result="critical"] .ring-arc,.collection-notice[data-state="failed"] .ring-arc { stroke:var(--danger); filter:none; }
+.collection-notice[data-state="partial"] .ring-arc { stroke:var(--warn); }
+.collection-ring .ring-count { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-size:13px; font-weight:700; color:var(--text); }
+.collection-ring .ring-orbit { position:absolute; inset:0; }
+.collection-ring .ring-orbit::after { content:''; position:absolute; top:1px; left:50%; width:5px; height:5px;
+  margin-left:-2.5px; border-radius:50%; background:var(--accent); box-shadow:0 0 6px var(--accent); }
+html[data-effects="full"] .collection-notice[data-state="loading"] .ring-orbit { animation:ring-orbit 6s linear infinite; }
+html[data-effects="balanced"] .collection-notice[data-state="loading"] .ring-orbit { animation:ring-orbit 12s linear infinite; }
+@keyframes ring-orbit { to { transform:rotate(360deg); } }
+html[data-effects="static"] .ring-orbit,html[data-paused="true"] .ring-orbit { animation:none !important; }
+@media(prefers-reduced-motion:reduce) { .ring-orbit { animation:none !important; } .collection-ring .ring-arc { transition:none !important; } }
+@media(forced-colors:active) { .collection-ring .ring-track { stroke:CanvasText; }
+  .collection-ring .ring-arc { stroke:Highlight; filter:none; } .collection-ring .ring-orbit::after { background:CanvasText; box-shadow:none; } }
+@media(max-width:640px) { .collection-ring,.collection-ring svg { width:44px; height:44px; } .collection-ring .ring-count { font-size:11px; } }
 /* DESK-63 logo viva: identidade orbital aprovada, respiro lento do
    diamante e giro discreto da orbita. So transform/opacity, sem animar
    layout. A cor da logo nao afirma protecao nem saude do PC; o estado
@@ -812,7 +838,7 @@ html[data-text="large"] #dashboard .quick-action strong { font-size:18px; }
 </aside>
 <main id="conteudo">
 <header class="top"><div><h1 id="page-title">Dashboard</h1><p class="muted" id="page-subtitle">Como está seu PC</p></div><div class="device"><svg class="icon"><use href="#i-pc"/></svg><div><strong id="station-name">Coletando…</strong><p class="muted small" id="station-os">Windows · aguardando leitura</p></div></div></header>
-<div class="notice collection-notice" id="collection-notice" data-state="loading" aria-busy="true"><div class="collection-line"><span class="collection-led" aria-hidden="true"></span><strong>Verificação do PC</strong> · <span id="collection-status" aria-hidden="true">Analisando seu PC… 0 de 14 itens</span><span class="visually-hidden" id="collection-announcer" role="status">Analisando seu PC…</span></div><div class="collection-progress" id="collection-progress" role="progressbar" aria-label="Progresso da verificação do PC" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0" aria-valuetext="0 de 14 itens verificados"><span class="collection-progress-fill" id="collection-progress-fill"></span></div></div>
+<div class="notice collection-notice" id="collection-notice" data-state="loading" aria-busy="true"><div class="collection-ring" aria-hidden="true"><svg viewBox="0 0 54 54"><circle class="ring-track" cx="27" cy="27" r="24"></circle><circle class="ring-arc" id="collection-ring-arc" cx="27" cy="27" r="24"></circle></svg><span class="ring-orbit"></span><span class="ring-count" id="collection-ring-count">0/14</span></div><div class="collection-body"><div class="collection-line"><span class="collection-led" aria-hidden="true"></span><strong>Verificação do PC</strong> · <span id="collection-status" aria-hidden="true">Analisando seu PC… 0 de 14 itens</span><span class="visually-hidden" id="collection-announcer" role="status">Analisando seu PC…</span></div><div class="collection-progress" id="collection-progress" role="progressbar" aria-label="Progresso da verificação do PC" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0" aria-valuetext="0 de 14 itens verificados"><span class="collection-progress-fill" id="collection-progress-fill"></span></div></div></div>
 <section id="dashboard" aria-labelledby="page-title">
 <div class="page-actions overview-controls" aria-label="Ações desta página"><button type="button" class="page-action primary" data-native-action="refresh" disabled>Verificar agora</button><button type="button" class="detail-toggle" aria-expanded="false" aria-controls="hero-detail">Ver detalhes</button><div class="detail-region" id="hero-detail" hidden>Verificação local de 14 itens (CPU, memória, disco, serviços, segurança e rede). O resumo mostra o que pede atenção; o detalhe técnico de cada item fica em Diagnóstico, em “Ver detalhes”. Feito neste PC, sem envio de arquivos. Nada é corrigido sem a sua confirmação.</div></div>
 <h2 class="overview-heading">Recursos do sistema <span class="small muted metric-caption">Última amostra local</span></h2>
