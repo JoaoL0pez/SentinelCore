@@ -83,7 +83,7 @@ public partial class MainWindow
             return;
         }
         try { await CollectDesktopAsync(Panel.CoreWebView2, automatic: true); }
-        catch (Exception ex) { if (!closed) ShowError("Falha na atualização periódica local: " + ex.Message); }
+        catch (Exception ex) { if (!closed) ShowError("Falha na atualização periódica local: " + FriendlyError.Describe(ex)); }
     }
 
     private void RunMonitorModal(Action action)

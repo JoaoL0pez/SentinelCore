@@ -76,7 +76,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            if (!closed && !panelFailed) ShowError("Falha ao sincronizar os controles locais: " + ex.Message);
+            if (!closed && !panelFailed) ShowError("Falha ao sincronizar os controles locais: " + FriendlyError.Describe(ex));
         }
     }
 
@@ -170,7 +170,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            if (!closed && !panelFailed) ShowError("Falha em ação local: " + ex.Message);
+            if (!closed && !panelFailed) ShowError("Falha em ação local: " + FriendlyError.Describe(ex));
         }
         finally { pageActionPending = false; PublishPageActions(); }
     }
