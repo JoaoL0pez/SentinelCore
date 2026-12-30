@@ -40,17 +40,38 @@ internal sealed class QuarantineWindow : Window
         var entries = Array.Empty<QuarantineEntry>();
         void Reload()
         {
-            entries = QuarantineManager.ListProduction();
+            var listing = QuarantineManager.ListProductionDetailed();
+            entries = listing.Entries;
             list.Items.Clear();
             foreach (var entry in entries) list.Items.Add(QuarantineManager.Describe(entry));
-            var total = entries.Sum(e => e.Bytes);
-            status.Text = entries.Length == 0
+            status.Text = listing.TotalSessions == 0
                 ? "Nenhum item em quarentena."
-                : $"{entries.Length} item(ns) em quarentena, {total} bytes no total. Selecione um item para restaurar ou excluir.";
+                : $"{entries.Length} de {listing.TotalSessions} sessão(ões) " +
+                  $"exibida(s), {listing.TotalBytes} bytes em quarentena " +
+                  "(espaço só é liberado na exclusão permanente)." +
+                  (listing.Truncated
+                      ? $" Lista limitada a {QuarantineManager.MaxEntries}; " +
+                        "há sessões além do limite, contadas no total."
+                      : "") +
+                  (listing.InterruptedSessions > 0
+                      ? $" {listing.InterruptedSessions} sessão(ões) " +
+                        "interrompida(s) recuperável(is) pelo journal."
+                      : "") +
+                  (listing.OrphanSessions > 0
+                      ? $" {listing.OrphanSessions} sessão(ões) órfã(s) " +
+                        "sem manifesto/journal: visíveis, não restauráveis."
+                      : "") +
+                  " Selecione um item para restaurar ou excluir.";
             restore.IsEnabled = delete.IsEnabled = false;
         }
         list.SelectionChanged += (_, _) =>
-            restore.IsEnabled = delete.IsEnabled = list.SelectedIndex >= 0;
+        {
+            var selected = list.SelectedIndex >= 0
+                ? entries[list.SelectedIndex] : null;
+            restore.IsEnabled = selected is { Restorable: true };
+            delete.IsEnabled = selected is not null &&
+                selected.State != "orfa";
+        };
         refresh.Click += (_, _) => Reload();
         restore.Click += async (_, _) =>
         {
@@ -97,8 +118,11 @@ internal sealed class QuarantineWindow : Window
                     entry.Bytes, 1);
                 Reload();
                 status.Text = result.Accepted
-                    ? $"Excluído permanentemente: {entry.Name}."
-                    : $"Não excluído ({result.State}); nada foi presumido.";
+                    ? $"Excluído permanentemente: {entry.Name}. " +
+                      $"Espaço liberado: {result.FreedBytes} bytes."
+                    : $"Não excluído por completo ({result.State}): " +
+                      $"{result.Deleted} excluído(s), {result.Skipped} " +
+                      "preservado(s); o restante continua visível.";
             }
             catch (OperationCanceledException) { status.Text = "Exclusão cancelada."; }
         };

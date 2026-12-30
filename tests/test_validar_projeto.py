@@ -726,7 +726,9 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/16 {label}' for i, label in enumerate(('action history appends cleanup and repair events', 'action history loads recorded events in order', 'action history invalid lines counted never trusted', 'action history sanitizes category lengths controls negatives', 'action history json export declares unauthenticated local record', 'action history csv export quotes and guards formula injection', 'action history export creates new file never overwrites', 'action history export refuses non json csv extension', 'scheduled maintenance off by default absent config', 'scheduled maintenance invalid config falls back off', 'scheduled maintenance config round trips local only', 'scheduled maintenance task arguments fixed limited report flag', 'scheduled maintenance daily next run computed', 'scheduled maintenance report estimates cleanup and quarantine', 'scheduled maintenance report only never moves or deletes', 'scheduled maintenance records history with honest limit note'), 1)] +
                          ['DESK-57 action history scheduled maintenance: 16 tests passed.'] +
                          [f'PASS: {i:02d}/16 {label}' for i, label in enumerate(('forged system session dll outside category refused', 'blocked executable extension inside category refused', 'extension outside category allow list refused', 'legacy unsigned system manifest refused elevated undo', 'tampered quarantined content hash mismatch refused', 'base kind mismatch with category refused', 'valid schema2 system session restores inside category', 'installer package extension inside open category refused', 'extensionless file inside open category refused', 'alternate data stream name refused', 'junction component hardening refused target untouched', 'extra stored file inventory mismatch refused', 'hardlinked stored file refused shared object untouched', 'system session id closed format enforced', 'protected acl exact three ace policy enforced', 'forged user session executable outside cache refused'), 1)] +
-                         ['DESK-62 system undo security: 16 tests passed.']) + "\n"
+                         ['DESK-62 system undo security: 16 tests passed.'] +
+                         [f'PASS: {i:02d}/17 {label}' for i, label in enumerate(('journal written binding plan hash before manifest', 'structured outcome declares zero freed bytes in quarantine', 'journal only session recovers present items absent declared', 'journal manifest divergence refused nothing restored', 'hardlinked candidate refused shared object untouched', 'quarantine ceiling refuses whole operation nothing moved', 'listing beyond 512 sessions counted truncation declared', 'orphan session visible measured never restorable', 'interrupted journal session listed restorable', 'legacy system session purge only restore refused', 'system purge deletes verified session frees bytes', 'legacy session never restored elevated purge deletes', 'purge extra stored file inventory refused nothing deleted', 'partial purge preserves manifest and unlisted extras', 'cache journal schema2 tampered stored undo refused', 'tampered cache file stays quarantined never restored', 'system session id restore and legacy purge formats closed'), 1)] +
+                         ['DESK-64 cleanup transactional quarantine: 17 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -965,7 +967,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17a_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 385]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 403]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1027,7 +1029,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17c_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 318]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 336]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1759,7 +1761,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1177)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1194)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -1806,7 +1808,7 @@ class ValidationTests(unittest.TestCase):
 
     def test_elevated_skip_declared_counted_and_exact(self):
         output = self.elevated_skip_output()
-        self.assertEqual(len(output.splitlines()), 1291)
+        self.assertEqual(len(output.splitlines()), 1309)
         self.assertTrue(v.native_read_tests_ok(output, ""))
         normalized, skipped = v.normalize_elevated_skips(output.splitlines())
         self.assertEqual(skipped, 144)
@@ -2141,7 +2143,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1177)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1194)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

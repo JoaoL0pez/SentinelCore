@@ -16,7 +16,8 @@ public partial class App : Application
         }
         if (e.Args.Length == 2 &&
             (e.Args[0] == DeepCleanup.SystemFlag ||
-             e.Args[0] == DeepCleanup.SystemUndoFlag))
+             e.Args[0] == DeepCleanup.SystemUndoFlag ||
+             e.Args[0] == DeepCleanup.SystemPurgeFlag))
         {
             Shutdown(DeepCleanup.RunSystemHelper(e.Args));
             return;

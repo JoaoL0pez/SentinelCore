@@ -224,7 +224,7 @@ def native_read_tests_ok(out, err, allow_previous=False):
     lines, _skipped = normalize_elevated_skips(lines)
     if lines is None:
         return False
-    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923, 926, 942, 945, 947, 959, 966, 971, 972, 973, 988, 1001, 1012, 1025, 1028, 1037, 1046, 1047, 1056, 1067, 1078, 1089, 1098, 1107, 1118, 1129, 1140, 1149, 1160, 1171, 1182, 1193, 1204, 1213, 1226, 1252, 1269, 1278, 1282, 1286, 1291) if allow_previous else (1291,)):
+    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923, 926, 942, 945, 947, 959, 966, 971, 972, 973, 988, 1001, 1012, 1025, 1028, 1037, 1046, 1047, 1056, 1067, 1078, 1089, 1098, 1107, 1118, 1129, 1140, 1149, 1160, 1171, 1182, 1193, 1204, 1213, 1226, 1252, 1269, 1278, 1282, 1286, 1291, 1309) if allow_previous else (1309,)):
         return False
     for start, summary in ((0, "DESK-03A native: 10 tests passed."),
                            (11, "DESK-03B rules: 10 tests passed."),
@@ -1060,7 +1060,13 @@ def native_read_tests_ok(out, err, allow_previous=False):
     if offset == len(lines):
         return allow_previous
     labels = ('forged system session dll outside category refused', 'blocked executable extension inside category refused', 'extension outside category allow list refused', 'legacy unsigned system manifest refused elevated undo', 'tampered quarantined content hash mismatch refused', 'base kind mismatch with category refused', 'valid schema2 system session restores inside category', 'installer package extension inside open category refused', 'extensionless file inside open category refused', 'alternate data stream name refused', 'junction component hardening refused target untouched', 'extra stored file inventory mismatch refused', 'hardlinked stored file refused shared object untouched', 'system session id closed format enforced', 'protected acl exact three ace policy enforced', 'forged user session executable outside cache refused')
-    return lines[offset:] == [f"PASS: {i:02d}/16 {label}" for i, label in enumerate(labels, 1)] + ['DESK-62 system undo security: 16 tests passed.']
+    if lines[offset:offset+17] != [f"PASS: {i:02d}/16 {label}" for i, label in enumerate(labels, 1)] + ['DESK-62 system undo security: 16 tests passed.']:
+        return False
+    offset += 17
+    if offset == len(lines):
+        return allow_previous
+    labels = ('journal written binding plan hash before manifest', 'structured outcome declares zero freed bytes in quarantine', 'journal only session recovers present items absent declared', 'journal manifest divergence refused nothing restored', 'hardlinked candidate refused shared object untouched', 'quarantine ceiling refuses whole operation nothing moved', 'listing beyond 512 sessions counted truncation declared', 'orphan session visible measured never restorable', 'interrupted journal session listed restorable', 'legacy system session purge only restore refused', 'system purge deletes verified session frees bytes', 'legacy session never restored elevated purge deletes', 'purge extra stored file inventory refused nothing deleted', 'partial purge preserves manifest and unlisted extras', 'cache journal schema2 tampered stored undo refused', 'tampered cache file stays quarantined never restored', 'system session id restore and legacy purge formats closed')
+    return lines[offset:] == [f"PASS: {i:02d}/17 {label}" for i, label in enumerate(labels, 1)] + ['DESK-64 cleanup transactional quarantine: 17 tests passed.']
 
 
 def git_value(root, *args):

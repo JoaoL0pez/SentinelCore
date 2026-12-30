@@ -173,11 +173,13 @@ internal sealed class AdvancedMaintenanceWindow : Window
                     result.State, result.SessionId ?? "", result.MovedBytes,
                     result.Moved);
                 deepUndo.IsEnabled = result.Moved > 0 && deepSession is not null;
-                deepOut.Text = result.Accepted
-                    ? $"Limpeza profunda {result.State}: {result.Moved} movido(s) " +
-                      $"({Bytes(result.MovedBytes)}), {result.Skipped} ignorado(s). " +
-                      "Use Desfazer para restaurar ou retenção para liberar espaço."
-                    : $"Limpeza recusada/indisponível ({result.State}).";
+                deepOut.Text = CleanupJournal.DescribeOutcome(result.State,
+                    result.Moved, result.Skipped, result.MovedBytes,
+                    result.Detalhes, result.SessionId) +
+                    (result.QuarentenaBytesApos >= 0
+                        ? $" Quarentena agora: {Bytes(result.QuarentenaBytesApos)} " +
+                          $"de {Bytes(CleanupJournal.MaxQuarantineBytes)} (teto)."
+                        : "");
             }, deepOut);
         };
         deepUndo.Click += async (_, _) =>
@@ -209,6 +211,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
         var systemClean = Btn("Limpar sistema nas categorias marcadas (UAC)…");
         systemClean.IsEnabled = false;
         var systemUndo = Btn("Desfazer última limpeza do sistema (UAC)…");
+        var systemPurge = Btn("Expurgar última sessão do sistema permanentemente (UAC)…");
         var systemOut = Output();
         var systemCheckById = new Dictionary<string, CheckBox>();
         systemScan.Click += async (_, _) => await RunAsync("Analisando áreas do sistema…",
@@ -278,6 +281,29 @@ internal sealed class AdvancedMaintenanceWindow : Window
                     "parcial" => "Desfazer parcial: alguns itens não foram restaurados. Confira a quarentena.",
                     _ => "Desfazer não concluído ou UAC recusado.",
                 };
+            }, systemOut);
+        };
+
+        systemPurge.Click += async (_, _) =>
+        {
+            var session = DeepCleanup.LastSystemSession();
+            if (session is null) { systemOut.Text = "Nenhuma sessão de sistema registrada."; return; }
+            if (SentinelDialog.Show(this,
+                    "Excluir PERMANENTEMENTE a última sessão de limpeza do " +
+                    "sistema da quarentena?\n\nEsta ação é irreversível, " +
+                    "pede administrador (UAC) e libera o espaço da sessão. " +
+                    "Sessões legadas só podem ser expurgadas, nunca restauradas.",
+                    "Confirmar expurgo do sistema", MessageBoxButton.OKCancel,
+                    MessageBoxImage.Warning) != MessageBoxResult.OK) return;
+            await RunAsync("Aguardando UAC e expurgando…", async token =>
+            {
+                var purge = await Task.Run(() =>
+                    DeepCleanup.LaunchSystemPurgeElevated(session), token);
+                ActionHistory.RecordProduction("limpeza",
+                    "expurgar-limpeza-sistema", purge.State, session);
+                systemOut.Text = purge.Accepted
+                    ? "Sessão do sistema expurgada permanentemente; espaço liberado."
+                    : $"Expurgo não concluído ({purge.State}); nada foi presumido.";
             }, systemOut);
         };
 
