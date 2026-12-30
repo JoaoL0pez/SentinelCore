@@ -14,6 +14,7 @@ class PipelineUnicoTest(unittest.TestCase):
         self.assertIn("pull_request:", VALIDATE)
         self.assertIn("workflow_dispatch:", VALIDATE)
         self.assertNotIn("bloco1-estabilizacao", VALIDATE)
+        self.assertIn("ref: ${{ github.head_ref || github.ref }}", VALIDATE)
 
     def test_validate_least_privilege_and_pinned(self):
         self.assertIn("permissions:\n  contents: read", VALIDATE)
