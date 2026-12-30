@@ -75,6 +75,12 @@ internal static class StartupIntelligence
             false, source == "user" && state == "habilitado", publisher);
     }
 
+    // DESK-66/AUD-54: catalogo protegido tambem no caminho de escrita.
+    // Nome (e publicador quando conhecido) de seguranca/driver/sync nunca
+    // e desativavel aqui; reabilitar continua permitido no plano.
+    internal static bool IsProtected(string name, string publisher = "") =>
+        Classify(name, "user", "habilitado", publisher).Protected;
+
     internal static string PublisherForCommand(string? command)
     {
         try
@@ -241,7 +247,7 @@ internal static class StartupIntelligence
     internal static string Describe(StartupAdvice item) =>
         $"{item.Name} · {item.Source} · {item.State}" +
         (item.Publisher.Length > 0 ? $" · {item.Publisher}" : "") +
-        $"\n  {item.Category} · impacto estimado {item.Impact} · " +
+        $"\n  {item.Category} · impacto por categoria (nao medido) {item.Impact} · " +
         $"{item.Recommendation}: {item.Reason}" +
         (item.Protected ? " [protegido: não recomendado desativar]" :
          item.CanDisableHere ? " [pode selecionar abaixo para desativar reversível]" :

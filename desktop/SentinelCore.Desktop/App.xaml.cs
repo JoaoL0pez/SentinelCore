@@ -24,7 +24,7 @@ public partial class App : Application
         }
         if (e.Args.Length == 2 && e.Args[0] == GuidedRepairs.HelperFlag)
         {
-            Shutdown(GuidedRepairs.RunElevatedHelper(e.Args) ? 0 : 1);
+            Shutdown(GuidedRepairs.RunElevatedHelper(e.Args));
             return;
         }
         if (e.Args.Length == 1 && e.Args[0] == AntivirusRulesSchedule.ScheduledFlag)

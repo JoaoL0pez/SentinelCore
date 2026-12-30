@@ -224,7 +224,7 @@ def native_read_tests_ok(out, err, allow_previous=False):
     lines, _skipped = normalize_elevated_skips(lines)
     if lines is None:
         return False
-    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923, 926, 942, 945, 947, 959, 966, 971, 972, 973, 988, 1001, 1012, 1025, 1028, 1037, 1046, 1047, 1056, 1067, 1078, 1089, 1098, 1107, 1118, 1129, 1140, 1149, 1160, 1171, 1182, 1193, 1204, 1213, 1226, 1252, 1269, 1278, 1282, 1286, 1291, 1309, 1322, 1335) if allow_previous else (1335,)):
+    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923, 926, 942, 945, 947, 959, 966, 971, 972, 973, 988, 1001, 1012, 1025, 1028, 1037, 1046, 1047, 1056, 1067, 1078, 1089, 1098, 1107, 1118, 1129, 1140, 1149, 1160, 1171, 1182, 1193, 1204, 1213, 1226, 1252, 1269, 1278, 1282, 1286, 1291, 1309, 1322, 1335, 1348) if allow_previous else (1348,)):
         return False
     for start, summary in ((0, "DESK-03A native: 10 tests passed."),
                            (11, "DESK-03B rules: 10 tests passed."),
@@ -1078,7 +1078,13 @@ def native_read_tests_ok(out, err, allow_previous=False):
     if offset == len(lines):
         return allow_previous
     labels = ('concordant WSC good and Defender normal active fresh is Protegido', 'adverse Defender flag downgrades WSC good to attention never Protegido', 'Defender ages above declared thresholds adverse at threshold concordant', 'adverse WSC is attention even with concordant or missing Defender', 'missing Defender or unknown WSC is explicit unknown never Protegido', 'unknown Defender flag age or mode is explicit unknown', 'passive Defender unconfirmed principal is unknown flags not evaluated', 'stale or future Defender snapshot unknown boundary fresh concordant', 'known adverse wins over unknown still never Protegido', 'closed wire names for renderer display only', 'exhaustive sweep Protegido only when every signal agrees', 'regression WSC good alone no longer shows Protegido')
-    return lines[offset:] == [f"PASS: {i:02d}/12 {label}" for i, label in enumerate(labels, 1)] + ['DESK-71 protection state defender concordance: 12 tests passed.']
+    if lines[offset:offset+13] != [f"PASS: {i:02d}/12 {label}" for i, label in enumerate(labels, 1)] + ['DESK-71 protection state defender concordance: 12 tests passed.']:
+        return False
+    offset += 13
+    if offset == len(lines):
+        return allow_previous
+    labels = ('protected antivirus HKCU disable blocked in plan', 'protected sync HKCU disable blocked in plan', 'unprotected HKCU entry remains eligible', 'protected entry re-enable remains eligible', 'forged plan protected disable refused session nothing written', 'protected catalog and impact labelled category not measured', 'repair exit zero alone completed without proof never verified', 'network reset awaits restart declared', 'sfc verified only on tool verdict phrase unknown stays unproven', 'dism check verified only no corruption phrase', 'service repair post condition confirmed or failure', 'helper exit codes and locale independent service state')
+    return lines[offset:] == [f"PASS: {i:02d}/12 {label}" for i, label in enumerate(labels, 1)] + ['DESK-66 startup protected repair proof: 12 tests passed.']
 
 
 def git_value(root, *args):

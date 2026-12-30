@@ -169,8 +169,8 @@ internal static class Desk55Homologation
                   GuidedRepairs.ById("network-reset") is { Elevated: true } &&
                   GuidedRepairs.ById("comando-arbitrario") is null,
                 "reparos guiados: catalogo fechado, elevados declarados");
-            Check(!GuidedRepairs.RunElevatedHelper(
-                    [GuidedRepairs.HelperFlag, "sfc"]),
+            Check(GuidedRepairs.RunElevatedHelper(
+                    [GuidedRepairs.HelperFlag, "sfc"]) == 1,
                 "reparos guiados: helper elevado recusa sessao nao elevada");
             Console.WriteLine("NAO EXECUTADO: DNS/horario/SFC/DISM/rede/Store/" +
                 "Windows Update/impressao (risco ou efeito real).");

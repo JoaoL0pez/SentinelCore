@@ -29,10 +29,15 @@ internal static class StartupPlanBuilder
             bool known = e.Estado is "habilitado" or "desabilitado";
             bool sourceOk = sourceState.TryGetValue(e.Origem, out var st) && st == "consultada";
             bool duplicate = identities[e.Origem + "\n" + e.Nome] > 1;
-            bool eligible = user && known && sourceOk && !duplicate;
+            // DESK-66/AUD-54: protegido pelo catalogo (seguranca/driver/
+            // sync) nao e desativavel; reabilitar protegido e permitido.
+            bool protectedDisable = e.Estado == "habilitado" &&
+                StartupIntelligence.IsProtected(e.Nome);
+            bool eligible = user && known && sourceOk && !duplicate && !protectedDisable;
             string reason = eligible ? "elegivel"
                 : !user ? "origem-maquina"
                 : duplicate ? "duplicado"
+                : protectedDisable ? "protegido-catalogo"
                 : !known ? "estado-desconhecido"
                 : "fonte-parcial-ou-indisponivel";
             string action = eligible ? (e.Estado == "habilitado" ? "desabilitar" : "reabilitar") : "nenhuma";

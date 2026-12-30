@@ -5,12 +5,18 @@ using System.Text;
 namespace SentinelCore.Desktop;
 
 // DESK-54: guided repairs with fixed catalog. Every item needs explicit
-// confirmation; elevated items ask UAC only for that item. Output/exit
-// code are logged locally and never presented as proof of a fix.
+// confirmation; elevated items ask UAC only for that item.
+// DESK-66/AUD-56+58: exit code alone is never "concluido". Outcome is
+// "verificado" only when a cheap post-condition is confirmed (service
+// back running + queue/cache state, or the tool's own known verdict
+// phrase); otherwise "concluido-sem-prova" (or "aguarda-reinicio" in
+// Verification). Service stop/start are checked and awaited; a service
+// that does not stop aborts before moving anything, and one that does
+// not come back is failure, never success.
 internal sealed record GuidedRepair(string Id, string Title, string Description,
     bool Elevated, string Warning);
 internal sealed record GuidedRepairResult(bool Accepted, string State, int? ExitCode,
-    string LogPath);
+    string LogPath, string Verification = "nao-aplicavel");
 
 internal static class GuidedRepairs
 {
@@ -48,6 +54,64 @@ internal static class GuidedRepairs
 
     internal static GuidedRepair? ById(string id) =>
         Catalog.FirstOrDefault(r => r.Id == id);
+
+    // DESK-66: closed outcome mapping (pure, fixture-tested). postConfirmed
+    // is the host-checked post-condition; output phrases are the tools' own
+    // verdicts in EN/PT-BR. Unknown output never upgrades to verified.
+    internal static (string State, string Verification) OutcomeFor(
+        string id, int exit, string output, bool? postConfirmed)
+    {
+        if (exit != 0) return ("falhou", "nao-aplicavel");
+        if (postConfirmed == true) return ("verificado", "pos-condicao-confirmada");
+        if (postConfirmed == false) return ("falhou", "pos-condicao-nao-confirmada");
+        var text = output ?? "";
+        bool Has(params string[] phrases) => phrases.Any(ph =>
+            text.Contains(ph, StringComparison.OrdinalIgnoreCase));
+        return id switch
+        {
+            "sfc" when Has("did not find any integrity violations",
+                    "não encontrou nenhuma violação de integridade",
+                    "found corrupt files and successfully repaired",
+                    "encontrou arquivos corrompidos e os reparou com êxito")
+                => ("verificado", "pos-condicao-confirmada"),
+            "sfc" when Has("found corrupt files but was unable",
+                    "encontrou arquivos corrompidos, mas não conseguiu")
+                => ("falhou", "pos-condicao-nao-confirmada"),
+            "dism-check" when Has("No component store corruption detected",
+                    "Nenhuma corrupção do repositório de componentes foi detectada")
+                => ("verificado", "pos-condicao-confirmada"),
+            "dism-check" when Has("component store is repairable",
+                    "repositório de componentes pode ser reparado",
+                    "component store is non-repairable")
+                => ("concluido-sem-prova", "sem-pos-condicao"),
+            "network-reset" => ("concluido-sem-prova", "aguarda-reinicio"),
+            _ => ("concluido-sem-prova", "sem-pos-condicao"),
+        };
+    }
+
+    // Helper exit codes carry the distinction across UAC: 0 verified,
+    // 2 completed without proof, 1 failed/refused.
+    internal static int HelperExitCode(string state) => state switch
+    {
+        "verificado" => 0,
+        "concluido-sem-prova" => 2,
+        _ => 1,
+    };
+    internal static (string State, string Verification) FromHelperExit(int code) => code switch
+    {
+        0 => ("verificado", "pos-condicao-confirmada"),
+        2 => ("concluido-sem-prova", "sem-pos-condicao"),
+        _ => ("falhou", "nao-aplicavel"),
+    };
+
+    // sc.exe STATE code is locale-independent: 1 stopped, 4 running.
+    internal static int? ServiceStateCode(string output)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(output ?? "",
+            @"STATE\s*:\s*(\d+)");
+        return m.Success && int.TryParse(m.Groups[1].Value, out var code)
+            ? code : null;
+    }
 
     internal static string? LogDirectory()
     {
@@ -91,8 +155,12 @@ internal static class GuidedRepairs
             var log = new StringBuilder();
             log.AppendLine($"SentinelCore reparo guiado {id} {DateTimeOffset.UtcNow:o}");
             int exit = 0;
-            if (id == "windows-update-cache") exit = ResetWindowsUpdateCache(log, token);
-            else if (id == "print-queue") exit = ClearPrintQueue(log, token);
+            bool? postConfirmed = null;
+            var output = new StringBuilder();
+            if (id == "windows-update-cache")
+                (exit, postConfirmed) = ResetWindowsUpdateCache(log, token);
+            else if (id == "print-queue")
+                (exit, postConfirmed) = ClearPrintQueue(log, token);
             else
             {
                 foreach (var (file, args) in Commands(id))
@@ -111,15 +179,21 @@ internal static class GuidedRepairs
                     var stdout = process.StandardOutput.ReadToEndAsync(token);
                     var stderr = process.StandardError.ReadToEndAsync(token);
                     process.WaitForExit();
+                    var outText = stdout.GetAwaiter().GetResult();
+                    var errText = stderr.GetAwaiter().GetResult();
+                    output.Append(outText).Append(errText);
                     log.AppendLine($"> {file} {string.Join(' ', args)}");
-                    log.AppendLine(stdout.GetAwaiter().GetResult());
-                    log.AppendLine(stderr.GetAwaiter().GetResult());
+                    log.AppendLine(outText);
+                    log.AppendLine(errText);
                     log.AppendLine($"exit={process.ExitCode}");
                     if (process.ExitCode != 0) exit = process.ExitCode;
                 }
             }
+            var (state, verification) = OutcomeFor(id, exit, output.ToString(),
+                postConfirmed);
+            log.AppendLine($"resultado={state} verificacao={verification}");
             File.WriteAllText(logPath, log.ToString(), new UTF8Encoding(false));
-            return new(true, exit == 0 ? "concluido" : "falhou", exit, logPath);
+            return new(true, state, exit, logPath, verification);
         }
         catch (OperationCanceledException)
         {
@@ -154,16 +228,17 @@ internal static class GuidedRepairs
                 ? Directory.GetFiles(logDir, repair.Id + "-*.log")
                     .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault() ?? ""
                 : "";
-            return new(true, process.ExitCode == 0 ? "concluido" : "falhou",
-                process.ExitCode, latest);
+            var (state, verification) = FromHelperExit(process.ExitCode);
+            return new(true, state, process.ExitCode, latest, verification);
         }
         catch { return new(false, "uac-recusado-ou-indisponivel", null, ""); }
     }
 
-    internal static bool RunElevatedHelper(string[] args) =>
+    internal static int RunElevatedHelper(string[] args) =>
         args.Length == 2 && args[0] == HelperFlag && ById(args[1]) is { Elevated: true } &&
-        DeepCleanup.IsAdministrator() &&
-        Run(args[1], CancellationToken.None).State == "concluido";
+        DeepCleanup.IsAdministrator()
+            ? HelperExitCode(Run(args[1], CancellationToken.None).State)
+            : 1;
 
     private static bool ServiceRunning(string name)
     {
@@ -178,7 +253,7 @@ internal static class GuidedRepairs
             if (p is null) return false;
             var output = p.StandardOutput.ReadToEnd();
             p.WaitForExit();
-            return output.Contains("RUNNING", StringComparison.OrdinalIgnoreCase);
+            return ServiceStateCode(output) == 4;
         }
         catch { return false; }
     }
@@ -198,7 +273,47 @@ internal static class GuidedRepairs
         return p.ExitCode;
     }
 
-    private static int ResetWindowsUpdateCache(StringBuilder log, CancellationToken token)
+    // DESK-66/AUD-58: await the exact service state (bounded); timeout or
+    // unknown state is not success.
+    private static bool WaitServiceState(string name, int wanted, StringBuilder log,
+        CancellationToken token)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        while (true)
+        {
+            token.ThrowIfCancellationRequested();
+            try
+            {
+                var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "sc.exe"))
+                { UseShellExecute = false, CreateNoWindow = true,
+                  RedirectStandardOutput = true, RedirectStandardError = true };
+                start.ArgumentList.Add("query");
+                start.ArgumentList.Add(name);
+                using var p = Process.Start(start);
+                if (p is null) return false;
+                var output = p.StandardOutput.ReadToEnd();
+                p.WaitForExit();
+                var code = ServiceStateCode(output);
+                if (code == wanted) return true;
+                if (code is null) return false;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch { return false; }
+            if (DateTimeOffset.UtcNow >= deadline)
+            {
+                log.AppendLine($"servico {name}: estado {wanted} nao alcancado em 30s");
+                return false;
+            }
+            Thread.Sleep(500);
+        }
+    }
+
+    private static bool StopService(string name, StringBuilder log, CancellationToken token) =>
+        Service("stop", name, log) == 0 && WaitServiceState(name, 1, log, token);
+    private static bool StartService(string name, StringBuilder log, CancellationToken token) =>
+        Service("start", name, log) == 0 && WaitServiceState(name, 4, log, token);
+
+    private static (int Exit, bool? PostConfirmed) ResetWindowsUpdateCache(StringBuilder log, CancellationToken token)
     {
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         var download = Path.Combine(windows, "SoftwareDistribution", "Download");
@@ -207,28 +322,38 @@ internal static class GuidedRepairs
         var wasWuauserv = ServiceRunning("wuauserv");
         var wasBits = ServiceRunning("bits");
         var exit = 0;
+        var moved = false;
+        var stopped = true;
         try
         {
-            if (wasWuauserv) Service("stop", "wuauserv", log);
-            if (wasBits) Service("stop", "bits", log);
-            token.ThrowIfCancellationRequested();
-            if (Directory.Exists(download))
+            // Nao move nada com servico ainda ativo: parar e aguardar.
+            if (wasWuauserv && !StopService("wuauserv", log, token)) stopped = false;
+            if (stopped && wasBits && !StopService("bits", log, token)) stopped = false;
+            if (!stopped) { exit = 1; log.AppendLine("servico nao parou; nada movido"); }
+            else
             {
-                Directory.Move(download, backup);
-                log.AppendLine($"Download movido para {backup}");
+                token.ThrowIfCancellationRequested();
+                if (Directory.Exists(download))
+                {
+                    Directory.Move(download, backup);
+                    moved = true;
+                    log.AppendLine($"Download movido para {backup}");
+                }
+                Directory.CreateDirectory(download);
             }
-            Directory.CreateDirectory(download);
         }
         catch (Exception ex) { log.AppendLine(ex.ToString()); exit = 1; }
-        finally
-        {
-            if (wasBits) Service("start", "bits", log);
-            if (wasWuauserv) Service("start", "wuauserv", log);
-        }
-        return exit;
+        var back = true;
+        if (wasBits && !StartService("bits", log, CancellationToken.None)) back = false;
+        if (wasWuauserv && !StartService("wuauserv", log, CancellationToken.None)) back = false;
+        if (!back) exit = 1;
+        bool? post = exit == 0
+            ? Directory.Exists(download) && (!moved || Directory.Exists(backup)) && back
+            : null;
+        return (exit, post);
     }
 
-    private static int ClearPrintQueue(StringBuilder log, CancellationToken token)
+    private static (int Exit, bool? PostConfirmed) ClearPrintQueue(StringBuilder log, CancellationToken token)
     {
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         var printers = Path.Combine(windows, "System32", "spool", "PRINTERS");
@@ -238,22 +363,39 @@ internal static class GuidedRepairs
         var exit = 0;
         try
         {
-            if (wasRunning) Service("stop", "Spooler", log);
-            token.ThrowIfCancellationRequested();
-            Directory.CreateDirectory(backup);
-            var moved = 0;
-            if (Directory.Exists(printers))
-                foreach (var file in Directory.GetFiles(printers))
-                {
-                    var ext = Path.GetExtension(file);
-                    if (ext is not (".shd" or ".spl" or ".tmp")) continue;
-                    File.Move(file, Path.Combine(backup, Path.GetFileName(file)));
-                    moved++;
-                }
-            log.AppendLine($"{moved} trabalho(s) movido(s) para {backup}");
+            if (wasRunning && !StopService("Spooler", log, token))
+            {
+                log.AppendLine("Spooler nao parou; nada movido");
+                exit = 1;
+            }
+            else
+            {
+                token.ThrowIfCancellationRequested();
+                Directory.CreateDirectory(backup);
+                var moved = 0;
+                if (Directory.Exists(printers))
+                    foreach (var file in Directory.GetFiles(printers))
+                    {
+                        var ext = Path.GetExtension(file);
+                        if (ext is not (".shd" or ".spl" or ".tmp")) continue;
+                        File.Move(file, Path.Combine(backup, Path.GetFileName(file)));
+                        moved++;
+                    }
+                log.AppendLine($"{moved} trabalho(s) movido(s) para {backup}");
+            }
         }
         catch (Exception ex) { log.AppendLine(ex.ToString()); exit = 1; }
-        finally { if (wasRunning) Service("start", "Spooler", log); }
-        return exit;
+        var back = !wasRunning || StartService("Spooler", log, CancellationToken.None);
+        if (!back) exit = 1;
+        bool? post = null;
+        if (exit == 0)
+        {
+            var remaining = Directory.Exists(printers)
+                ? Directory.GetFiles(printers).Count(f =>
+                    Path.GetExtension(f) is ".shd" or ".spl" or ".tmp")
+                : 0;
+            post = remaining == 0 && back;
+        }
+        return (exit, post);
     }
 }
