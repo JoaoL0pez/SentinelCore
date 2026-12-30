@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
@@ -43,6 +43,7 @@
     <Compile Include="../SentinelCore.Desktop/MaintenancePolicySource.cs" Link="MaintenancePolicySource.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenanceBoundReview.cs" Link="MaintenanceBoundReview.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenanceCleanupSession.cs" Link="MaintenanceCleanupSession.cs" />
+    <Compile Include="../SentinelCore.Desktop/CleanupJournal.cs" Link="CleanupJournal.cs" />
     <Compile Include="../SentinelCore.Desktop/SafeCleanup.cs" Link="SafeCleanup.cs" />
     <Compile Include="../SentinelCore.Desktop/CacheCleanup.cs" Link="CacheCleanup.cs" />
     <Compile Include="../SentinelCore.Desktop/AntivirusScan.cs" Link="AntivirusScan.cs" />

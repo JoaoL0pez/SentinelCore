@@ -14,7 +14,9 @@ namespace SentinelCore.Desktop;
 // recent files and every other category stay out of scope.
 internal sealed record SafeCleanupItem(string Name, long Bytes);
 internal sealed record SafeCleanupResult(bool Accepted, string State, string? QuarantineId,
-    SafeCleanupItem[] Moved, SafeCleanupItem[] Skipped, long MovedBytes);
+    SafeCleanupItem[] Moved, SafeCleanupItem[] Skipped, long MovedBytes,
+    CleanupItemOutcome[]? Detalhes = null, long BytesPlanejados = 0,
+    long BytesLiberados = 0, long QuarentenaBytesApos = -1);
 internal sealed record SafeCleanupUndoResult(bool Accepted, string State,
     SafeCleanupItem[] Restored, SafeCleanupItem[] Skipped);
 
@@ -73,6 +75,9 @@ internal static class SafeCleanup
         (name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) ||
          name.EndsWith(".temp", StringComparison.OrdinalIgnoreCase));
 
+    // Transactional: capture hash+identity for the whole selection,
+    // write+flush the journal, then move with re-verification. Crash
+    // after the journal leaves a visible recoverable session.
     internal static SafeCleanupResult Execute(string tempRoot, string quarantineRoot,
         IReadOnlyList<TemporaryReviewRow> rows, DateTimeOffset now, CancellationToken token)
     {
@@ -83,16 +88,68 @@ internal static class SafeCleanup
             return new(false, "selecao-invalida", null, [], [], 0);
         try { FileIntegrity.CheckDirectoryPath(tempRoot, token); }
         catch { return new(false, "indisponivel", null, [], [], 0); }
-
-        var sessionId = now.UtcDateTime.ToString("yyyyMMddHHmmss") + "-" +
-            Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
-        var sessionDir = Path.Combine(quarantineRoot, sessionId);
-        var moved = new List<SafeCleanupItem>();
+        var plannedBytes = rows.Sum(r => r.LogicalBytes);
+        if (!CleanupJournal.QuotaAllows(quarantineRoot, plannedBytes,
+                out var measure))
+            return new(false, "quarentena-cheia", null, [],
+                rows.Select(r => new SafeCleanupItem(r.Name, r.LogicalBytes)).ToArray(),
+                0, rows.Select(r => new CleanupItemOutcome(r.Name, "recusado",
+                    "teto-total-da-quarentena", r.LogicalBytes)).ToArray(),
+                plannedBytes, 0, measure.Bytes);
+        var outcomes = new List<CleanupItemOutcome>();
         var skipped = new List<SafeCleanupItem>();
+        var planned = new List<(TemporaryReviewRow Row, string Sha256,
+            string Identity)>();
+        foreach (var row in rows)
+        {
+            token.ThrowIfCancellationRequested();
+            var source = Path.Combine(tempRoot, row.Name);
+            var info = new FileInfo(source);
+            if (!info.Exists || info.Length != row.LogicalBytes ||
+                MaintenanceRead.Classify(row.Name, info.Attributes, now,
+                    info.CreationTimeUtc, info.LastWriteTimeUtc) != TemporaryEntryState.EligibleMetadata ||
+                (info.Attributes & FileAttributes.ReparsePoint) != 0 ||
+                DeepCleanup.HasReparseComponent(tempRoot))
+            {
+                skipped.Add(new(row.Name, row.LogicalBytes));
+                outcomes.Add(new(row.Name, "recusado",
+                    "divergiu-ou-inelegivel", row.LogicalBytes));
+                continue;
+            }
+            if (!CleanupJournal.TryCapture(source, row.LogicalBytes,
+                    out var sha, out var identity))
+            {
+                skipped.Add(new(row.Name, row.LogicalBytes));
+                outcomes.Add(new(row.Name, "recusado",
+                    "hardlink-ou-em-uso", row.LogicalBytes));
+                continue;
+            }
+            planned.Add((row, sha, identity));
+        }
+        if (planned.Count == 0)
+            return new(false, "nada-elegivel", null, [], skipped.ToArray(), 0,
+                outcomes.ToArray(), plannedBytes, 0, measure.Bytes);
+        var sessionId = now.UtcDateTime.ToString("yyyyMMddHHmmss") + "-" +
+            Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant();
+        var sessionDir = Path.Combine(quarantineRoot, sessionId);
+        var moved = new List<(SafeCleanupItem Item, string Sha256,
+            string Identity)>();
         try
         {
+            if (Directory.Exists(sessionDir) || File.Exists(sessionDir) ||
+                DeepCleanup.HasReparseComponent(quarantineRoot))
+                return new(false, "indisponivel", null, [], skipped.ToArray(),
+                    0, outcomes.ToArray(), plannedBytes, 0, measure.Bytes);
             Directory.CreateDirectory(sessionDir);
-            foreach (var row in rows)
+            if (!CleanupJournal.WritePrepared(sessionDir, sessionId,
+                    "current-user-temp-first-level",
+                    planned.Select(x => new JournalItem("", x.Row.Name,
+                        x.Row.LogicalBytes, "temp", x.Sha256,
+                        x.Identity)).ToArray()))
+                return new(false, "journal-recusado", sessionId, [],
+                    skipped.ToArray(), 0, outcomes.ToArray(), plannedBytes,
+                    0, measure.Bytes);
+            foreach (var (row, sha, identity) in planned)
             {
                 token.ThrowIfCancellationRequested();
                 var item = new SafeCleanupItem(row.Name, row.LogicalBytes);
@@ -100,51 +157,95 @@ internal static class SafeCleanup
                 var target = Path.Combine(sessionDir, row.Name);
                 try
                 {
-                    var info = new FileInfo(source);
-                    if (!info.Exists || File.Exists(target) ||
-                        MaintenanceRead.Classify(row.Name, info.Attributes, now,
-                            info.CreationTimeUtc, info.LastWriteTimeUtc) != TemporaryEntryState.EligibleMetadata ||
-                        info.Length != row.LogicalBytes ||
-                        (info.Attributes & FileAttributes.ReparsePoint) != 0)
-                    { skipped.Add(item); continue; }
-                    File.Move(source, target);
-                    // Verify the moved file kept its size; otherwise try to put it back.
-                    var movedInfo = new FileInfo(target);
-                    if (!movedInfo.Exists || movedInfo.Length != row.LogicalBytes)
+                    if (File.Exists(target) || Directory.Exists(target) ||
+                        !CleanupJournal.VerifyStored(source, row.LogicalBytes,
+                            sha, identity.Length > 0 ? identity : null))
                     {
-                        try { if (movedInfo.Exists && !File.Exists(source)) File.Move(target, source); } catch { }
-                        skipped.Add(item); continue;
+                        skipped.Add(item);
+                        outcomes.Add(new(row.Name, "recusado",
+                            "mudou-antes-de-mover", row.LogicalBytes));
+                        continue;
                     }
-                    moved.Add(item);
+                    File.Move(source, target);
+                    if (!CleanupJournal.VerifyStored(target, row.LogicalBytes,
+                            sha))
+                    {
+                        try
+                        {
+                            if (File.Exists(target) && !File.Exists(source))
+                                File.Move(target, source);
+                        }
+                        catch { }
+                        skipped.Add(item);
+                        outcomes.Add(new(row.Name, "recusado",
+                            "divergiu-apos-mover", row.LogicalBytes));
+                        continue;
+                    }
+                    moved.Add((item, sha,
+                        CleanupJournal.IdentityOfFile(target)));
+                    outcomes.Add(new(row.Name, "movido",
+                        "quarentena-reversivel", row.LogicalBytes));
                 }
                 catch (OperationCanceledException) { throw; }
-                catch { skipped.Add(item); }
+                catch
+                {
+                    skipped.Add(item);
+                    outcomes.Add(new(row.Name, "recusado", "falha-ao-mover",
+                        row.LogicalBytes));
+                }
             }
-            var manifest = new
-            {
-                sessionId,
-                createdUtc = now.ToString("o"),
-                scope = "current-user-temp-first-level",
-                reversible = true,
-                moved = moved.Select(m => new { name = m.Name, bytes = m.Bytes }).ToArray(),
-                skipped = skipped.Select(m => new { name = m.Name, bytes = m.Bytes }).ToArray()
-            };
-            File.WriteAllText(Path.Combine(sessionDir, ManifestName),
-                JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }),
-                new UTF8Encoding(false));
+            WriteManifest(sessionDir, sessionId, now, moved, skipped);
         }
         catch (OperationCanceledException)
         {
-            return new(moved.Count > 0, "cancelado", sessionId, moved.ToArray(), skipped.ToArray(),
-                moved.Sum(m => m.Bytes));
+            try { WriteManifest(sessionDir, sessionId, now, moved, skipped); }
+            catch { }
+            return new(moved.Count > 0, "cancelado", sessionId,
+                moved.Select(m => m.Item).ToArray(), skipped.ToArray(),
+                moved.Sum(m => m.Item.Bytes), outcomes.ToArray(),
+                plannedBytes, 0, -1);
         }
         catch
         {
-            return new(false, "indisponivel", sessionId, moved.ToArray(), skipped.ToArray(),
-                moved.Sum(m => m.Bytes));
+            return new(false, "indisponivel", sessionId,
+                moved.Select(m => m.Item).ToArray(), skipped.ToArray(),
+                moved.Sum(m => m.Item.Bytes), outcomes.ToArray(),
+                plannedBytes, 0, -1);
         }
-        return new(true, moved.Count == rows.Count ? "concluido" : "parcial", sessionId,
-            moved.ToArray(), skipped.ToArray(), moved.Sum(m => m.Bytes));
+        var after = CleanupJournal.Measure(quarantineRoot);
+        return new(true, skipped.Count == 0 ? "concluido" : "parcial",
+            sessionId, moved.Select(m => m.Item).ToArray(),
+            skipped.ToArray(), moved.Sum(m => m.Item.Bytes),
+            outcomes.ToArray(), plannedBytes, 0,
+            after.Truncated ? -1 : after.Bytes);
+    }
+
+    private static void WriteManifest(string sessionDir, string sessionId,
+        DateTimeOffset now,
+        List<(SafeCleanupItem Item, string Sha256, string Identity)> moved,
+        List<SafeCleanupItem> skipped)
+    {
+        var manifest = new
+        {
+            schema = 2, sessionId,
+            createdUtc = now.ToString("o"),
+            scope = "current-user-temp-first-level",
+            reversible = true,
+            moved = moved.Select(m => new
+            {
+                name = m.Item.Name, bytes = m.Item.Bytes,
+                sha256 = m.Sha256, identity = m.Identity
+            }).ToArray(),
+            skipped = skipped.Select(m => new
+            { name = m.Name, bytes = m.Bytes }).ToArray()
+        };
+        var bytes = new UTF8Encoding(false).GetBytes(JsonSerializer.Serialize(
+            manifest, new JsonSerializerOptions { WriteIndented = true }));
+        using var stream = new FileStream(
+            Path.Combine(sessionDir, ManifestName), FileMode.CreateNew,
+            FileAccess.Write, FileShare.None);
+        stream.Write(bytes, 0, bytes.Length);
+        stream.Flush(flushToDisk: true);
     }
 
     internal static SafeCleanupUndoResult Undo(string tempRoot, string quarantineRoot,
@@ -156,20 +257,56 @@ internal static class SafeCleanup
             return new(false, "sessao-invalida", [], []);
         var sessionDir = Path.Combine(quarantineRoot, sessionId);
         var manifestPath = Path.Combine(sessionDir, ManifestName);
-        if (!Directory.Exists(sessionDir) || !File.Exists(manifestPath))
+        if (!Directory.Exists(sessionDir) ||
+            DeepCleanup.HasReparseComponent(sessionDir))
             return new(false, "indisponivel", [], []);
-        List<SafeCleanupItem> items;
+        var journal = CleanupJournal.TryRead(sessionDir, sessionId);
+        var items = new List<(SafeCleanupItem Item, string Sha256,
+            string Identity)>();
+        var absentPlanned = new List<SafeCleanupItem>();
         try
         {
-            using var doc = JsonDocument.Parse(File.ReadAllText(manifestPath));
-            items = doc.RootElement.GetProperty("moved").EnumerateArray()
-                .Select(e => new SafeCleanupItem(e.GetProperty("name").GetString() ?? "",
-                    e.GetProperty("bytes").GetInt64())).ToList();
+            if (File.Exists(manifestPath))
+            {
+                using var doc = JsonDocument.Parse(
+                    File.ReadAllText(manifestPath));
+                foreach (var e in doc.RootElement.GetProperty("moved")
+                             .EnumerateArray())
+                    items.Add((new SafeCleanupItem(
+                        e.GetProperty("name").GetString() ?? "",
+                        e.GetProperty("bytes").GetInt64()),
+                        e.TryGetProperty("sha256", out var h)
+                            ? h.GetString() ?? "" : "",
+                        e.TryGetProperty("identity", out var id)
+                            ? id.GetString() ?? "" : ""));
+                if (journal is not null &&
+                    (journal.Scope != "current-user-temp-first-level" ||
+                     items.Any(i => !journal.Planned.Any(plan =>
+                         plan.Name == i.Item.Name &&
+                         plan.Bytes == i.Item.Bytes &&
+                         string.Equals(plan.Sha256, i.Sha256,
+                             StringComparison.OrdinalIgnoreCase)))))
+                    return new(false, "journal-divergiu", [], []);
+            }
+            else if (journal is not null &&
+                     journal.Scope == "current-user-temp-first-level")
+            {
+                // Interrupted session: restore what actually arrived in
+                // quarantine, declare the rest skipped.
+                foreach (var plan in journal.Planned)
+                {
+                    var item = new SafeCleanupItem(plan.Name, plan.Bytes);
+                    if (File.Exists(Path.Combine(sessionDir, plan.Name)))
+                        items.Add((item, plan.Sha256, ""));
+                    else absentPlanned.Add(item);
+                }
+            }
+            else return new(false, "indisponivel", [], []);
         }
         catch { return new(false, "manifesto-invalido", [], []); }
         var restored = new List<SafeCleanupItem>();
-        var skipped = new List<SafeCleanupItem>();
-        foreach (var item in items)
+        var skipped = new List<SafeCleanupItem>(absentPlanned);
+        foreach (var (item, sha, identity) in items)
         {
             token.ThrowIfCancellationRequested();
             if (!SafeName(item.Name)) { skipped.Add(item); continue; }
@@ -178,8 +315,15 @@ internal static class SafeCleanup
             try
             {
                 var info = new FileInfo(source);
-                if (!info.Exists || File.Exists(target) || info.Length != item.Bytes ||
-                    (info.Attributes & FileAttributes.ReparsePoint) != 0)
+                var sourceOk = info.Exists && info.Length == item.Bytes &&
+                    (info.Attributes & FileAttributes.ReparsePoint) == 0 &&
+                    (sha.Length == 0
+                        ? CleanupJournal.IsSingleLinkFile(source)
+                        : CleanupJournal.VerifyStored(source, item.Bytes, sha,
+                            identity.Length > 0 ? identity : null));
+                if (!sourceOk || File.Exists(target) ||
+                    Directory.Exists(target) ||
+                    DeepCleanup.HasReparseComponent(tempRoot))
                 { skipped.Add(item); continue; }
                 File.Move(source, target);
                 restored.Add(item);

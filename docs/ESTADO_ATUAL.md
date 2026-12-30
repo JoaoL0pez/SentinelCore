@@ -1,3 +1,15 @@
+# Estado atual — DESK-64 limpeza/quarentena transacional (candidato, 30/12/2026)
+
+Sobre a main `fdbe089` (anel luminoso + atualizador estável + pipeline
+único, PR #4): journal pré-move com hash/identidade, recuperação de
+sessão interrompida, órfãs visíveis, teto total de quarentena,
+contabilidade honesta (liberado = 0 até expurgo), visibilidade >512
+com truncamento declarado, expurgo elevado explícito de sistema
+(legada só deleta) e UI estruturada parcial/recusa. Candidato em
+branch `limpeza-transacional`, **sem push/merge/release**; revisão
+cruzada, validação Windows e homologação interativa/elevada real
+pendentes declaradas na evidência. Ver `docs/LIMPEZA_TRANSACIONAL.md`.
+
 # Estado atual — identidade orbital + README (candidato, 29/12/2026)
 
 Sobre a main pós-RC7 (merge do Bloco 1): identidade orbital aprovada aplicada (sidebar/splash/ICO/README claro-escuro, logo viva discreta) e README reformulado pt-BR + resumo EN nomeando a v0.1.0-rc.7 publicada. Candidato em branch, **não mergeado nem publicado**; validação local Python 703/703, Windows/DPI/capturas e revisão cruzada pendentes. RC7 segue a versão pública; estável não lançada, binários não assinados (SignPath aguardando), SEC-01A sem fechamento jurídico.

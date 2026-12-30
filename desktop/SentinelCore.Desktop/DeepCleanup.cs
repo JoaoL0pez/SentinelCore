@@ -24,7 +24,11 @@ internal sealed record DeepCategoryEstimate(string CategoryId, string Label,
 internal sealed record DeepScanResult(bool Accepted, string State,
     DeepCandidate[] Candidates, DeepCategoryEstimate[] Estimates, bool Truncated);
 internal sealed record DeepCleanupResult(bool Accepted, string State, string? SessionId,
-    int Moved, int Skipped, long MovedBytes);
+    int Moved, int Skipped, long MovedBytes,
+    CleanupItemOutcome[]? Detalhes = null, long BytesPlanejados = 0,
+    long BytesLiberados = 0, long QuarentenaBytesApos = -1);
+internal sealed record DeepPurgeResult(bool Accepted, string State,
+    int Deleted, int Skipped, long FreedBytes);
 internal sealed record DeepUndoResult(bool Accepted, string State, int Restored, int Skipped);
 internal sealed record SystemCategory(string Id, string Label, string BaseKind,
     string RelativePath, int MinimumAgeDays, string[] Extensions);
@@ -39,6 +43,7 @@ internal static class DeepCleanup
     internal const int MaxDepth = 12;
     internal const string SystemFlag = "--limpeza-sistema";
     internal const string SystemUndoFlag = "--desfazer-limpeza-sistema";
+    internal const string SystemPurgeFlag = "--expurgar-limpeza-sistema";
     private const string ManifestName = "manifesto.json";
     private static readonly string[] BlockedExtensions =
         [".exe", ".dll", ".sys", ".msi", ".msix", ".appx", ".bat", ".cmd",
@@ -337,6 +342,13 @@ internal static class DeepCleanup
         });
     }
 
+    // Transactional execute: phase 1 validates and captures hash +
+    // physical identity of every candidate without moving anything;
+    // the journal binding the plan is created and flushed; only then
+    // phase 2 moves, re-verifying identity/hash immediately before and
+    // after each move (mismatch rolls back or is declared, never
+    // silently accepted). A crash after the journal leaves a visible,
+    // recoverable journal-only session instead of orphaned files.
     internal static DeepCleanupResult Execute(IReadOnlyDictionary<string, string> roots,
         string quarantineRoot, IReadOnlyList<DeepCandidate> selection,
         DateTimeOffset now, CancellationToken token, Action<int, int>? progress = null)
@@ -347,69 +359,164 @@ internal static class DeepCleanup
             selection.Select(s => s.CategoryId + "|" + s.RelativePath)
                 .Distinct(StringComparer.OrdinalIgnoreCase).Count() != selection.Count)
             return new(false, "selecao-invalida", null, 0, 0, 0);
+        var plannedBytes = selection.Sum(s => s.Bytes);
+        if (!CleanupJournal.QuotaAllows(quarantineRoot, plannedBytes,
+                out var measure))
+            return new(false, "quarentena-cheia", null, 0, selection.Count, 0,
+                selection.Select(s => new CleanupItemOutcome(s.RelativePath,
+                    "recusado", "teto-total-da-quarentena", s.Bytes)).ToArray(),
+                plannedBytes, 0, measure.Bytes);
+        var outcomes = new List<CleanupItemOutcome>();
+        var planned = new List<(DeepCandidate Item, string Root, string Sha256,
+            string Identity)>();
+        for (var i = 0; i < selection.Count; i++)
+        {
+            token.ThrowIfCancellationRequested();
+            progress?.Invoke(i, selection.Count);
+            var item = selection[i];
+            var category = Category(item.CategoryId);
+            string? root = null;
+            var reason = category is null ? "categoria-desconhecida"
+                : !roots.TryGetValue(category.BaseKind, out root) || root is null
+                    ? "raiz-indisponivel"
+                : !CandidateBelongs(category, root, item) ? "fora-da-categoria"
+                : category.Processes.Length > 0 &&
+                  ProcessRunning(category.Processes) ? "app-aberto" : null;
+            if (reason is not null || category is null || root is null)
+            {
+                outcomes.Add(new(item.RelativePath, "recusado",
+                    reason ?? "indisponivel", item.Bytes));
+                continue;
+            }
+            var source = Full(root, item.RelativePath);
+            var info = new FileInfo(source);
+            if (!Inside(root, source) || !info.Exists ||
+                info.Length != item.Bytes ||
+                !EligibleFile(info, category.MinimumAgeDays,
+                    category.Extensions, now) ||
+                !AncestorsSafe(root, source))
+            {
+                outcomes.Add(new(item.RelativePath, "recusado",
+                    "divergiu-ou-inelegivel", item.Bytes));
+                continue;
+            }
+            if (!CleanupJournal.TryCapture(source, item.Bytes,
+                    out var sha, out var identity))
+            {
+                outcomes.Add(new(item.RelativePath, "recusado",
+                    "hardlink-ou-em-uso", item.Bytes));
+                continue;
+            }
+            planned.Add((item, root, sha, identity));
+        }
+        if (planned.Count == 0)
+            return new(false, "nada-elegivel", null, 0, outcomes.Count, 0,
+                outcomes.ToArray(), plannedBytes, 0, measure.Bytes);
         var sessionId = "deep-" + now.UtcDateTime.ToString("yyyyMMddHHmmss") + "-" +
             Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
         var sessionDir = Path.Combine(quarantineRoot, sessionId);
-        var moved = new List<(DeepCandidate Item, string Sha256)>();
-        var skipped = 0;
+        var moved = new List<(string, string, long, string, string, string)>();
+        var skipped = outcomes.Count;
         try
         {
+            if (Directory.Exists(sessionDir) || File.Exists(sessionDir) ||
+                HasReparseComponent(quarantineRoot))
+                return new(false, "indisponivel", null, 0, selection.Count, 0,
+                    outcomes.ToArray(), plannedBytes, 0, measure.Bytes);
             Directory.CreateDirectory(sessionDir);
-            for (var i = 0; i < selection.Count; i++)
+            if (!CleanupJournal.WritePrepared(sessionDir, sessionId,
+                    "deep-user-known-caches",
+                    planned.Select(x => new JournalItem(x.Item.CategoryId,
+                        x.Item.RelativePath, x.Item.Bytes, x.Item.BaseKind,
+                        x.Sha256, x.Identity)).ToArray()))
+                return new(false, "journal-recusado", sessionId, 0,
+                    selection.Count, 0, outcomes.ToArray(), plannedBytes, 0,
+                    measure.Bytes);
+            foreach (var (item, root, sha, identity) in planned)
             {
                 token.ThrowIfCancellationRequested();
-                progress?.Invoke(i, selection.Count);
-                var item = selection[i];
-                var category = Category(item.CategoryId);
-                if (category is null ||
-                    !roots.TryGetValue(category.BaseKind, out var root) ||
-                    !CandidateBelongs(category, root, item) ||
-                    (category.Processes.Length > 0 && ProcessRunning(category.Processes)))
-                { skipped++; continue; }
                 var source = Full(root, item.RelativePath);
-                var target = Path.Combine(sessionDir, category.Id, item.RelativePath);
+                var target = Path.Combine(sessionDir, item.CategoryId,
+                    item.RelativePath);
                 try
                 {
-                    var info = new FileInfo(source);
-                    if (!Inside(root, source) || !info.Exists || File.Exists(target) ||
-                        info.Length != item.Bytes ||
-                        !EligibleFile(info, category.MinimumAgeDays,
-                            category.Extensions, now))
-                    { skipped++; continue; }
-                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                    File.Move(source, target);
-                    if (!File.Exists(target) || new FileInfo(target).Length != item.Bytes)
+                    // Re-verify the exact planned object immediately
+                    // before the move; a swapped file is refused.
+                    if (File.Exists(target) || Directory.Exists(target) ||
+                        !CleanupJournal.VerifyStored(source, item.Bytes, sha,
+                            identity.Length > 0 ? identity : null) ||
+                        !AncestorsSafe(root, source))
                     {
-                        try { if (File.Exists(target) && !File.Exists(source)) File.Move(target, source); }
-                        catch { }
-                        skipped++; continue;
+                        skipped++;
+                        outcomes.Add(new(item.RelativePath, "recusado",
+                            "mudou-antes-de-mover", item.Bytes));
+                        continue;
                     }
-                    moved.Add((item, HashFile(target)));
+                    using var targetGuard = EnsureTargetDirectory(
+                        sessionDir, target);
+                    if (targetGuard is null || File.Exists(target))
+                    {
+                        skipped++;
+                        outcomes.Add(new(item.RelativePath, "recusado",
+                            "destino-inseguro", item.Bytes));
+                        continue;
+                    }
+                    File.Move(source, target);
+                    if (!CleanupJournal.VerifyStored(target, item.Bytes, sha))
+                    {
+                        try
+                        {
+                            if (File.Exists(target) && !File.Exists(source))
+                                File.Move(target, source);
+                        }
+                        catch { }
+                        skipped++;
+                        outcomes.Add(new(item.RelativePath, "recusado",
+                            "divergiu-apos-mover", item.Bytes));
+                        continue;
+                    }
+                    moved.Add((item.CategoryId, item.RelativePath, item.Bytes,
+                        item.BaseKind, sha,
+                        CleanupJournal.IdentityOfFile(target)));
+                    outcomes.Add(new(item.RelativePath, "movido",
+                        "quarentena-reversivel", item.Bytes));
                 }
                 catch (OperationCanceledException) { throw; }
-                catch { skipped++; }
+                catch
+                {
+                    skipped++;
+                    outcomes.Add(new(item.RelativePath, "recusado",
+                        "falha-ao-mover", item.Bytes));
+                }
             }
-            WriteManifest(sessionDir, sessionId, "deep-user-known-caches", moved
-                .Select(m => (m.Item.CategoryId, m.Item.RelativePath, m.Item.Bytes,
-                    m.Item.BaseKind, m.Sha256)));
+            WriteManifest(sessionDir, sessionId, "deep-user-known-caches", moved);
             progress?.Invoke(selection.Count, selection.Count);
         }
         catch (OperationCanceledException)
         {
+            // Journal already binds the plan; manifest records what did
+            // move so undo/recovery stay exact even after cancellation.
             try
             {
-                WriteManifest(sessionDir, sessionId, "deep-user-known-caches-cancelled", moved
-                    .Select(m => (m.Item.CategoryId, m.Item.RelativePath, m.Item.Bytes,
-                        m.Item.BaseKind, m.Sha256)));
+                WriteManifest(sessionDir, sessionId,
+                    "deep-user-known-caches-cancelled", moved);
             }
             catch { }
             return new(moved.Count > 0, "cancelado", sessionId, moved.Count,
-                skipped, moved.Sum(m => m.Item.Bytes));
+                skipped, moved.Sum(m => m.Item3), outcomes.ToArray(),
+                plannedBytes, 0, -1);
         }
-        catch { return new(false, "indisponivel", sessionId, moved.Count, skipped,
-            moved.Sum(m => m.Item.Bytes)); }
+        catch
+        {
+            return new(false, "indisponivel", sessionId, moved.Count, skipped,
+                moved.Sum(m => m.Item3), outcomes.ToArray(), plannedBytes, 0,
+                -1);
+        }
+        var after = CleanupJournal.Measure(quarantineRoot);
         return new(true, skipped == 0 ? "concluido" : "parcial", sessionId,
-            moved.Count, skipped, moved.Sum(m => m.Item.Bytes));
+            moved.Count, skipped, moved.Sum(m => m.Item3),
+            outcomes.ToArray(), plannedBytes, 0,
+            after.Truncated ? -1 : after.Bytes);
     }
 
     internal static DeepCleanupResult ExecuteProduction(
@@ -431,7 +538,7 @@ internal static class DeepCleanup
 
     private static void WriteManifest(string sessionDir, string sessionId, string scope,
         IEnumerable<(string Category, string Name, long Bytes, string BaseKind,
-            string Sha256)> moved)
+            string Sha256, string Identity)> moved)
     {
         // DESK-62: schema 2 binds every quarantined file to its SHA-256.
         // The elevated system undo additionally requires a protected ACL
@@ -445,7 +552,8 @@ internal static class DeepCleanup
             reversible = true,
             moved = moved.Select(m => new
             { category = m.Category, name = m.Name, bytes = m.Bytes,
-              baseKind = m.BaseKind, sha256 = m.Sha256 }).ToArray()
+              baseKind = m.BaseKind, sha256 = m.Sha256,
+              identity = m.Identity }).ToArray()
         };
         // CREATE_NEW: a planted manifest name (symlink included) is
         // refused instead of followed.
@@ -551,7 +659,7 @@ internal static class DeepCleanup
     }
 
     private sealed record UndoItem(string Category, string Name, long Bytes,
-        string BaseKind, string Sha256, string Root);
+        string BaseKind, string Sha256, string Root, string Identity = "");
 
     // DESK-62: undo never trusts the manifest alone. Every item is
     // revalidated against the closed catalog before anything moves:
@@ -609,13 +717,13 @@ internal static class DeepCleanup
         {
             var source = Path.Combine(sessionDir, item.Category, item.Name);
             var info = new FileInfo(source);
-            return info.Exists && info.Length == item.Bytes &&
-                IsSingleLinkFile(source) &&
-                (info.Attributes & FileAttributes.ReparsePoint) == 0 &&
-                AncestorsSafe(sessionDir, source) &&
-                (item.Sha256.Length == 0 || string.Equals(
-                    HashFile(source), item.Sha256,
-                    StringComparison.OrdinalIgnoreCase));
+            if (!info.Exists || info.Length != item.Bytes ||
+                (info.Attributes & FileAttributes.ReparsePoint) != 0 ||
+                !AncestorsSafe(sessionDir, source)) return false;
+            return item.Sha256.Length == 0
+                ? IsSingleLinkFile(source)
+                : CleanupJournal.VerifyStored(source, item.Bytes, item.Sha256,
+                    item.Identity.Length > 0 ? item.Identity : null);
         }
         catch { return false; }
     }
@@ -639,33 +747,88 @@ internal static class DeepCleanup
                 ? DirectoryChainGuard.TryOpenExisting(sessionDir) : null;
             if (system && verifyAcl && sessionGuard is null)
                 return new(false, "quarentena-sem-protecao", 0, 0);
+            var expectedScope = system
+                ? "deep-system-known-caches" : "deep-user-known-caches";
+            var journal = CleanupJournal.TryRead(sessionDir, sessionId);
             var manifestPath = Path.Combine(sessionDir, ManifestName);
-            if (!IsSingleLinkFile(manifestPath) ||
-                new FileInfo(manifestPath).Length > 8L * 1024 * 1024)
+            var hasManifest = File.Exists(manifestPath);
+            // Journal-only session: the process died after the journal
+            // (and possibly after some moves) but before the manifest.
+            // Recovery binds by the journal's pre-move SHA-256 through
+            // exactly the same closed-catalog validation; planned items
+            // absent from quarantine were never moved and are declared
+            // skipped, never invented. Legacy schema-1 sessions have no
+            // journal and keep the old path (elevated undo still refuses
+            // them below).
+            var journalOnly = !hasManifest && journal is not null;
+            if (!hasManifest && !journalOnly)
                 return new(false, "manifesto-invalido", 0, 0);
-            using var doc = JsonDocument.Parse(
-                File.ReadAllText(manifestPath));
-            var rootEl = doc.RootElement;
-            var schema = rootEl.TryGetProperty("schema", out var sc) &&
-                sc.ValueKind == JsonValueKind.Number ? sc.GetInt32() : 1;
-            if (system && (schema != 2 ||
-                (rootEl.TryGetProperty("sessionId", out var sid)
-                    ? sid.GetString() : null) != sessionId ||
-                (rootEl.TryGetProperty("scope", out var scope)
-                    ? scope.GetString() : null) != "deep-system-known-caches"))
-                return new(false, "manifesto-legado-recusado", 0, 0);
+            if (journalOnly && journal!.Scope != expectedScope &&
+                journal.Scope != expectedScope + "-cancelled")
+                return new(false, "journal-divergiu", 0, 0);
+
+            var raw = new List<(string Category, string Name, long Bytes,
+                string BaseKind, string Sha256, string Identity)>();
+            var schema = 2;
+            if (hasManifest)
+            {
+                if (!IsSingleLinkFile(manifestPath) ||
+                    new FileInfo(manifestPath).Length > 8L * 1024 * 1024)
+                    return new(false, "manifesto-invalido", 0, 0);
+                using var doc = JsonDocument.Parse(
+                    File.ReadAllText(manifestPath));
+                var rootEl = doc.RootElement;
+                schema = rootEl.TryGetProperty("schema", out var sc) &&
+                    sc.ValueKind == JsonValueKind.Number ? sc.GetInt32() : 1;
+                if (system && (schema != 2 ||
+                    (rootEl.TryGetProperty("sessionId", out var sid)
+                        ? sid.GetString() : null) != sessionId ||
+                    (rootEl.TryGetProperty("scope", out var scope)
+                        ? scope.GetString() : null) != expectedScope))
+                    return new(false, "manifesto-legado-recusado", 0, 0);
+                foreach (var item in rootEl.GetProperty("moved").EnumerateArray())
+                    raw.Add((
+                        item.GetProperty("category").GetString() ?? "",
+                        item.GetProperty("name").GetString() ?? "",
+                        item.GetProperty("bytes").GetInt64(),
+                        item.TryGetProperty("baseKind", out var b)
+                            ? b.GetString() ?? "" : "",
+                        item.TryGetProperty("sha256", out var h)
+                            ? h.GetString() ?? "" : "",
+                        item.TryGetProperty("identity", out var id)
+                            ? id.GetString() ?? "" : ""));
+                if (journal is not null)
+                {
+                    // Journal and manifest must agree: every moved item
+                    // was planned with the same binding. Divergence is
+                    // tampering or corruption; refuse, restore nothing.
+                    var planned = journal.Planned.ToDictionary(
+                        x => x.Category + "|" + x.Name,
+                        StringComparer.OrdinalIgnoreCase);
+                    if (journal.Scope != expectedScope &&
+                        journal.Scope != expectedScope + "-cancelled" ||
+                        raw.Any(r => !planned.TryGetValue(
+                                r.Category + "|" + r.Name, out var plan) ||
+                            plan.Bytes != r.Bytes ||
+                            plan.BaseKind != r.BaseKind ||
+                            !string.Equals(plan.Sha256, r.Sha256,
+                                StringComparison.OrdinalIgnoreCase)))
+                        return new(false, "journal-divergiu", 0, 0);
+                }
+            }
+            else
+            {
+                foreach (var plan in journal!.Planned)
+                    raw.Add((plan.Category, plan.Name, plan.Bytes,
+                        plan.BaseKind, plan.Sha256, ""));
+            }
+
             var items = new List<UndoItem>();
             long totalBytes = 0;
-            foreach (var item in rootEl.GetProperty("moved").EnumerateArray())
+            var absentPlanned = 0;
+            foreach (var (category, name, bytes, baseKind, sha, identity) in raw)
             {
                 token.ThrowIfCancellationRequested();
-                var category = item.GetProperty("category").GetString() ?? "";
-                var name = item.GetProperty("name").GetString() ?? "";
-                var bytes = item.GetProperty("bytes").GetInt64();
-                var baseKind = item.TryGetProperty("baseKind", out var b)
-                    ? b.GetString() ?? "" : "";
-                var sha = item.TryGetProperty("sha256", out var h)
-                    ? h.GetString() ?? "" : "";
                 string? root = null;
                 var valid = category == Path.GetFileName(category) &&
                     SafeRelative(name) && bytes >= 0 && bytes <= MaxBytes &&
@@ -695,23 +858,33 @@ internal static class DeepCleanup
                     if (system) return new(false, "manifesto-invalido", 0, 0);
                     continue;
                 }
+                if (journalOnly && !File.Exists(
+                        Path.Combine(sessionDir, category, name)))
+                { absentPlanned++; continue; }
                 totalBytes += bytes;
                 if (items.Count >= MaxFiles || totalBytes > MaxBytes)
                 {
                     if (system) return new(false, "manifesto-invalido", 0, 0);
                     break;
                 }
-                items.Add(new(category, name, bytes, baseKind, sha, root));
+                items.Add(new(category, name, bytes, baseKind, sha, root,
+                    identity));
             }
             if (items.Select(i => i.Category + "|" + i.Name)
                     .Distinct(StringComparer.OrdinalIgnoreCase).Count() != items.Count)
                 return new(false, "manifesto-invalido", 0, 0);
             if (system)
             {
-                // Exact session inventory: any extra stored file (or a
-                // missing listed one) refuses the whole elevated undo.
+                // Exact session inventory: any extra stored file refuses
+                // the whole elevated undo. The journal is part of the
+                // expected inventory when present; in a journal-only
+                // session only actually-present planned files are
+                // expected (absent planned items never moved).
                 var expected = new HashSet<string>(
-                    StringComparer.OrdinalIgnoreCase) { ManifestName };
+                    StringComparer.OrdinalIgnoreCase);
+                if (hasManifest) expected.Add(ManifestName);
+                if (journal is not null)
+                    expected.Add(CleanupJournal.JournalName);
                 foreach (var item in items)
                     expected.Add(Path.Combine(item.Category, item.Name));
                 var found = Directory.EnumerateFiles(sessionDir, "*",
@@ -741,7 +914,7 @@ internal static class DeepCleanup
                     return new(false, "conteudo-divergiu", 0, 0);
                 usable[i] = ok;
             }
-            var restored = 0; var skipped = 0;
+            var restored = 0; var skipped = absentPlanned;
             for (var i = 0; i < items.Count; i++)
             {
                 var item = items[i];
@@ -1203,9 +1376,14 @@ internal static class DeepCleanup
         try
         {
             if (!VerifyProtectedAcl(quarantineRoot) ||
-                !VerifyProtectedAcl(sessionDir) ||
-                !VerifyProtectedFileAcl(
-                    Path.Combine(sessionDir, ManifestName))) return false;
+                !VerifyProtectedAcl(sessionDir)) return false;
+            // A completed session carries the manifest; an interrupted
+            // one carries only the journal. At least one binding file
+            // must exist, and every binding file present (the loop
+            // below covers all files) must carry the protected ACL.
+            if (!File.Exists(Path.Combine(sessionDir, ManifestName)) &&
+                !File.Exists(Path.Combine(sessionDir,
+                    CleanupJournal.JournalName))) return false;
             foreach (var dir in Directory.EnumerateDirectories(sessionDir,
                          "*", SearchOption.AllDirectories))
                 if (!VerifyProtectedAcl(dir)) return false;
@@ -1441,6 +1619,167 @@ internal static class DeepCleanup
         return true;
     }
 
+    // Legacy system sessions generated before the transactional front
+    // carry an 8-hex suffix that ValidSystemSessionId rightly refuses
+    // for restore. They may only be purged (permanently deleted) by the
+    // explicit elevated purge, never restored elevated.
+    internal static bool ValidLegacySystemSessionId(string? id)
+    {
+        if (id is null || id.Length != 7 + 14 + 1 + 8 ||
+            !id.StartsWith("system-", StringComparison.Ordinal) ||
+            id[21] != '-') return false;
+        for (var i = 7; i < 21; i++)
+            if (!char.IsAsciiDigit(id[i])) return false;
+        for (var i = 22; i < id.Length; i++)
+            if (!Uri.IsHexDigit(id[i]) || char.IsAsciiLetterUpper(id[i]))
+                return false;
+        return true;
+    }
+
+    // Explicit elevated purge of one system session. Verify-only ACL
+    // (never creates/hardens/adopts), exact inventory, closed catalog,
+    // schema-2/journal items hash-verified before deletion, legacy
+    // schema-1 items size-checked and deleted only. The manifest and
+    // journal are removed last and only when every listed file is gone,
+    // so a partial purge stays visible and retryable instead of
+    // orphaning the remainder. Nothing outside the session is touched.
+    internal static DeepPurgeResult PurgeSystemSession(string quarantineRoot,
+        string sessionId, bool verifyAcl = true)
+    {
+        if (!ValidSystemSessionId(sessionId) &&
+            !ValidLegacySystemSessionId(sessionId))
+            return new(false, "sessao-invalida", 0, 0, 0);
+        var sessionDir = Path.Combine(quarantineRoot, sessionId);
+        try
+        {
+            if (!Directory.Exists(sessionDir) ||
+                HasReparseComponent(sessionDir))
+                return new(false, "indisponivel", 0, 0, 0);
+            if (verifyAcl &&
+                !VerifyProtectedSession(quarantineRoot, sessionDir))
+                return new(false, "quarentena-sem-protecao", 0, 0, 0);
+            using var sessionGuard = verifyAcl
+                ? DirectoryChainGuard.TryOpenExisting(sessionDir) : null;
+            if (verifyAcl && sessionGuard is null)
+                return new(false, "quarentena-sem-protecao", 0, 0, 0);
+            var journal = CleanupJournal.TryRead(sessionDir, sessionId);
+            var manifestPath = Path.Combine(sessionDir, ManifestName);
+            var hasManifest = File.Exists(manifestPath);
+            if (!hasManifest && journal is null)
+                return new(false, "sem-manifesto", 0, 0, 0);
+            var raw = new List<(string Category, string Name, long Bytes,
+                string Sha256)>();
+            var schema = 2;
+            if (hasManifest)
+            {
+                if (!IsSingleLinkFile(manifestPath) ||
+                    new FileInfo(manifestPath).Length > 8L * 1024 * 1024)
+                    return new(false, "manifesto-invalido", 0, 0, 0);
+                using var doc = JsonDocument.Parse(
+                    File.ReadAllText(manifestPath));
+                var rootEl = doc.RootElement;
+                schema = rootEl.TryGetProperty("schema", out var sc) &&
+                    sc.ValueKind == JsonValueKind.Number ? sc.GetInt32() : 1;
+                if (schema == 2 &&
+                    ((rootEl.TryGetProperty("sessionId", out var sid)
+                        ? sid.GetString() : null) != sessionId ||
+                     (rootEl.TryGetProperty("scope", out var scope)
+                        ? scope.GetString() : null) !=
+                        "deep-system-known-caches"))
+                    return new(false, "manifesto-invalido", 0, 0, 0);
+                foreach (var item in rootEl.GetProperty("moved").EnumerateArray())
+                    raw.Add((
+                        item.GetProperty("category").GetString() ?? "",
+                        item.GetProperty("name").GetString() ?? "",
+                        item.GetProperty("bytes").GetInt64(),
+                        item.TryGetProperty("sha256", out var h)
+                            ? h.GetString() ?? "" : ""));
+            }
+            else
+            {
+                if (journal!.Scope != "deep-system-known-caches")
+                    return new(false, "journal-divergiu", 0, 0, 0);
+                foreach (var plan in journal.Planned)
+                    if (File.Exists(Path.Combine(sessionDir, plan.Category,
+                            plan.Name)))
+                        raw.Add((plan.Category, plan.Name, plan.Bytes,
+                            plan.Sha256));
+            }
+            if (raw.Count > MaxFiles ||
+                raw.Select(r => r.Category + "|" + r.Name)
+                    .Distinct(StringComparer.OrdinalIgnoreCase).Count() !=
+                    raw.Count)
+                return new(false, "manifesto-invalido", 0, 0, 0);
+            foreach (var (category, name, bytes, sha) in raw)
+            {
+                var cat = SystemCategoryById(category);
+                var path = Path.Combine(sessionDir, category, name);
+                var valid = cat is not null &&
+                    category == Path.GetFileName(category) &&
+                    SafeRelative(name) && bytes >= 0 && bytes <= MaxBytes &&
+                    ExtensionAllowed(name, cat.Extensions,
+                        requireExtension: true) &&
+                    name.StartsWith(
+                        cat.RelativePath.TrimEnd(Path.DirectorySeparatorChar) +
+                            Path.DirectorySeparatorChar,
+                        StringComparison.OrdinalIgnoreCase) &&
+                    AncestorsSafe(sessionDir, path);
+                if (!valid)
+                    return new(false, "manifesto-invalido", 0, 0, 0);
+                if (!File.Exists(path))
+                    return new(false, "inventario-divergiu", 0, 0, 0);
+                var ok = schema == 2 || !hasManifest
+                    ? sha.Length == 64 &&
+                      CleanupJournal.VerifyStored(path, bytes, sha)
+                    : new FileInfo(path).Length == bytes &&
+                      IsSingleLinkFile(path) &&
+                      (File.GetAttributes(path) &
+                       FileAttributes.ReparsePoint) == 0;
+                if (!ok)
+                    return new(false, "conteudo-divergiu", 0, 0, 0);
+            }
+            var expected = new HashSet<string>(
+                StringComparer.OrdinalIgnoreCase);
+            if (hasManifest) expected.Add(ManifestName);
+            if (journal is not null) expected.Add(CleanupJournal.JournalName);
+            foreach (var r in raw)
+                expected.Add(Path.Combine(r.Category, r.Name));
+            var found = Directory.EnumerateFiles(sessionDir, "*",
+                    SearchOption.AllDirectories)
+                .Select(f => Path.GetRelativePath(sessionDir, f)).ToArray();
+            if (found.Length != expected.Count ||
+                found.Any(f => !expected.Contains(f)))
+                return new(false, "inventario-divergiu", 0, 0, 0);
+            var deleted = 0; var skipped = 0; long freed = 0;
+            foreach (var (category, name, bytes, _) in raw)
+            {
+                try
+                {
+                    File.Delete(Path.Combine(sessionDir, category, name));
+                    deleted++; freed += bytes;
+                }
+                catch { skipped++; }
+            }
+            if (skipped > 0)
+                return new(false, "parcial", deleted, skipped, freed);
+            if (hasManifest) File.Delete(manifestPath);
+            if (journal is not null)
+                File.Delete(Path.Combine(sessionDir,
+                    CleanupJournal.JournalName));
+            foreach (var sub in Directory.GetDirectories(sessionDir, "*",
+                         SearchOption.AllDirectories)
+                         .OrderByDescending(d => d.Length))
+                if (!Directory.EnumerateFileSystemEntries(sub).Any() &&
+                    (File.GetAttributes(sub) &
+                     FileAttributes.ReparsePoint) == 0)
+                    Directory.Delete(sub);
+            if (!Directory.EnumerateFileSystemEntries(sessionDir).Any())
+                Directory.Delete(sessionDir);
+            return new(true, "excluido-permanente", deleted, 0, freed);
+        }
+        catch { return new(false, "indisponivel", 0, 0, 0); }
+    }
+
     internal static int RunSystemHelper(string[] args)
     {
         if (!IsAdministrator()) return 1;
@@ -1460,63 +1799,106 @@ internal static class DeepCleanup
                 CancellationToken.None);
             return !undo.Accepted ? 1 : undo.Skipped == 0 ? 0 : 2;
         }
+        if (args.Length == 2 && args[0] == SystemPurgeFlag)
+        {
+            // Purge is likewise verify-only and explicit: legacy
+            // sessions are deletable here and nowhere else elevated.
+            var parent = Path.GetDirectoryName(quarantine);
+            if ((!ValidSystemSessionId(args[1]) &&
+                 !ValidLegacySystemSessionId(args[1])) || parent is null ||
+                !VerifyProtectedAcl(parent) ||
+                !VerifyProtectedAcl(quarantine))
+                return 1;
+            var purge = PurgeSystemSession(quarantine, args[1]);
+            return !purge.Accepted ? 1 : purge.Skipped == 0 ? 0 : 2;
+        }
         if (args.Length != 2 || args[0] != SystemFlag ||
             !EnsureSystemQuarantineRoot(quarantine)) return 1;
         var ids = args[1].Split(',', StringSplitOptions.RemoveEmptyEntries)
             .Distinct(StringComparer.Ordinal).ToArray();
         if (ids.Length == 0 || ids.Any(id => SystemCategoryById(id) is null)) return 1;
         var now = DateTimeOffset.UtcNow;
+        // Phase 1: collect and capture (hash + identity) without moving.
+        var planned = new List<(SystemCategory Category, string Root,
+            string Relative, long Bytes, string Sha256, string Identity)>();
+        long plannedBytes = 0;
+        foreach (var id in ids)
+        {
+            var category = SystemCategoryById(id)!;
+            if (!roots.TryGetValue(category.BaseKind, out var root)) continue;
+            var dir = Full(root, category.RelativePath);
+            if (!Directory.Exists(dir) || !AncestorsSafe(root, dir))
+                continue;
+            var entries = 0;
+            foreach (var file in Walk(dir, CancellationToken.None, () => entries++,
+                         () => entries < MaxEntries && planned.Count < MaxFiles))
+            {
+                try
+                {
+                    if (!EligibleFile(file, category.MinimumAgeDays,
+                            category.Extensions, now) ||
+                        plannedBytes + file.Length > MaxBytes) continue;
+                    var relative = Path.GetRelativePath(root, file.FullName);
+                    if (!SafeRelative(relative) ||
+                        !AncestorsSafe(root, file.FullName) ||
+                        !CleanupJournal.TryCapture(file.FullName,
+                            file.Length, out var sha, out var identity))
+                        continue;
+                    planned.Add((category, root, relative, file.Length,
+                        sha, identity));
+                    plannedBytes += file.Length;
+                }
+                catch { /* locked/in-use system files are skipped, never forced */ }
+            }
+        }
+        if (!CleanupJournal.QuotaAllows(quarantine, plannedBytes, out _))
+            return 1;
         var sessionId = "system-" + now.UtcDateTime.ToString("yyyyMMddHHmmss") + "-" +
-            Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
+            Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
         var sessionDir = Path.Combine(quarantine, sessionId);
-        var moved = new List<(string, string, long, string, string)>();
+        var moved = new List<(string, string, long, string, string, string)>();
         try
         {
             if (Directory.Exists(sessionDir) || File.Exists(sessionDir) ||
                 !HardenDirectory(sessionDir))
                 return 1;
-            foreach (var id in ids)
+            // Journal first, hardened, before any file moves.
+            if (planned.Count > 0 &&
+                (!CleanupJournal.WritePrepared(sessionDir, sessionId,
+                     "deep-system-known-caches",
+                     planned.Select(x => new JournalItem(x.Category.Id,
+                         x.Relative, x.Bytes, x.Category.BaseKind, x.Sha256,
+                         x.Identity)).ToArray()) ||
+                 !HardenFile(Path.Combine(sessionDir,
+                     CleanupJournal.JournalName))))
+                return 1;
+            foreach (var (category, root, relative, bytes, sha, identity)
+                     in planned)
             {
-                var category = SystemCategoryById(id)!;
-                if (!roots.TryGetValue(category.BaseKind, out var root)) continue;
-                var dir = Full(root, category.RelativePath);
-                if (!Directory.Exists(dir) || !AncestorsSafe(root, dir))
-                    continue;
-                var entries = 0;
-                foreach (var file in Walk(dir, CancellationToken.None, () => entries++,
-                             () => entries < MaxEntries && moved.Count < MaxFiles))
+                try
                 {
-                    try
+                    var source = Full(root, relative);
+                    var target = Path.Combine(sessionDir, category.Id, relative);
+                    if (File.Exists(target) || Directory.Exists(target) ||
+                        !CleanupJournal.VerifyStored(source, bytes, sha,
+                            identity.Length > 0 ? identity : null) ||
+                        !AncestorsSafe(root, source))
+                        continue;
+                    if (!HardenSessionSubtree(sessionDir,
+                            Path.GetDirectoryName(target)!)) continue;
+                    File.Move(source, target);
+                    if (File.Exists(target) &&
+                        CleanupJournal.VerifyStored(target, bytes, sha) &&
+                        HardenFile(target))
+                        moved.Add((category.Id, relative, bytes,
+                            category.BaseKind, sha,
+                            CleanupJournal.IdentityOfFile(target)));
+                    else if (File.Exists(target) && !File.Exists(source))
                     {
-                        if (!EligibleFile(file, category.MinimumAgeDays,
-                                category.Extensions, now) ||
-                            !IsSingleLinkFile(file.FullName) ||
-                            moved.Sum(m => m.Item3) + file.Length > MaxBytes) continue;
-                        var relative = Path.GetRelativePath(root, file.FullName);
-                        if (!SafeRelative(relative) ||
-                            !AncestorsSafe(root, file.FullName)) continue;
-                        var target = Path.Combine(sessionDir, category.Id, relative);
-                        if (File.Exists(target) || Directory.Exists(target))
-                            continue;
-                        if (!HardenSessionSubtree(sessionDir,
-                                Path.GetDirectoryName(target)!)) continue;
-                        var bytes = file.Length;
-                        var sha = HashFile(file.FullName);
-                        File.Move(file.FullName, target);
-                        if (File.Exists(target) &&
-                            new FileInfo(target).Length == bytes &&
-                            HardenFile(target) &&
-                            string.Equals(HashFile(target), sha,
-                                StringComparison.OrdinalIgnoreCase))
-                            moved.Add((category.Id, relative, bytes,
-                                category.BaseKind, sha));
-                        else if (File.Exists(target) && !File.Exists(file.FullName))
-                        {
-                            try { File.Move(target, file.FullName); } catch { }
-                        }
+                        try { File.Move(target, source); } catch { }
                     }
-                    catch { /* locked/in-use system files are skipped, never forced */ }
                 }
+                catch { /* locked/in-use system files are skipped, never forced */ }
             }
             WriteManifest(sessionDir, sessionId, "deep-system-known-caches", moved);
             var manifestPath = Path.Combine(sessionDir, ManifestName);
@@ -1561,6 +1943,19 @@ internal static class DeepCleanup
             0 => new(true, "concluido", 0, 0),
             2 => new(true, "parcial", 0, 1),
             _ => new(false, "uac-recusado-ou-indisponivel", 0, 0),
+        };
+    }
+
+    internal static DeepPurgeResult LaunchSystemPurgeElevated(string sessionId)
+    {
+        if (!ValidSystemSessionId(sessionId) &&
+            !ValidLegacySystemSessionId(sessionId))
+            return new(false, "sessao-invalida", 0, 0, 0);
+        return LaunchElevatedExitCode(SystemPurgeFlag, sessionId) switch
+        {
+            0 => new(true, "excluido-permanente", 0, 0, 0),
+            2 => new(false, "parcial", 0, 1, 0),
+            _ => new(false, "uac-recusado-ou-indisponivel", 0, 0, 0),
         };
     }
 

@@ -132,9 +132,9 @@ internal sealed class MaintenanceWindow : Window
                 var result = await Task.Run(() => SafeCleanup.ExecuteProduction(selection, source.Token), source.Token);
                 lastQuarantine = result.QuarantineId;
                 undoButton.IsEnabled = result.Moved.Length > 0 && lastQuarantine is not null;
-                cleanSummary.Text = result.Accepted
-                    ? $"Limpeza {result.State}: {result.Moved.Length} movido(s) ({Bytes(result.MovedBytes)}), {result.Skipped.Length} ignorado(s). Nada foi excluído; use Desfazer para restaurar."
-                    : "Limpeza indisponível ou recusada. Nenhum arquivo foi movido.";
+                cleanSummary.Text = CleanupJournal.DescribeOutcome(
+                    result.State, result.Moved.Length, result.Skipped.Length,
+                    result.MovedBytes, result.Detalhes, result.QuarantineId);
                 if (result.Moved.Length > 0) ClearReview();
             }
             catch (OperationCanceledException) { cleanSummary.Text = "Limpeza cancelada ou prazo atingido."; }
@@ -270,9 +270,9 @@ internal sealed class MaintenanceWindow : Window
                 var result = await Task.Run(() => CacheCleanup.ExecuteProduction(selection, source.Token), source.Token);
                 lastCacheQuarantine = result.QuarantineId;
                 cacheUndoButton.IsEnabled = result.Moved.Length > 0 && lastCacheQuarantine is not null;
-                cacheSummary.Text = result.Accepted
-                    ? $"Limpeza de caches {result.State}: {result.Moved.Length} movido(s) ({Bytes(result.MovedBytes)}), {result.Skipped.Length} ignorado(s). Nada foi excluído; use Desfazer para restaurar."
-                    : "Limpeza de caches indisponível ou recusada. Nenhum arquivo foi movido.";
+                cacheSummary.Text = CleanupJournal.DescribeOutcome(
+                    result.State, result.Moved.Length, result.Skipped.Length,
+                    result.MovedBytes, result.Detalhes, result.QuarantineId);
                 if (result.Moved.Length > 0) { cacheCandidates = []; cacheList.Items.Clear(); cacheList.Visibility = Visibility.Collapsed; }
             }
             catch (OperationCanceledException) { cacheSummary.Text = "Limpeza de caches cancelada ou prazo atingido."; }

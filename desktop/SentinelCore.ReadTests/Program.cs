@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Net;
 using System.Security.Principal;
 using SentinelCore.Desktop;
@@ -469,6 +469,7 @@ try
     SentinelCore.ReadTests.AdvancedMaintenanceTests.Run();
     SentinelCore.ReadTests.ActionHistoryTests.Run();
     SentinelCore.ReadTests.SystemUndoSecurityTests.Run();
+    SentinelCore.ReadTests.CleanupTransactionalTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
