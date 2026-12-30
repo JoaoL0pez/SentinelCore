@@ -27,6 +27,11 @@ internal sealed record VerifiedSetup(string Path, string Sha256, long Size);
 internal static class UpdateProduction
 {
     internal const long MaxSetupBytes = 256L * 1024 * 1024;
+    // AUD-40 (DESK-67): sem timeout total do download (link lento mas
+    // progredindo nao falha aos 5 min); o limite e de inatividade por
+    // leitura e de espera pelos cabecalhos.
+    internal const int InactivityTimeoutSeconds = 60;
+    internal const int HeaderTimeoutSeconds = 60;
     private static readonly Regex Sha256Pattern = new(@"\A[0-9a-f]{64}\z",
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
@@ -201,7 +206,9 @@ internal static class UpdateProduction
             MaxResponseHeadersLength = 32
             // Validacao TLS do sistema, sem override.
         };
-        var client = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(5) };
+        // Timeout total desligado: quem limita e a inatividade por
+        // leitura (AUD-40) e o cancelamento do usuario/janela.
+        var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("SentinelCore-Updater/1.0");
         return client;
     }
@@ -249,8 +256,17 @@ internal static class UpdateProduction
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
-        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
-            .ConfigureAwait(false);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(TimeSpan.FromSeconds(HeaderTimeoutSeconds));
+        HttpResponseMessage response;
+        try
+        {
+            response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        { return null; } // cabecalhos nao chegaram: indisponivel, sem conclusao
+        using var _response = response;
         if (response.StatusCode != HttpStatusCode.OK) return null;
         var bytes = await ReadBoundedAsync(response, 1024 * 1024, token).ConfigureAwait(false);
         return bytes is null ? null : SelectCandidate(bytes, installed, anchor);
@@ -260,7 +276,7 @@ internal static class UpdateProduction
     // digest do asset quando presente). Devolve o caminho verificado
     // ou null; parcial divergente e apagado e nada e executado aqui.
     internal static async Task<VerifiedSetup?> DownloadVerifiedAsync(UpdateCandidate candidate,
-        string destinationDirectory, CancellationToken token)
+        string destinationDirectory, CancellationToken token, IProgress<long>? progress = null)
     {
         Directory.CreateDirectory(destinationDirectory);
         using var client = Client(redirects: true);
@@ -275,29 +291,50 @@ internal static class UpdateProduction
         var final = Path.Combine(destinationDirectory, candidate.SetupName);
         try
         {
-            using var response = await client.GetAsync(candidate.SetupUrl,
-                HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+            deadline.CancelAfter(TimeSpan.FromSeconds(HeaderTimeoutSeconds));
+            HttpResponseMessage response;
+            try
+            {
+                response = await client.GetAsync(candidate.SetupUrl,
+                    HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested)
+            { return null; } // cabecalhos nao chegaram: nada baixado nem executado
+            using var _response = response;
             if (response.StatusCode != HttpStatusCode.OK || !FinalHostAllowed(response)) return null;
+            var refused = false;
+            long total = 0;
             await using (var source = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false))
             await using (var target = new FileStream(partial, FileMode.Create, FileAccess.Write, FileShare.None))
             {
                 var buffer = new byte[81920];
-                long total = 0;
-                int read;
-                while ((read = await source.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
+                while (true)
                 {
+                    int read;
+                    using var idle = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    idle.CancelAfter(TimeSpan.FromSeconds(InactivityTimeoutSeconds));
+                    try { read = await source.ReadAsync(buffer, idle.Token).ConfigureAwait(false); }
+                    catch (OperationCanceledException) when (!token.IsCancellationRequested)
+                    { refused = true; break; } // parado sem progresso: recusa e apaga o parcial
+                    if (read <= 0) break;
                     total += read;
-                    if (total > MaxSetupBytes) return Cleanup(partial);
+                    if (total > MaxSetupBytes) { refused = true; break; }
                     await target.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false);
+                    progress?.Report(total);
                 }
-                if (total != candidate.SetupSize) return Cleanup(partial);
+                if (total != candidate.SetupSize) refused = true;
             }
+            // Parcial so e apagado depois de fechar os streams (apagar
+            // com o arquivo aberto falhava em silencio e ele ficava).
+            if (refused) return Cleanup(partial);
             string actual;
             await using (var stream = File.OpenRead(partial))
                 actual = Convert.ToHexString(await SHA256.HashDataAsync(stream, token).ConfigureAwait(false))
                     .ToLowerInvariant();
             if (actual != expected) return Cleanup(partial);
             File.Move(partial, final, overwrite: true);
+            PruneOldSetups(destinationDirectory);
             return new VerifiedSetup(final, expected, candidate.SetupSize);
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException)
@@ -325,6 +362,40 @@ internal static class UpdateProduction
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }
 
+    // AUD-40: retencao de 1 instalador. So pastas de versao fechada
+    // (vX.Y.Z[-beta.N|-rc.N]) diretamente sob .../SentinelCore/
+    // Atualizacoes, diferentes da atual; apaga apenas o instalador
+    // oficial e o parcial .part conhecidos, e a pasta so se esvaziar.
+    // Qualquer outra coisa e preservada; falha nao bloqueia o fluxo.
+    internal static void PruneOldSetups(string currentDirectory)
+    {
+        try
+        {
+            var current = new DirectoryInfo(currentDirectory);
+            var root = current.Parent;
+            if (root is null || root.Name != "Atualizacoes" ||
+                !UpdateVersion.TryParse(current.Name, out _)) return;
+            foreach (var dir in root.EnumerateDirectories())
+            {
+                if (dir.Name == current.Name ||
+                    (dir.Attributes & FileAttributes.ReparsePoint) != 0 ||
+                    !UpdateVersion.TryParse(dir.Name, out _)) continue;
+                foreach (var file in dir.EnumerateFiles())
+                {
+                    var name = file.Name;
+                    var known = name == $"SentinelCore-{dir.Name}-Setup-PerUser.exe" ||
+                                name == $"SentinelCore-{dir.Name}-Setup-PerUser.exe.part";
+                    if (!known) continue;
+                    try { file.Delete(); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                }
+                try { dir.Delete(recursive: false); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
     private static VerifiedSetup? Cleanup(string partial)
     {
         try { if (File.Exists(partial)) File.Delete(partial); } catch (IOException) { }
@@ -341,8 +412,17 @@ internal static class UpdateProduction
     private static async Task<byte[]?> DownloadBoundedAsync(HttpClient client, string url, int limit,
         CancellationToken token)
     {
-        using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token)
-            .ConfigureAwait(false);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(TimeSpan.FromSeconds(HeaderTimeoutSeconds));
+        HttpResponseMessage response;
+        try
+        {
+            response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, deadline.Token)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        { return null; }
+        using var _response = response;
         if (response.StatusCode != HttpStatusCode.OK || !FinalHostAllowed(response)) return null;
         return await ReadBoundedAsync(response, limit, token).ConfigureAwait(false);
     }
@@ -353,9 +433,15 @@ internal static class UpdateProduction
         await using var source = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
         using var result = new MemoryStream();
         var buffer = new byte[8192];
-        int read;
-        while ((read = await source.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
+        while (true)
         {
+            int read;
+            using var idle = CancellationTokenSource.CreateLinkedTokenSource(token);
+            idle.CancelAfter(TimeSpan.FromSeconds(InactivityTimeoutSeconds));
+            try { read = await source.ReadAsync(buffer, idle.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested)
+            { return null; } // parado sem progresso: indisponivel
+            if (read <= 0) break;
             if (result.Length + read > limit) return null;
             result.Write(buffer, 0, read);
         }

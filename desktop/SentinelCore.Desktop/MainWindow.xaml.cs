@@ -101,7 +101,7 @@ public partial class MainWindow : Window
                 }
                 catch (Exception ex)
                 {
-                    if (!closed) ShowError("Falha ao verificar o painel local: " + ex.Message);
+                    if (!closed) ShowError("Falha ao verificar o painel local: " + FriendlyError.Describe(ex));
                 }
             };
             core.ProcessFailed += (_, _) => { if (!closed) ShowError("O WebView2 falhou. Feche e reabra o SentinelCore."); };
@@ -111,7 +111,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            if (!closed) ShowError("Não foi possível iniciar o painel. Confira o WebView2 Runtime Evergreen e execute sem elevação.\n" + ex.Message);
+            if (!closed) ShowError("Não foi possível iniciar o painel. Confira o WebView2 Runtime Evergreen e execute sem elevação.\n" + FriendlyError.Describe(ex));
         }
     }
 
@@ -325,7 +325,7 @@ public partial class MainWindow : Window
     {
         if (closed || !RefreshButton.IsEnabled || collecting || refreshBlocked || panelFailed) return;
         try { await CollectDesktopAsync(Panel.CoreWebView2); }
-        catch (Exception ex) { if (!closed) ShowError("Falha na atualização local: " + ex.Message); }
+        catch (Exception ex) { if (!closed) ShowError("Falha na atualização local: " + FriendlyError.Describe(ex)); }
     }
 
     private void OnHistoryClick(object sender, RoutedEventArgs e)

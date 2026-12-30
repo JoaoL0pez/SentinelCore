@@ -86,7 +86,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
             try { await work(source.Token); }
             catch (OperationCanceledException)
             { output.Text = "Cancelado. Itens já movidos continuam na quarentena reversível."; }
-            catch (Exception ex) { output.Text = "Indisponível: " + ex.Message; }
+            catch (Exception ex) { output.Text = "Indisponível: " + FriendlyError.Describe(ex); }
             finally
             {
                 active = null; cancel.IsEnabled = false;
@@ -641,7 +641,7 @@ internal sealed class AdvancedMaintenanceWindow : Window
                     "compartilhar.";
             }
             catch (Exception ex)
-            { historyOut.Text = "Exportação não concluída: " + ex.Message; }
+            { historyOut.Text = "Exportação não concluída: " + FriendlyError.Describe(ex); }
         }
         var historyJson = Btn("Exportar histórico em JSON…");
         historyJson.Click += (_, _) => ExportHistory(true);

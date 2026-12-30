@@ -50,6 +50,18 @@ internal sealed class UpdateRealWindow : Window
         {
             Content = "Fechar", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3)
         };
+        // AUD-40 (DESK-67): cancelar de verdade. Fechar a janela ou
+        // clicar Cancelar interrompe consulta/download; instalador
+        // nunca abre depois de cancelar/fechar.
+        var cancel = new Button
+        {
+            Content = "Cancelar", IsEnabled = false,
+            Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 3, 0, 3)
+        };
+        CancellationTokenSource? active = null;
+        var windowClosed = false;
+        cancel.Click += (_, _) => active?.Cancel();
+        Closing += (_, _) => { windowClosed = true; active?.Cancel(); };
         panel.Children.Add(check);
         panel.Children.Add(status);
         var noticePrefs = UpdateNotice.Load(UpdateNotice.ProductionPrefsPath());
@@ -68,7 +80,10 @@ internal sealed class UpdateRealWindow : Window
               "contra o SHA256SUMS.txt da própria release antes de qualquer execução. " +
               "Versões iguais ou mais antigas nunca são instaladas (sem downgrade). " +
               "O instalador não é assinado digitalmente; o Windows pode exibir o aviso do SmartScreen.");
+        Label("Se você abriu a versão portátil (ZIP), instalar aqui troca para a " +
+              "versão instalada neste computador; a pasta portátil não é atualizada.");
         panel.Children.Add(install);
+        panel.Children.Add(cancel);
         panel.Children.Add(close);
         close.Click += (_, _) => Close();
 
@@ -81,11 +96,14 @@ internal sealed class UpdateRealWindow : Window
         }
         check.Click += async (_, _) =>
         {
+            if (active is not null) return;
             check.IsEnabled = false; install.IsEnabled = false; candidate = null;
-            status.Text = "Consultando releases oficiais no GitHub…";
+            status.Text = "Consultando releases oficiais no GitHub… Você pode cancelar.";
+            using var source = new CancellationTokenSource();
+            active = source; cancel.IsEnabled = true;
             try
             {
-                candidate = await UpdateProduction.CheckAsync(installed!, CancellationToken.None);
+                candidate = await UpdateProduction.CheckAsync(installed!, source.Token);
                 if (candidate is null)
                 {
                     status.Text = "Nenhuma versão mais nova encontrada nas releases oficiais consultadas, " +
@@ -98,11 +116,22 @@ internal sealed class UpdateRealWindow : Window
                     install.IsEnabled = true;
                 }
             }
+            catch (OperationCanceledException)
+            {
+                candidate = null;
+                if (!windowClosed)
+                    status.Text = "Verificação cancelada. Nada foi baixado.";
+            }
             catch (Exception ex)
             {
-                status.Text = "Verificação indisponível: " + ex.Message + " Nada foi baixado.";
+                status.Text = "Verificação indisponível. " +
+                    FriendlyError.Describe(ex) + " Nada foi baixado.";
             }
-            finally { check.IsEnabled = true; }
+            finally
+            {
+                active = null; cancel.IsEnabled = false;
+                if (!windowClosed) check.IsEnabled = true;
+            }
         };
         install.Click += async (_, _) =>
         {
@@ -112,20 +141,48 @@ internal sealed class UpdateRealWindow : Window
                 "O SentinelCore será fechado para o instalador substituir os arquivos. " +
                 "Se o hash divergir, o download é apagado e nada é executado.",
                 "Confirmar atualização", MessageBoxButton.OKCancel, MessageBoxImage.Question);
-            if (confirm != MessageBoxResult.OK) return;
+            if (confirm != MessageBoxResult.OK || active is not null) return;
             install.IsEnabled = false; check.IsEnabled = false;
-            status.Text = "Baixando e conferindo o SHA-256…";
+            var setupSize = candidate.SetupSize;
+            var totalMb = Math.Max(1, setupSize / (1024 * 1024));
+            status.Text = $"Baixando o instalador (0 de {totalMb} MB)… " +
+                          "Você pode cancelar; nada é executado até o SHA-256 conferir.";
+            using var source = new CancellationTokenSource();
+            active = source; cancel.IsEnabled = true;
+            var lastMb = -1L;
+            var progress = new Progress<long>(done =>
+            {
+                var mb = done / (1024 * 1024);
+                if (mb == lastMb || windowClosed) return;
+                lastMb = mb;
+                var pct = setupSize <= 0 ? 0
+                    : Math.Min(100, done * 100 / setupSize);
+                status.Text = $"Baixando o instalador ({mb} de {totalMb} MB, {pct}%)… " +
+                              "Você pode cancelar; nada é executado até o SHA-256 conferir.";
+            });
             try
             {
                 var directory = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                     "SentinelCore", "Atualizacoes", candidate.Version);
-                var setup = await UpdateProduction.DownloadVerifiedAsync(candidate, directory, CancellationToken.None);
+                var setup = await UpdateProduction.DownloadVerifiedAsync(
+                    candidate, directory, source.Token, progress);
                 if (setup is null)
                 {
                     status.Text = "Download recusado: tamanho ou SHA-256 divergente, ou fonte indisponível. " +
                                   "Nada foi executado.";
                     install.IsEnabled = true; check.IsEnabled = true;
+                    return;
+                }
+                // Cancelar/fechar durante o download nunca abre o
+                // instalador depois (AUD-40), mesmo se ele já baixou.
+                if (source.IsCancellationRequested || windowClosed)
+                {
+                    if (!windowClosed)
+                    {
+                        status.Text = "Atualização cancelada. Nada foi executado.";
+                        install.IsEnabled = true; check.IsEnabled = true;
+                    }
                     return;
                 }
                 // Re-hash imediatamente antes de executar (anti-troca).
@@ -135,16 +192,30 @@ internal sealed class UpdateRealWindow : Window
                     install.IsEnabled = true; check.IsEnabled = true;
                     return;
                 }
+                if (source.IsCancellationRequested || windowClosed) return;
                 status.Text = "SHA-256 conferido. Abrindo o instalador…";
                 Process.Start(new ProcessStartInfo(setup.Path) { UseShellExecute = true });
                 owner.Close();
                 Close();
             }
+            catch (OperationCanceledException)
+            {
+                if (!windowClosed)
+                {
+                    status.Text = "Atualização cancelada. Nada foi executado.";
+                    install.IsEnabled = true; check.IsEnabled = true;
+                }
+            }
             catch (Exception ex)
             {
-                status.Text = "Atualização indisponível: " + ex.Message + " Nada foi executado.";
-                install.IsEnabled = true; check.IsEnabled = true;
+                if (!windowClosed)
+                {
+                    status.Text = "Atualização indisponível. " +
+                        FriendlyError.Describe(ex) + " Nada foi executado.";
+                    install.IsEnabled = true; check.IsEnabled = true;
+                }
             }
+            finally { active = null; cancel.IsEnabled = false; }
         };
     }
 }
