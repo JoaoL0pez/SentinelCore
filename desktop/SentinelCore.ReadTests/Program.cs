@@ -473,6 +473,7 @@ try
     SentinelCore.ReadTests.BackupVersionsTests.Run();
     SentinelCore.ReadTests.ProtectionStateTests.Run();
     SentinelCore.ReadTests.StartupRepairProofTests.Run();
+    SentinelCore.ReadTests.SingleInstanceTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }

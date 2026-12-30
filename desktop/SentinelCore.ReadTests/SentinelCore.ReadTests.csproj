@@ -77,6 +77,7 @@
     <Compile Include="../SentinelCore.Desktop/RepairStateCollector.cs" Link="RepairStateCollector.cs" />
     <Compile Include="../SentinelCore.Desktop/SecurityInspection.cs" Link="SecurityInspection.cs" />
     <Compile Include="../SentinelCore.Desktop/ProtectionState.cs" Link="ProtectionState.cs" />
+    <Compile Include="../SentinelCore.Desktop/SingleInstance.cs" Link="SingleInstance.cs" />
     <Compile Include="../SentinelCore.Desktop/SecurityInspectionFlow.cs" Link="SecurityInspectionFlow.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenanceProvisioningPlan.cs" Link="MaintenanceProvisioningPlan.cs" />
     <Compile Include="../SentinelCore.Desktop/MaintenanceRemovalResult.cs" Link="MaintenanceRemovalResult.cs" />
