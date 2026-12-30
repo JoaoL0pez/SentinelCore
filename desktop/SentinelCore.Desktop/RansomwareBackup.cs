@@ -20,6 +20,11 @@ internal sealed record BackupRestoreResult(bool Accepted, string State,
     int Restored, int Skipped, int Preserved);
 internal sealed record BackupChangeResult(bool Accepted, string State,
     int Changed, int Deleted, int Added, bool Suspicious, string[] Signals);
+// DESK-65: one choosable backup version. Id is the snapshot directory
+// name (closed stamp format), never a path from the page; Complete is
+// false for partial/truncated snapshots, declared as such.
+internal sealed record BackupVersionInfo(string Id, string Path,
+    DateTimeOffset? CreatedUtc, bool Complete, int Files, long Bytes);
 
 internal static class RansomwareBackup
 {
@@ -28,6 +33,7 @@ internal static class RansomwareBackup
     internal const long MaxFileBytes = 256L << 20;
     internal const long MaxTotalBytes = 2L << 30;
     internal const int KeepSnapshots = 5;
+    internal const int KeepPartialSnapshots = 1;
     private const string ManifestName = "manifesto-backup.json";
 
     private static readonly string[] RansomwareExtensions =
@@ -151,7 +157,7 @@ internal static class RansomwareBackup
             File.WriteAllText(Path.Combine(snapshot, ManifestName),
                 JsonSerializer.Serialize(manifest,
                     new JsonSerializerOptions { WriteIndented = true }));
-            var pruned = PruneSnapshots(Path.Combine(fullRoot, FolderKey(folder)));
+            var pruned = PruneSnapshots(Path.Combine(fullRoot, FolderKey(folder)), truncated);
             return new(true, truncated ? "parcial" : "ok", snapshot,
                 entries.Count, total, truncated, pruned);
         }
@@ -163,18 +169,32 @@ internal static class RansomwareBackup
         catch { return new(false, "falha-ao-criar-backup", null, 0, 0, false, 0); }
     }
 
-    // Retention deletes only our own snapshot directories (with manifest)
-    // beyond KeepSnapshots, oldest first. Original files are never touched.
-    internal static int PruneSnapshots(string folderBackupDir)
+    // DESK-65 retention: complete and partial snapshots are retained
+    // independently. A partial snapshot NEVER prunes a complete one:
+    // when the newest snapshot is partial, only older partials beyond
+    // KeepPartialSnapshots are removed. Creating a complete snapshot
+    // prunes complete ones beyond KeepSnapshots and partials beyond
+    // KeepPartialSnapshots. Directories without a readable manifest
+    // are unknown and never deleted by retention.
+    internal static int PruneSnapshots(string folderBackupDir,
+        bool newestIsPartial = false)
     {
         try
         {
             if (!Directory.Exists(folderBackupDir)) return 0;
-            var snapshots = Directory.GetDirectories(folderBackupDir)
-                .Where(d => File.Exists(Path.Combine(d, ManifestName)))
-                .OrderBy(d => d, StringComparer.OrdinalIgnoreCase).ToArray();
+            var versions = Directory.GetDirectories(folderBackupDir)
+                .Select(d => (Dir: d, Info: ReadManifestInfo(d)))
+                .Where(v => v.Info is not null)
+                .OrderByDescending(v => v.Dir, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            var complete = versions.Where(v => v.Info!.Complete).ToArray();
+            var partial = versions.Where(v => !v.Info!.Complete).ToArray();
+            var doomed = new List<string>();
+            if (!newestIsPartial)
+                doomed.AddRange(complete.Skip(KeepSnapshots).Select(v => v.Dir));
+            doomed.AddRange(partial.Skip(KeepPartialSnapshots).Select(v => v.Dir));
             var pruned = 0;
-            foreach (var old in snapshots.Take(Math.Max(0, snapshots.Length - KeepSnapshots)))
+            foreach (var old in doomed)
             {
                 try { Directory.Delete(old, true); pruned++; } catch { }
             }
@@ -183,18 +203,105 @@ internal static class RansomwareBackup
         catch { return 0; }
     }
 
-    internal static string? LatestSnapshot(string folder, string backupRoot)
+    // Manifest metadata for version listing/retention. Invalid or
+    // unreadable manifest returns null (unknown, never trusted).
+    internal static BackupVersionInfo? ReadManifestInfo(string snapshot)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(
+                File.ReadAllText(Path.Combine(snapshot, ManifestName)));
+            var rootEl = doc.RootElement;
+            if (!rootEl.TryGetProperty("files", out var files) ||
+                files.ValueKind != JsonValueKind.Array) return null;
+            var truncated = rootEl.TryGetProperty("truncated", out var tr) &&
+                tr.ValueKind == JsonValueKind.True;
+            DateTimeOffset? created = null;
+            if (rootEl.TryGetProperty("createdUtc", out var cu) &&
+                cu.ValueKind == JsonValueKind.String &&
+                DateTimeOffset.TryParse(cu.GetString(), out var parsed))
+                created = parsed;
+            long bytes = 0;
+            foreach (var item in files.EnumerateArray())
+                bytes += item.GetProperty("Bytes").GetInt64();
+            return new BackupVersionInfo(Path.GetFileName(snapshot), snapshot,
+                created, !truncated, files.GetArrayLength(), bytes);
+        }
+        catch { return null; }
+    }
+
+    // DESK-65: choosable versions, newest first, capped and declared
+    // by the caller when the cap is hit. Unknown-manifest directories
+    // are not offered as versions.
+    internal const int MaxListedVersions = 50;
+    internal static BackupVersionInfo[] ListVersions(string folder, string backupRoot)
     {
         try
         {
             var dir = Path.Combine(Path.GetFullPath(backupRoot), FolderKey(folder));
-            if (!Directory.Exists(dir)) return null;
+            if (!Directory.Exists(dir)) return [];
             return Directory.GetDirectories(dir)
-                .Where(d => File.Exists(Path.Combine(d, ManifestName)))
-                .OrderByDescending(d => d, StringComparer.OrdinalIgnoreCase)
-                .FirstOrDefault();
+                .Select(ReadManifestInfo)
+                .Where(v => v is not null)
+                .Select(v => v!)
+                .OrderByDescending(v => v.Id, StringComparer.OrdinalIgnoreCase)
+                .Take(MaxListedVersions)
+                .ToArray();
+        }
+        catch { return []; }
+    }
+
+    // Version ids are closed stamp names; anything else (paths,
+    // traversal, separators) is refused before touching the disk.
+    internal static bool IsVersionId(string? id)
+    {
+        if (string.IsNullOrEmpty(id) || id.Length < 15 || id.Length > 24)
+            return false;
+        var parts = id.Split('-');
+        if (parts.Length is < 2 or > 3) return false;
+        if (parts[0].Length != 8 || parts[1].Length != 6) return false;
+        if (!parts[0].All(char.IsAsciiDigit) || !parts[1].All(char.IsAsciiDigit))
+            return false;
+        return parts.Length == 2 ||
+            (parts[2].Length <= 4 && parts[2].All(char.IsAsciiDigit));
+    }
+
+    internal static BackupVersionInfo? ResolveVersion(
+        string folder, string backupRoot, string? versionId)
+    {
+        if (!IsVersionId(versionId)) return null;
+        try
+        {
+            var dir = Path.Combine(Path.GetFullPath(backupRoot), FolderKey(folder));
+            var snapshot = Path.Combine(dir, versionId!);
+            if (!Directory.Exists(snapshot)) return null;
+            return ReadManifestInfo(snapshot);
         }
         catch { return null; }
+    }
+
+    // Restore a chosen version (not only the latest). Same consent,
+    // verification and preserve-current rules as RestoreSnapshot;
+    // partial versions restore what they contain and are declared.
+    internal static BackupRestoreResult RestoreVersion(
+        string folder, string backupRoot, string? versionId,
+        bool consent, DateTimeOffset now, CancellationToken token)
+    {
+        if (!consent) return new(false, "sem-consentimento", 0, 0, 0);
+        var version = ResolveVersion(folder, backupRoot, versionId);
+        if (version is null) return new(false, "versao-invalida", 0, 0, 0);
+        return RestoreSnapshot(version.Path, folder, backupRoot,
+            true, now, token);
+    }
+
+    // Latest complete snapshot when one exists; a partial latest
+    // never shadows a complete older version for restore/check.
+    // Falls back to the latest partial only when no complete exists.
+    internal static string? LatestSnapshot(string folder, string backupRoot)
+    {
+        var versions = ListVersions(folder, backupRoot);
+        return (versions.FirstOrDefault(v => v.Complete) ??
+            versions.FirstOrDefault())?.Path;
     }
 
     internal static BackupFileEntry[]? ReadManifest(string snapshot)
@@ -363,6 +470,25 @@ internal static class RansomwareBackup
         var check = ValidateExternalDestination(folder, destination);
         return !check.Accepted ? null
             : LatestSnapshot(folder, ExternalRoot(destination));
+    }
+
+    internal static BackupVersionInfo[] ListExternalVersions(
+        string folder, string destination)
+    {
+        var check = ValidateExternalDestination(folder, destination);
+        return !check.Accepted ? []
+            : ListVersions(folder, ExternalRoot(destination));
+    }
+
+    internal static BackupRestoreResult RestoreExternalVersion(
+        string folder, string destination, string? versionId,
+        bool consent, DateTimeOffset now, CancellationToken token)
+    {
+        if (!consent) return new(false, "sem-consentimento", 0, 0, 0);
+        var check = ValidateExternalDestination(folder, destination);
+        if (!check.Accepted) return new(false, check.State, 0, 0, 0);
+        return RestoreVersion(folder, ExternalRoot(destination), versionId,
+            true, now, token);
     }
 
     internal static BackupSnapshotResult CreateSnapshotProduction(

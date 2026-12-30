@@ -36,9 +36,10 @@ namespace SentinelCore.Desktop;
 // - Existing closed limits stay (512 files, depth 8, 256 MiB per
 //   file, 2 GiB total, keep 5 snapshots) and truncation is declared
 //   with counts: files beyond the limit are not backed up, never
-//   shown as protected. Restore uses the latest snapshot only in
-//   the current rules; the page never promises choosing an older
-//   version until that exists and is homologated. The manifest is
+//   shown as protected. DESK-65: restore may target a chosen
+//   version by opaque host-issued ID (partial declared, never
+//   upgraded); a partial snapshot never prunes a complete one in
+//   retention. The manifest is
 //   a checksum record, not authentication: a same-user attacker
 //   could alter backup and manifest together, and the page never
 //   claims otherwise.
@@ -60,6 +61,8 @@ internal enum BackupActionKind
     VerificarAlteracoes,
     RestaurarUltimoLocal,
     RestaurarUltimoExterno,
+    RestaurarVersaoLocal,
+    RestaurarVersaoExterna,
 }
 
 internal enum BackupState
@@ -93,7 +96,9 @@ internal static class SingleWindowBackupPages
         action is BackupActionKind.CriarBackupLocal
             or BackupActionKind.CriarBackupExterno
             or BackupActionKind.RestaurarUltimoLocal
-            or BackupActionKind.RestaurarUltimoExterno;
+            or BackupActionKind.RestaurarUltimoExterno
+            or BackupActionKind.RestaurarVersaoLocal
+            or BackupActionKind.RestaurarVersaoExterna;
 
     // Protected folder and external destination always come from
     // native selectors, never from a path returned by the page.

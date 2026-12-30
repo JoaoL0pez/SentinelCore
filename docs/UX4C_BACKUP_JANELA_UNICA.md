@@ -51,9 +51,10 @@ nada é enviado para fora da máquina.
   nem contra ransomware que o alcance — a página diz isso antes do
   consentimento. Truncamento declarado com contagens: arquivo além do
   limite não está no backup, nunca exibido como protegido.
-- Limitações atuais declaradas, sem promessa nova: a restauração usa
-  só o último snapshot — a página nunca promete escolher versão antiga
-  até isso existir e ser homologado; o manifesto é registro de
+- DESK-65: a restauração pode escolher a versão (local ou externa)
+  por id opaco emitido pelo host, parcial declarada como parcial;
+  retenção mantém 5 versões completas + a parcial mais recente, e
+  versão parcial nunca apaga uma completa. O manifesto é registro de
   checksum, não autenticação — um atacante no mesmo usuário poderia
   alterar backup e manifesto juntos, e a página nunca afirma o
   contrário.

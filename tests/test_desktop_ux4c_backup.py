@@ -32,7 +32,8 @@ class Ux4cBackupTests(unittest.TestCase):
         self.assertIn("Consent is ALWAYS native", self.source)
         self.assertIn("RequiresNativeConsent", self.source)
         for action in ("CriarBackupLocal", "CriarBackupExterno",
-                       "RestaurarUltimoLocal", "RestaurarUltimoExterno"):
+                       "RestaurarUltimoLocal", "RestaurarUltimoExterno",
+                       "RestaurarVersaoLocal", "RestaurarVersaoExterna"):
             self.assertIn(f"BackupActionKind.{action}", self.source)
         self.assertIn("EnterConfirms = false", self.source)
         self.assertIn("consentimento sempre nativo", self.doc)
@@ -62,9 +63,10 @@ class Ux4cBackupTests(unittest.TestCase):
         self.assertIn("nunca exibido como protegido", self.doc)
 
     def test_current_limitations_declared_no_new_promise(self):
-        self.assertIn("latest snapshot only", self.source)
+        self.assertIn("chosen", self.source)
         self.assertIn("not authentication", self.source)
-        self.assertIn("só o último snapshot", self.doc)
+        self.assertIn("escolher a versão", self.doc)
+        self.assertIn("parcial nunca apaga uma completa", self.doc)
         self.assertIn("manifesto é registro de checksum, não autenticação",
                       self.doc)
         self.assertIn("preservados antes de substituir", self.doc)
