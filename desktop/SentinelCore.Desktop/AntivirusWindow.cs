@@ -404,7 +404,7 @@ internal sealed class AntivirusWindow : Window
             var dialog = new OpenFolderDialog { Title = "Escolher pasta para proteger com backup versionado" };
             if (dialog.ShowDialog(this) != true) return;
             if (SentinelDialog.Show(this,
-                    "Criar backup versionado local desta pasta? Os originais não são alterados. O backup fica neste computador (mesmo disco); ele não garante recuperação se o disco de backup também for atingido. São mantidos os 5 snapshots mais recentes desta pasta: criar um novo pode remover o snapshot próprio mais antigo.",
+                    "Criar backup versionado local desta pasta? Os originais não são alterados. O backup fica neste computador (mesmo disco); ele não garante recuperação se o disco de backup também for atingido. São mantidas as 5 versões completas mais recentes desta pasta (e a parcial mais recente, se houver): criar uma nova pode remover a versão completa própria mais antiga; versão parcial nunca remove uma completa.",
                     "Proteção ransomware opcional", MessageBoxButton.OKCancel,
                     MessageBoxImage.Question) != MessageBoxResult.OK) return;
             ransomwareBackup.IsEnabled = false;
@@ -442,21 +442,24 @@ internal sealed class AntivirusWindow : Window
         };
         ransomwareRestore.Click += async (_, _) =>
         {
-            var dialog = new OpenFolderDialog { Title = "Escolher pasta para restaurar do último backup" };
+            var dialog = new OpenFolderDialog { Title = "Escolher pasta para restaurar do backup" };
             if (dialog.ShowDialog(this) != true) return;
             var root = RansomwareBackup.ProductionBackupRoot();
-            var latest = root is null ? null :
-                RansomwareBackup.LatestSnapshot(dialog.FolderName, root);
-            if (root is null || latest is null) { result.Text = "Nenhum backup desta pasta ainda; nada para restaurar."; return; }
+            var versions = root is null ? [] :
+                RansomwareBackup.ListVersions(dialog.FolderName, root);
+            if (root is null || versions.Length == 0) { result.Text = "Nenhum backup desta pasta ainda; nada para restaurar."; return; }
+            var picker = new BackupVersionWindow(this, versions, dark);
+            if (picker.ShowDialog() != true || picker.Selected is null) return;
+            var chosen = picker.Selected;
             if (SentinelDialog.Show(this,
-                    "Restaurar o último backup versionado nesta pasta? Arquivos diferentes atuais serão preservados antes de serem substituídos; nada é excluído.",
+                    $"Restaurar a versão {BackupVersionWindow.Describe(chosen)} nesta pasta? Arquivos diferentes atuais serão preservados antes de serem substituídos; nada é excluído.",
                     "Confirmar restauração", MessageBoxButton.OKCancel,
                     MessageBoxImage.Warning) != MessageBoxResult.OK) return;
             ransomwareRestore.IsEnabled = false;
             try
             {
-                var restored = await Task.Run(() => RansomwareBackup.RestoreSnapshot(
-                    latest, dialog.FolderName, root, true, DateTimeOffset.Now, lifetime));
+                var restored = await Task.Run(() => RansomwareBackup.RestoreVersion(
+                    dialog.FolderName, root, chosen.Id, true, DateTimeOffset.Now, lifetime));
                 result.Text = restored.Accepted
                     ? $"Restauração concluída: {restored.Restored} arquivo(s) restaurado(s), {restored.Skipped} já igual(is), {restored.Preserved} atual(is) preservado(s)."
                     : $"Restauração não concluída ({restored.State}); confira antes de tentar de novo.";
@@ -481,7 +484,7 @@ internal sealed class AntivirusWindow : Window
                     (check.SameDrive
                         ? "Atenção: o destino está no mesmo disco da pasta protegida; isso não protege contra falha ou ransomware que atinja esse disco. "
                         : "O destino está em outro disco, o que protege melhor contra falha ou ransomware no disco principal. ") +
-                    "São mantidos os 5 snapshots mais recentes desta pasta no destino.",
+                    "São mantidas as 5 versões completas mais recentes desta pasta no destino; versão parcial nunca remove uma completa.",
                     "Backup externo opcional", MessageBoxButton.OKCancel,
                     MessageBoxImage.Question) != MessageBoxResult.OK) return;
             ransomwareExternal.IsEnabled = false;
@@ -502,20 +505,22 @@ internal sealed class AntivirusWindow : Window
             if (folder.ShowDialog(this) != true) return;
             var destination = new OpenFolderDialog { Title = "Escolher destino onde está o backup externo" };
             if (destination.ShowDialog(this) != true) return;
-            var latest = RansomwareBackup.LatestExternalSnapshot(
+            var versions = RansomwareBackup.ListExternalVersions(
                 folder.FolderName, destination.FolderName);
-            if (latest is null)
+            if (versions.Length == 0)
             { result.Text = "Nenhum backup externo desta pasta nesse destino; nada para restaurar."; return; }
+            var picker = new BackupVersionWindow(this, versions, dark);
+            if (picker.ShowDialog() != true || picker.Selected is null) return;
+            var chosen = picker.Selected;
             if (SentinelDialog.Show(this,
-                    "Restaurar o último backup externo nesta pasta? Arquivos diferentes atuais serão preservados antes de serem substituídos; nada é excluído.",
+                    $"Restaurar a versão externa {BackupVersionWindow.Describe(chosen)} nesta pasta? Arquivos diferentes atuais serão preservados antes de serem substituídos; nada é excluído.",
                     "Confirmar restauração externa", MessageBoxButton.OKCancel,
                     MessageBoxImage.Warning) != MessageBoxResult.OK) return;
             ransomwareExternalRestore.IsEnabled = false;
             try
             {
-                var restored = await Task.Run(() => RansomwareBackup.RestoreSnapshot(
-                    latest, folder.FolderName,
-                    RansomwareBackup.ExternalRoot(destination.FolderName),
+                var restored = await Task.Run(() => RansomwareBackup.RestoreExternalVersion(
+                    folder.FolderName, destination.FolderName, chosen.Id,
                     true, DateTimeOffset.Now, lifetime));
                 result.Text = restored.Accepted
                     ? $"Restauração externa concluída: {restored.Restored} arquivo(s) restaurado(s), {restored.Skipped} já igual(is), {restored.Preserved} atual(is) preservado(s)."
