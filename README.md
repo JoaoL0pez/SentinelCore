@@ -124,11 +124,17 @@ O instalador é por usuário, sem elevação para instalar. Não copie apenas o 
   produto são estas, todas nomeadas:
   1. **Atualizador** — ao clicar em verificar atualização, consulta as
      releases oficiais no GitHub e, com a sua confirmação, baixa o instalador.
-  2. **Feed de assinaturas** — arquivo de assinaturas assinado digitalmente,
-     baixado das releases oficiais; assinatura inválida é recusada.
+  2. **Feed de assinaturas** — só ao clicar em atualizar: baixa o arquivo
+     de assinaturas assinado digitalmente do repositório oficial;
+     assinatura inválida é recusada e nenhum dado seu é enviado.
   3. **Reputação de arquivo** — só quando você pede, sobre um arquivo
      específico, e envia **somente o SHA-256** dele. O arquivo, o nome e o
      caminho nunca são enviados.
+  4. **Teste de rede** — só no diálogo próprio: ping ao gateway da sua
+     rede local e resolução DNS do nome que você digitar.
+  Inventário completo (o que fica onde, por quanto tempo e como apagar):
+  [`docs/PRIVACIDADE.md`](docs/PRIVACIDADE.md). Relatar falha de segurança:
+  [`SECURITY.md`](SECURITY.md).
 - **Confirmação antes de agir.** Limpar, reparar, restaurar, excluir da
   quarentena e atualizar pedem confirmação mostrando o que vai acontecer.
   Elevação (UAC) só aparece nas etapas que mexem em áreas do sistema.
