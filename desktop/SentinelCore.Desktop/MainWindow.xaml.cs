@@ -201,10 +201,11 @@ public partial class MainWindow : Window
                     await core.ExecuteScriptAsync("window.setDesktopEnvironment(" + JsonSerializer.Serialize(environmentDiagnosis) + ");");
                 if (closed || panelFailed) return;
                 EnvironmentDiagnosis? securityDiagnosis = null;
+                SecuritySample? securitySample = null;
                 bool securityTimedOut = false;
                 if (failure != "timeout" && !environmentTimedOut)
                 {
-                    try { securityDiagnosis = ReadSecurity.Evaluate(await timing.MeasureAsync("security", () => ReadSecurity.CollectAsync(closing.Token, details => securityDetails = details))); }
+                    try { securitySample = await timing.MeasureAsync("security", () => ReadSecurity.CollectAsync(closing.Token, details => securityDetails = details)); securityDiagnosis = ReadSecurity.Evaluate(securitySample); }
                     catch (OperationCanceledException) when (closed) { return; }
                     catch (TimeoutException) { refreshBlocked = true; securityTimedOut = true; }
                     catch (Exception) { /* unavailable; preserve earlier samples */ }
@@ -285,7 +286,12 @@ public partial class MainWindow : Window
                     catch (Exception) { defenderFailure = "unavailable"; }
                 }
                 if (!closed && !panelFailed && string.Equals(core.Source, PanelUri, StringComparison.Ordinal))
+                {
                     await core.ExecuteScriptAsync("window.setDesktopDefender(" + JsonSerializer.Serialize(defender) + "," + JsonSerializer.Serialize(defenderFailure) + ");");
+                    // AUD-71: o host combina WSC + Defender; a pagina so exibe.
+                    var protection = ProtectionStateEvaluator.Evaluate(securitySample?.Antivirus, defender, DateTimeOffset.UtcNow);
+                    await core.ExecuteScriptAsync("window.setDesktopProtection(" + JsonSerializer.Serialize(ProtectionStateEvaluator.WireName(protection)) + ");");
+                }
             }
             if (closed || panelFailed || !string.Equals(core.Source, PanelUri, StringComparison.Ordinal) || report is null) return;
             var summary = new PortableCycle(

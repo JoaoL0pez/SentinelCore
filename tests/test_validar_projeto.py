@@ -730,7 +730,9 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/17 {label}' for i, label in enumerate(('journal written binding plan hash before manifest', 'structured outcome declares zero freed bytes in quarantine', 'journal only session recovers present items absent declared', 'journal manifest divergence refused nothing restored', 'hardlinked candidate refused shared object untouched', 'quarantine ceiling refuses whole operation nothing moved', 'listing beyond 512 sessions counted truncation declared', 'orphan session visible measured never restorable', 'interrupted journal session listed restorable', 'legacy system session purge only restore refused', 'system purge deletes verified session frees bytes', 'legacy session never restored elevated purge deletes', 'purge extra stored file inventory refused nothing deleted', 'partial purge preserves manifest and unlisted extras', 'cache journal schema2 tampered stored undo refused', 'tampered cache file stays quarantined never restored', 'system session id restore and legacy purge formats closed'), 1)] +
                          ['DESK-64 cleanup transactional quarantine: 17 tests passed.'] +
                          [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('versions listed newest first complete declared', 'chosen older version restored not only latest', 'version id closed format traversal refused', 'chosen version restore without consent refused', 'partial retention never prunes complete versions', 'complete retention keeps five complete plus newest partial', 'latest prefers complete over newer partial', 'unknown manifest version never listed or pruned', 'chosen partial version restores contained files', 'external chosen version listed and restored', 'external invalid version id refused', 'nonexistent version resolves null never invented'), 1)] +
-                         ['DESK-65 backup choosable versions partial retention: 12 tests passed.']) + "\n"
+                         ['DESK-65 backup choosable versions partial retention: 12 tests passed.'] +
+                         [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('concordant WSC good and Defender normal active fresh is Protegido', 'adverse Defender flag downgrades WSC good to attention never Protegido', 'Defender ages above declared thresholds adverse at threshold concordant', 'adverse WSC is attention even with concordant or missing Defender', 'missing Defender or unknown WSC is explicit unknown never Protegido', 'unknown Defender flag age or mode is explicit unknown', 'passive Defender unconfirmed principal is unknown flags not evaluated', 'stale or future Defender snapshot unknown boundary fresh concordant', 'known adverse wins over unknown still never Protegido', 'closed wire names for renderer display only', 'exhaustive sweep Protegido only when every signal agrees', 'regression WSC good alone no longer shows Protegido'), 1)] +
+                         ['DESK-71 protection state defender concordance: 12 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -969,7 +971,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17a_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 416]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 429]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1031,7 +1033,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17c_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 349]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 362]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1763,7 +1765,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1206)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1218)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -1810,7 +1812,7 @@ class ValidationTests(unittest.TestCase):
 
     def test_elevated_skip_declared_counted_and_exact(self):
         output = self.elevated_skip_output()
-        self.assertEqual(len(output.splitlines()), 1322)
+        self.assertEqual(len(output.splitlines()), 1335)
         self.assertTrue(v.native_read_tests_ok(output, ""))
         normalized, skipped = v.normalize_elevated_skips(output.splitlines())
         self.assertEqual(skipped, 144)
@@ -2145,7 +2147,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1206)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1218)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 

@@ -96,6 +96,9 @@ const catalogue = Object.freeze([
 const stateLabels = Object.freeze({saudavel:['Tudo certo','good'],elevado:['Uso alto','elevated'],atencao:['Atenção','attention'],critico:['Crítico','critical'],desconhecido:['Não foi possível verificar','unknown'],pending:['Verificando…','unknown']});
 const groups = {basic:undefined,environment:undefined,security:undefined,network:undefined};
 let snapshot, snapshotFailure, selectedFilter='Todos';
+// AUD-71: estado principal calculado pelo host (WSC + Defender); a pagina
+// so exibe e nunca deriva 'Protegido' de um sinal isolado.
+let hostProtection=null;
 const byId = id => document.getElementById(id);
 function text(id, value) { byId(id).textContent = value; }
 function knownText(value) { return typeof value === 'string' && value.trim() ? value : 'Desconhecido'; }
@@ -233,9 +236,9 @@ function renderRules() {
   const net=rules.filter(rule=>['NET-002','NET-003','NET-004'].includes(rule.id));
   const netText=net.some(rule=>rule.state==='pending')?'Verificando…':net.every(rule=>rule.state==='saudavel')?'Conectado':net.some(rule=>rule.state==='saudavel')?'Atenção':'Sem conexão';
   text('metric-network',netText);
-  const av=rules.find(rule=>rule.id==='SEC-002');
-  text('metric-antivirus',av.state==='saudavel'||av.state==='elevado'?'Protegido':av.state==='pending'?'Verificando…':av.state==='desconhecido'?'Não foi possível verificar':'Atenção necessária');
-  byId('metric-antivirus').className='value '+stateLabels[av.state][1];
+  text('metric-antivirus',hostProtection==='protegido'?'Protegido':hostProtection==='atencao'?'Atenção necessária':hostProtection==='desconhecido'?'Não foi possível verificar':'Verificando…');
+  byId('metric-antivirus').className='value '+(hostProtection==='protegido'?'good':hostProtection==='atencao'?'attention':'unknown');
+  text('sub-antivirus',hostProtection==='atencao'||hostProtection==='desconhecido'?'Confira em Segurança':'Proteção do Windows');
   renderCollectionProgress(rules);
 }
 for (const button of document.querySelectorAll('[data-rule-filter]')) button.addEventListener('click',()=>{
@@ -571,6 +574,14 @@ window.setDesktopDefender=function(value,failure) {
   }));
 };
 
+// AUD-71: only the host-combined state may show 'Protegido'; an adverse or
+// unknown Defender signal already downgraded it on the host. Unknown or
+// invalid values never upgrade the card.
+window.setDesktopProtection=function(value) {
+  hostProtection=['protegido','atencao','desconhecido'].includes(value)?value:null;
+  renderRules();
+};
+
 // DESK-09E/F: compare only adjacent validated live cycles, never imported history.
 let previousObservation = null;
 function clearObservation(message) {
@@ -805,7 +816,7 @@ window.setDesktopCycle=function(summary) {
     clearObservation('Nova coleta em andamento; comparações anteriores ocultas.');
     clearProtectionPosture('Nova coleta em andamento; revisão anterior oculta.');
     clearTrendDisplay('Nova coleta em andamento; análise de tendências anterior oculta.');
-    snapshot=undefined; snapshotFailure=undefined;
+    snapshot=undefined; snapshotFailure=undefined; hostProtection=null;
     for (const key of Object.keys(groups)) groups[key]=undefined;
     renderSnapshot(); renderRules();
     for (const name of ['Hardware','Software','Events','Startup','NetworkDetails','Defender']) {

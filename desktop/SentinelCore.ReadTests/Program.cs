@@ -471,6 +471,7 @@ try
     SentinelCore.ReadTests.SystemUndoSecurityTests.Run();
     SentinelCore.ReadTests.CleanupTransactionalTests.Run();
     SentinelCore.ReadTests.BackupVersionsTests.Run();
+    SentinelCore.ReadTests.ProtectionStateTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }

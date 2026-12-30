@@ -30,7 +30,7 @@ class DesktopParityTests(unittest.TestCase):
 
     def test_closed_snapshot_projection_contract(self):
         expected = ['Snapshot', 'Environment', 'Security', 'Network', 'Hardware',
-                    'Software', 'Events', 'Startup', 'NetworkDetails', 'Defender']
+                    'Software', 'Events', 'Startup', 'NetworkDetails', 'Defender', 'Protection']
         host = read('MainWindow.xaml.cs')
         js = read('dashboard.js')
         self.assertEqual(re.findall(r'ExecuteScriptAsync\("window\.setDesktop(\w+)\(', host), ['Cycle'] + expected + ['Cycle'])
@@ -52,7 +52,7 @@ class DesktopParityTests(unittest.TestCase):
         self.assertLess(host.index('ReadReport.Create('), host.index('ReadDefender.CollectAsync('))
         self.assertIn('hardwareFailure != "timeout"', host)
         self.assertNotIn('Defender', read('ReadReport.cs'))
-        renderer = js.split('window.setDesktopDefender=function')[1].split('// DESK-08A/B:')[0]
+        renderer = js.split('window.setDesktopDefender=function')[1].split('// AUD-71: only the host-combined')[0]
         self.assertIn('replaceChildren', renderer)
         self.assertNotIn('renderRules', renderer)
         for forbidden in ('InvokeMethod', 'Process.Start', 'Update-MpSignature', 'Set-MpPreference', 'ComputerID'):

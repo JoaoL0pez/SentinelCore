@@ -22,4 +22,4 @@ for(const bad of [null,{...item,timeout:true},{...item,at:'bad'},{...item,durati
 renderProtectionPosture({...item,timeout:true},rules,d);assert.equal(byId('posture-list').children.length,0);assert.match(byId('posture-status').text,/tempo limite/);
 renderProtectionPosture(item,rules,d);clearProtectionPosture('pending');assert.equal(byId('posture-list').children.length,0);assert.equal(byId('posture-overview').text,'pending');
 console.log('PROTECTION_POSTURE_FIXTURES_OK');`;
-vm.runInNewContext(prefix+'\n'+slice('const catalogue =','const stateLabels =')+'\n'+slice('const defenderModes=','function defenderGuidance(')+'\n'+slice('// PROT-04B/05B/06B:','// Supplemental Defender status')+'\n'+fixture,{assert,console});
+vm.runInNewContext(prefix+'\n'+slice('const catalogue =','const stateLabels =')+'\n'+slice('const defenderModes=','function defenderGuidance(')+'\n'+slice('// PROT-04B/05B/06B:','// Supplemental Defender status')+'\n'+fixture,{assert,console,window:{}});
