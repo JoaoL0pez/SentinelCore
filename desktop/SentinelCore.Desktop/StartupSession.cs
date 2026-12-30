@@ -136,6 +136,10 @@ internal sealed class StartupSession : IDisposable
         try { names = StartupPlanBuilder.ValidateSelection(plan, selection); }
         catch (ArgumentException) { return null; }
         var items = names.Select(n => plan.Itens.Single(i => i.Elegivel && i.Nome == n)).ToArray();
+        // DESK-66/AUD-54 defesa em profundidade: plano forjado nao desativa
+        // item protegido pelo catalogo, mesmo marcado elegivel.
+        if (items.Any(i => i.AcaoProposta == "desabilitar" &&
+                StartupIntelligence.IsProtected(i.Nome))) return null;
         var snapshot = new byte[]?[items.Length];
         for (int i = 0; i < items.Length; i++)
         {
