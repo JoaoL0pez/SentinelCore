@@ -20,6 +20,10 @@ namespace SentinelCore.Desktop;
 internal sealed record UpdateCandidate(string Version, string SetupName, string SetupUrl,
     long SetupSize, string? SetupDigest, string SumsUrl, string Notes);
 
+// Instalador baixado e conferido; o hash esperado viaja junto para
+// re-conferencia imediatamente antes da execucao (anti-troca TOCTOU).
+internal sealed record VerifiedSetup(string Path, string Sha256, long Size);
+
 internal static class UpdateProduction
 {
     internal const long MaxSetupBytes = 256L * 1024 * 1024;
@@ -45,8 +49,12 @@ internal static class UpdateProduction
         }
         if (!string.IsNullOrWhiteSpace(informational))
         {
+            var hasBuildMetadata = informational.Contains('+');
             var candidate = "v" + informational.Split('+')[0].Trim();
-            if (UpdateVersion.TryParse(candidate, out var parsed) && parsed.Beta.HasValue)
+            // Prerelease de release e aceita; estavel so sem metadado de
+            // build (build de desenvolvimento 1.0.0+hash nunca e publica).
+            if (UpdateVersion.TryParse(candidate, out var parsed) &&
+                (parsed.Beta.HasValue || !hasBuildMetadata))
                 return parsed.ToString();
         }
         return null;
@@ -71,8 +79,17 @@ internal static class UpdateProduction
     // instalada, com instalador e SHA256SUMS.txt oficiais. Qualquer
     // ambiguidade (duplicado, asset fora do padrao, URL estranha)
     // torna o resultado indisponivel, nunca um palpite.
-    internal static UpdateCandidate? SelectCandidate(ReadOnlyMemory<byte> releasesJson, string installed)
+    internal static UpdateCandidate? SelectCandidate(ReadOnlyMemory<byte> releasesJson, string installed,
+        string? anchor = null)
     {
+        // Ancora anti-replay: piso monotono (maior versao ja instalada
+        // nesta maquina). Ancora ilegivel = recusar, nunca ignorar.
+        UpdateVersion? floor = null;
+        if (anchor is not null)
+        {
+            if (!UpdateVersion.TryParse(anchor, out var parsedAnchor)) return null;
+            floor = parsedAnchor;
+        }
         if (!UpdateVersion.TryParse(installed, out var current) ||
             releasesJson.Length == 0 || releasesJson.Length > 1024 * 1024) return null;
         try
@@ -89,6 +106,10 @@ internal static class UpdateProduction
                 if (!Str(row, "tag_name", out var tag) || !UpdateVersion.TryParse(tag, out var version) ||
                     pre != version.Beta.HasValue || !seen.Add(version)) return null;
                 if (version.CompareTo(current) <= 0) continue; // sem downgrade nem reinstalacao
+                if (floor is UpdateVersion f && version.CompareTo(f) <= 0) continue; // anti-replay
+                // Canal: instalada estavel so recebe estavel; prerelease
+                // pode subir para prerelease maior ou para a estavel.
+                if (!current.Beta.HasValue && version.Beta.HasValue) continue;
                 if (best is not null && UpdateVersion.TryParse(best.Version, out var bestVersion) &&
                     version.CompareTo(bestVersion) <= 0) continue;
                 var setupName = $"SentinelCore-{tag}-Setup-PerUser.exe";
@@ -185,8 +206,44 @@ internal static class UpdateProduction
         return client;
     }
 
+    internal static string AnchorPath() => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "SentinelCore", "atualizador-ancora.txt");
+
+    internal static string? LoadAnchor(string path)
+    {
+        try
+        {
+            if (!File.Exists(path) || new FileInfo(path).Length > 128) return null;
+            var text = File.ReadAllText(path).Trim();
+            return UpdateVersion.TryParse(text, out var v) ? v.ToString() : "invalida";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return "invalida"; }
+    }
+
+    // Grava o piso somente se maior que o atual (monotono); escrita
+    // atomica por temporario + move. Falha de escrita nao bloqueia a
+    // consulta, mas a ancora existente continua valendo.
+    internal static void RecordAnchor(string path, string version)
+    {
+        if (!UpdateVersion.TryParse(version, out var v)) return;
+        var existing = LoadAnchor(path);
+        if (existing is not null && UpdateVersion.TryParse(existing, out var old) &&
+            old.CompareTo(v) >= 0) return;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var temp = path + ".tmp";
+            File.WriteAllText(temp, v.ToString());
+            File.Move(temp, path, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
     internal static async Task<UpdateCandidate?> CheckAsync(string installed, CancellationToken token)
     {
+        var anchor = LoadAnchor(AnchorPath());
+        RecordAnchor(AnchorPath(), installed);
         using var client = Client(redirects: false);
         var uri = new Uri($"https://api.github.com/repos/{UpdateCatalogue.OfficialRepository}/releases?per_page=25&page=1");
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
@@ -196,13 +253,13 @@ internal static class UpdateProduction
             .ConfigureAwait(false);
         if (response.StatusCode != HttpStatusCode.OK) return null;
         var bytes = await ReadBoundedAsync(response, 1024 * 1024, token).ConfigureAwait(false);
-        return bytes is null ? null : SelectCandidate(bytes, installed);
+        return bytes is null ? null : SelectCandidate(bytes, installed, anchor);
     }
 
     // Baixa instalador + SHA256SUMS, confere tamanho e SHA-256 (sums e
     // digest do asset quando presente). Devolve o caminho verificado
     // ou null; parcial divergente e apagado e nada e executado aqui.
-    internal static async Task<string?> DownloadVerifiedAsync(UpdateCandidate candidate,
+    internal static async Task<VerifiedSetup?> DownloadVerifiedAsync(UpdateCandidate candidate,
         string destinationDirectory, CancellationToken token)
     {
         Directory.CreateDirectory(destinationDirectory);
@@ -241,7 +298,7 @@ internal static class UpdateProduction
                     .ToLowerInvariant();
             if (actual != expected) return Cleanup(partial);
             File.Move(partial, final, overwrite: true);
-            return final;
+            return new VerifiedSetup(final, expected, candidate.SetupSize);
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException)
         {
@@ -251,7 +308,24 @@ internal static class UpdateProduction
         }
     }
 
-    private static string? Cleanup(string partial)
+    // Re-conferencia imediatamente antes de executar: tamanho e
+    // SHA-256 de novo. Divergencia apaga o arquivo e recusa.
+    internal static bool ReverifySetup(VerifiedSetup setup)
+    {
+        try
+        {
+            var info = new FileInfo(setup.Path);
+            if (!info.Exists || info.Length != setup.Size) { Cleanup(setup.Path); return false; }
+            string actual;
+            using (var stream = File.OpenRead(setup.Path))
+                actual = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+            if (actual != setup.Sha256) { Cleanup(setup.Path); return false; }
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    private static VerifiedSetup? Cleanup(string partial)
     {
         try { if (File.Exists(partial)) File.Delete(partial); } catch (IOException) { }
         return null;

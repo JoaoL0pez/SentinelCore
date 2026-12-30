@@ -72,9 +72,26 @@ jobs:
       - name: Package portable ZIP
         shell: pwsh
         run: python tools/package_desktop_private.py --permitir-restore --versao $env:SENTINELCORE_VERSION
+      # Pipeline unico: definicao do instalador e SHA256SUMS nascem do
+      # mesmo commit/ZIP deste job. Compilar o instalador (Inno Setup) e
+      # assinar continuam etapas proprias; nada e publicado aqui.
+      - name: Installer definition and checksums from same ZIP
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem "relatorios/desenvolvimento/pacotes-privados/candidate-*/SentinelCore-$env:SENTINELCORE_VERSION-Portable-x64.zip"
+          if (@($zip).Count -ne 1) { throw "Expected exactly one portable ZIP, got $(@($zip).Count)" }
+          $out = Join-Path $zip.Directory.FullName "instalador"
+          python tools/installer_user.py --gerar-local --zip $zip.FullName --saida $out --versao $env:SENTINELCORE_VERSION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $hash = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($zip.Name)" | Out-File -Encoding ascii (Join-Path $zip.Directory.FullName "SHA256SUMS.txt")
       - name: Upload unsigned artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: sentinelcore-unsigned-${{ env.SENTINELCORE_VERSION }}
-          path: relatorios/desenvolvimento/pacotes-privados/candidate-*/SentinelCore-${{ env.SENTINELCORE_VERSION }}-Portable-x64.zip
+          path: |
+            relatorios/desenvolvimento/pacotes-privados/candidate-*/SentinelCore-${{ env.SENTINELCORE_VERSION }}-Portable-x64.zip
+            relatorios/desenvolvimento/pacotes-privados/candidate-*/SHA256SUMS.txt
+            relatorios/desenvolvimento/pacotes-privados/candidate-*/instalador/SentinelCore.iss
+            relatorios/desenvolvimento/pacotes-privados/candidate-*/instalador/MANIFESTO-INSTALADOR.json
           if-no-files-found: error

@@ -224,7 +224,7 @@ def native_read_tests_ok(out, err, allow_previous=False):
     lines, _skipped = normalize_elevated_skips(lines)
     if lines is None:
         return False
-    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923, 926, 942, 945, 947, 959, 966, 971, 972, 973, 988, 1001, 1012, 1025, 1028, 1037, 1046, 1047, 1056, 1067, 1078, 1089, 1098, 1107, 1118, 1129, 1140, 1149, 1160, 1171, 1182, 1193, 1204, 1213, 1226, 1252, 1269, 1278, 1282, 1286) if allow_previous else (1286,)):
+    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923, 926, 942, 945, 947, 959, 966, 971, 972, 973, 988, 1001, 1012, 1025, 1028, 1037, 1046, 1047, 1056, 1067, 1078, 1089, 1098, 1107, 1118, 1129, 1140, 1149, 1160, 1171, 1182, 1193, 1204, 1213, 1226, 1252, 1269, 1278, 1282, 1286, 1291) if allow_previous else (1291,)):
         return False
     for start, summary in ((0, "DESK-03A native: 10 tests passed."),
                            (11, "DESK-03B rules: 10 tests passed."),
@@ -945,10 +945,10 @@ def native_read_tests_ok(out, err, allow_previous=False):
     offset += 10
     if offset == len(lines):
         return allow_previous
-    labels = ('newer official release selected', 'equal and older never selected no downgrade', 'draft ignored highest published wins', 'foreign download url refused', 'malformed asset digest refused', 'sha256sums parsed exact asset only', 'installed version manifest or beta build never dev', 'empty malformed unknown installed unavailable')
-    if lines[offset:offset+9] != [f"PASS: {i:02d}/08 {label}" for i, label in enumerate(labels, 1)] + ['DESK-26 real github updater boundaries: 8 tests passed.']:
+    labels = ('newer official release selected', 'equal and older never selected no downgrade', 'draft ignored highest published wins', 'foreign download url refused', 'malformed asset digest refused', 'sha256sums parsed exact asset only', 'installed version manifest or beta build never dev', 'stable channel never offered prerelease', 'rc upgrades to stable or newer rc', 'anchor floor blocks replay invalid anchor refuses', 'stable informational accepted dev build rejected', 'reverify before execute tamper refused and deleted', 'empty malformed unknown installed unavailable')
+    if lines[offset:offset+14] != [f"PASS: {i:02d}/13 {label}" for i, label in enumerate(labels, 1)] + ['DESK-26 real github updater boundaries: 13 tests passed.']:
         return False
-    offset += 9
+    offset += 14
     if offset == len(lines):
         return allow_previous
     labels = ('closed cache categories scanned old files only', 'recent executable and unlisted names never candidates', 'cache selection moved to quarantine nothing deleted', 'recent executable and personal files untouched', 'cache quarantine manifest per category preserved', 'cache undo restores exact category files', 'cache traversal selection refused', 'unknown cache category refused', 'cache size divergence skipped never moved', 'cache undo traversal session refused')

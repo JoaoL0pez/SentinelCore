@@ -196,6 +196,13 @@ function renderCollectionProgress(rules) {
   bar.setAttribute('aria-valuenow', String(done));
   bar.setAttribute('aria-valuetext', done + ' de ' + total + ' itens verificados');
   byId('collection-progress-fill').style.width = (total ? done * 100 / total : 0) + '%';
+  // Anel luminoso: mesmo progresso real da barra; cor pelo resultado
+  // real dos itens respondidos, sem pontuacao de saude.
+  const worst = rules.some(rule => rule.state === 'critico') ? 'critical'
+    : rules.some(rule => ['atencao', 'elevado'].includes(rule.state)) ? 'attention' : 'ok';
+  notice.dataset.result = phase === 'done' ? worst : '';
+  byId('collection-ring-arc').style.strokeDashoffset = String(150.8 * (1 - (total ? done / total : 0)));
+  text('collection-ring-count', done + '/' + total);
   text('collection-status', phase === 'loading'
     ? 'Analisando seu PC… ' + done + ' de ' + total + ' itens'
     : phase === 'failed' ? 'Não foi possível verificar agora.'
