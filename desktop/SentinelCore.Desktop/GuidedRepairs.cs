@@ -16,7 +16,8 @@ namespace SentinelCore.Desktop;
 internal sealed record GuidedRepair(string Id, string Title, string Description,
     bool Elevated, string Warning);
 internal sealed record GuidedRepairResult(bool Accepted, string State, int? ExitCode,
-    string LogPath, string Verification = "nao-aplicavel");
+    string LogPath, string Verification = "nao-aplicavel",
+    string Retention = "nao-aplicavel", int RetentionRemoved = 0);
 
 internal static class GuidedRepairs
 {
@@ -147,11 +148,17 @@ internal static class GuidedRepairs
             return new(false, "indisponivel", null, "");
         if (repair.Elevated && !DeepCleanup.IsAdministrator())
             return LaunchElevated(repair);
-        var logPath = Path.Combine(logDir,
-            $"{id}-{DateTimeOffset.UtcNow:yyyyMMddHHmmss}.log");
+        // DESK-71: pasta de logs redirecionada (junction) recusa antes
+        // de qualquer comando: o helper elevado nunca escreve log
+        // atraves de redirecionamento plantado.
+        if (RepairLogRetention.PrepareDirectory(logDir) is { } refused)
+            return new(false,
+                refused == "recusada-reparse"
+                    ? "indisponivel-log-redirecionado" : "indisponivel",
+                null, "", Retention: refused);
+        string logPath = "";
         try
         {
-            Directory.CreateDirectory(logDir);
             var log = new StringBuilder();
             log.AppendLine($"SentinelCore reparo guiado {id} {DateTimeOffset.UtcNow:o}");
             int exit = 0;
@@ -192,23 +199,47 @@ internal static class GuidedRepairs
             var (state, verification) = OutcomeFor(id, exit, output.ToString(),
                 postConfirmed);
             log.AppendLine($"resultado={state} verificacao={verification}");
-            File.WriteAllText(logPath, log.ToString(), new UTF8Encoding(false));
-            return new(true, state, exit, logPath, verification);
+            logPath = RepairLogRetention.WriteNewLog(logDir, id,
+                log.ToString(), DateTimeOffset.UtcNow);
+            // Retencao depois do log gravado, preservando o atual; a
+            // falha dela nunca muda o resultado do reparo.
+            var retention = RepairLogRetention.Apply(logDir, logPath);
+            AppendRetentionLine(logPath, retention);
+            return new(true, state, exit, logPath, verification,
+                retention.State, retention.Removed);
         }
         catch (OperationCanceledException)
         {
-            return new(false, "cancelado", null, logPath);
+            return new(false, "cancelado", null, "");
         }
         catch (Exception ex)
         {
+            var retention = new RepairLogRetentionResult("falhou", 0, 0, 0, 1, 0);
             try
             {
-                Directory.CreateDirectory(logDir);
-                File.WriteAllText(logPath, ex.ToString(), new UTF8Encoding(false));
+                logPath = RepairLogRetention.WriteNewLog(logDir, id,
+                    ex.ToString(), DateTimeOffset.UtcNow);
+                retention = RepairLogRetention.Apply(logDir, logPath);
+                AppendRetentionLine(logPath, retention);
             }
-            catch { }
-            return new(false, "indisponivel", null, logPath);
+            catch { logPath = ""; }
+            return new(false, "indisponivel", null, logPath,
+                Retention: retention.State,
+                RetentionRemoved: retention.Removed);
         }
+    }
+
+    private static void AppendRetentionLine(string logPath,
+        RepairLogRetentionResult retention)
+    {
+        try
+        {
+            File.AppendAllText(logPath,
+                $"retencao-logs={retention.State} " +
+                $"removidos={retention.Removed} mantidos={retention.Kept}\n",
+                new UTF8Encoding(false));
+        }
+        catch { /* o estado ja vai no resultado; log nao e presumido */ }
     }
 
     private static GuidedRepairResult LaunchElevated(GuidedRepair repair)
@@ -224,12 +255,38 @@ internal static class GuidedRepairs
             if (process is null) return new(false, "indisponivel", null, "");
             process.WaitForExit();
             var logDir = LogDirectory() ?? "";
-            var latest = Directory.Exists(logDir)
-                ? Directory.GetFiles(logDir, repair.Id + "-*.log")
-                    .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault() ?? ""
-                : "";
+            // DESK-71: log mais recente so pelo nome fechado e arquivo
+            // regular (nada de glob seguindo nome plantado/reparse).
+            var latest = "";
+            if (Directory.Exists(logDir) &&
+                RepairLogRetention.PrepareDirectory(logDir) is null)
+            {
+                latest = Directory.GetFiles(logDir)
+                    .Where(f => RepairLogRetention.IsLogName(
+                            Path.GetFileName(f), out _) &&
+                        Path.GetFileName(f).StartsWith(
+                            repair.Id + "-", StringComparison.Ordinal) &&
+                        (File.GetAttributes(f) &
+                         (FileAttributes.Directory |
+                          FileAttributes.ReparsePoint)) == 0)
+                    .OrderByDescending(f =>
+                    {
+                        RepairLogRetention.IsLogName(
+                            Path.GetFileName(f), out var stamp);
+                        return stamp;
+                    })
+                    .FirstOrDefault() ?? "";
+            }
             var (state, verification) = FromHelperExit(process.ExitCode);
-            return new(true, state, process.ExitCode, latest, verification);
+            // O helper ja aplicou a retencao; reaplicar aqui (idempotente,
+            // preservando o log atual) traz o estado honesto para a
+            // superficie sem mudar o resultado do reparo.
+            var retention = logDir.Length > 0
+                ? RepairLogRetention.Apply(logDir,
+                    latest.Length > 0 ? latest : null)
+                : new RepairLogRetentionResult("falhou", 0, 0, 0, 1, 0);
+            return new(true, state, process.ExitCode, latest, verification,
+                retention.State, retention.Removed);
         }
         catch { return new(false, "uac-recusado-ou-indisponivel", null, ""); }
     }

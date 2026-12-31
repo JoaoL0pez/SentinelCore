@@ -417,13 +417,17 @@ internal sealed class AdvancedMaintenanceWindow : Window
                         GuidedRepairs.Run(repair.Id, token), token);
                     ActionHistory.RecordProduction("reparo", repair.Id,
                         result.State, result.LogPath);
-                    repairOut.Text = result.Accepted
+                    var retentionNote = RepairLogRetention.Describe(
+                        new RepairLogRetentionResult(result.Retention,
+                            result.RetentionRemoved, 0, 0, 0, 0));
+                    repairOut.Text = (result.Accepted
                         ? result.State == "verificado"
                             ? $"{repair.Title}: verificado (código {result.ExitCode}). " +
                               $"Log: {result.LogPath}."
                             : $"{repair.Title}: {result.State} (código {result.ExitCode}). " +
                               $"Log: {result.LogPath}. Teste o sintoma; isso não prova correção."
-                        : $"{repair.Title}: {result.State}. Nada foi presumido.";
+                        : $"{repair.Title}: {result.State}. Nada foi presumido.")
+                        + (retentionNote.Length > 0 ? " " + retentionNote : "");
                 }, repairOut);
             };
         }

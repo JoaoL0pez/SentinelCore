@@ -474,6 +474,7 @@ try
     SentinelCore.ReadTests.ProtectionStateTests.Run();
     SentinelCore.ReadTests.StartupRepairProofTests.Run();
     SentinelCore.ReadTests.SingleInstanceTests.Run();
+    SentinelCore.ReadTests.RepairLogRetentionTests.Run();
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
