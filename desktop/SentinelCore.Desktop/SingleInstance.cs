@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -107,9 +108,25 @@ internal sealed class SingleInstanceGuard : IDisposable
 // um conteudo inteiro, nunca mistura. Falha remove o temporario.
 internal static class AtomicTextFile
 {
+    // Escritas concorrentes no mesmo destino: o move por cima no
+    // Windows recusa com acesso negado se outro move esta em curso.
+    // Trava por caminho dentro do processo serializa os escritores
+    // daqui; a repeticao curta cobre outro processo (helper/agendado).
+    private static readonly ConcurrentDictionary<string, object> Gates =
+        new(StringComparer.OrdinalIgnoreCase);
+
     internal static void WriteAllText(string path, string text, Encoding? encoding = null)
     {
-        var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
+        var fullPath = Path.GetFullPath(path);
+        lock (Gates.GetOrAdd(fullPath, static _ => new object()))
+        {
+            WriteLocked(fullPath, text, encoding);
+        }
+    }
+
+    private static void WriteLocked(string path, string text, Encoding? encoding)
+    {
+        var directory = Path.GetDirectoryName(path)!;
         Directory.CreateDirectory(directory);
         var temp = Path.Combine(directory,
             ".sentinelcore-" + Guid.NewGuid().ToString("N") + ".tmp");
@@ -123,7 +140,19 @@ internal static class AtomicTextFile
                 writer.Flush();
                 stream.Flush(flushToDisk: true);
             }
-            File.Move(temp, path, overwrite: true);
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    File.Move(temp, path, overwrite: true);
+                    return;
+                }
+                catch (Exception ex) when (attempt < 20
+                    && ex is IOException or UnauthorizedAccessException)
+                {
+                    Thread.Sleep(25);
+                }
+            }
         }
         catch
         {
