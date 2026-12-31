@@ -510,7 +510,10 @@ html[data-effects="balanced"] .collection-notice[data-state="loading"] .ring-orb
 html[data-effects="static"] .ring-orbit,html[data-paused="true"] .ring-orbit { animation:none !important; }
 @media(prefers-reduced-motion:reduce) { .ring-orbit { animation:none !important; } .collection-ring .ring-arc { transition:none !important; } }
 @media(forced-colors:active) { .collection-ring .ring-track { stroke:CanvasText; }
-  .collection-ring .ring-arc { stroke:Highlight; filter:none; } .collection-ring .ring-orbit::after { background:CanvasText; box-shadow:none; } }
+  .collection-ring .ring-arc { stroke:Highlight; filter:none; } .collection-ring .ring-orbit::after { background:CanvasText; box-shadow:none; }
+  .collection-ring .ring-orbit { animation:none !important; } .collection-ring .ring-count { color:CanvasText; } }
+@media(prefers-contrast:more) { .collection-ring .ring-arc { filter:none; }
+  .collection-ring .ring-orbit { animation:none !important; } }
 @media(max-width:640px) { .collection-ring,.collection-ring svg { width:44px; height:44px; } .collection-ring .ring-count { font-size:11px; } }
 /* DESK-63 logo viva: identidade orbital aprovada, respiro lento do
    diamante e giro discreto da orbita. So transform/opacity, sem animar
