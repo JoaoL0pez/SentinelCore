@@ -28,8 +28,8 @@ def archive_name(version=None):
     return 'SentinelCore-{}-Portable-x64.zip'.format(version) if version else ARCHIVE
 MAX_BYTES = 512 * 1024 * 1024
 MAX_FILES = 2048
-# Preserve only known root notice names supplied by the runtime; completeness needs rights review.
-NOTICE_NAMES = {'license.txt', 'third-party-notices.txt', 'thirdpartynotices.txt'}
+# Preserve only known root notice names supplied by the publish tree.
+NOTICE_NAMES = {'license.txt', 'notice.txt', 'third-party-notices.txt', 'thirdpartynotices.txt'}
 MANIFEST = 'MANIFESTO.json'
 README = 'LEIA-ME.txt'
 NOTICES = 'AVISOS-DE-TERCEIROS.txt'
@@ -143,9 +143,66 @@ def sha256_file(path):
         return sha256_stream(stream)
 
 
+# DESK-72: closed third-party inventory (docs/LICENCAS_TERCEIROS.md). Each
+# redistributed component maps to the license its own package declares
+# (nuspec expression or LICENSE file) and to the verbatim texts vendored
+# under docs/licencas-terceiros/ (byte-exact, hash in the inventory).
+# An unknown component, or a version different from the vendored text,
+# refuses packaging instead of shipping an uninventoried license.
+LICENSE_TEXTS = 'docs/licencas-terceiros'
+KNOWN_COMPONENTS = {
+    'microsoft.web.webview2': ('1.0.4314.35', 'BSD-3-Clause (LICENSE.txt do pacote)',
+        ('webview2-1.0.4314.35-LICENSE.txt', 'webview2-1.0.4314.35-NOTICE.txt')),
+    'system.management': ('10.0.15', 'MIT (expressao do nuspec)', ()),
+    'system.codedom': ('10.0.15', 'MIT (expressao do nuspec)', ()),
+    'runtimepack.microsoft.netcore.app.runtime.win-x64': ('10.0.16',
+        'MIT (expressao do nuspec)',
+        ('dotnet-runtime-10.0.16-LICENSE.txt',
+         'dotnet-runtime-10.0.16-THIRD-PARTY-NOTICES.txt')),
+    'runtimepack.microsoft.windowsdesktop.app.runtime.win-x64': ('10.0.16',
+        'MIT (expressao do nuspec)',
+        ('windowsdesktop-runtime-10.0.16-LICENSE.txt',)),
+}
+# Reference assemblies of the WebView2 package share its license/version.
+KNOWN_ALIASES = {'microsoft.web.webview2.core': 'microsoft.web.webview2',
+                 'microsoft.web.webview2.winforms': 'microsoft.web.webview2',
+                 'microsoft.web.webview2.wpf': 'microsoft.web.webview2'}
+# System.CodeDom.dll is redistributed (transitive of System.Management)
+# but absent from deps.json libraries; detect it by the shipped file.
+KNOWN_FILES = {'system.codedom.dll': ('system.codedom', '10.0.15')}
+MIT_MICROSOFT = """The MIT License (MIT)
+
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE."""
+
+
+def _vendored_text(name):
+    path = ROOT / LICENSE_TEXTS / name
+    if not path.is_file() or path.is_symlink():
+        raise ValueError('Vendored license text missing: ' + name)
+    return path.read_bytes().decode('utf-8').replace('\r\n', '\n').strip('\n')
+
+
 def notices_text(entries, version=None):
-    """Deterministic third-party notices from deps.json; completeness is SEC-01A."""
-    components = []
+    """Deterministic third-party notices; unknown components refuse (DESK-72)."""
+    components, found = [], {}
     deps = dict(entries).get('SentinelCore.deps.json', b'')
     try:
         libraries = json.loads(deps).get('libraries', {})
@@ -154,8 +211,26 @@ def notices_text(entries, version=None):
     if isinstance(libraries, dict):
         for key in sorted(libraries):
             info = libraries[key] if isinstance(libraries[key], dict) else {}
-            if info.get('type') != 'project':
-                components.append('- {} ({})'.format(key, info.get('type', 'desconhecido')))
+            if info.get('type') == 'project':
+                continue
+            components.append('- {} ({})'.format(key, info.get('type', 'desconhecido')))
+            name, _, found_version = key.rpartition('/')
+            found[KNOWN_ALIASES.get(name.lower(), name.lower())] = found_version
+    for name, _ in entries:
+        known = KNOWN_FILES.get(name.rsplit('/', 1)[-1].lower())
+        if known and known[0] not in found:
+            found[known[0]] = known[1]
+            components.append('- {} (transitivo, arquivo {})'.format(
+                known[0], name.rsplit('/', 1)[-1]))
+    unknown = sorted(set(found) - set(KNOWN_COMPONENTS))
+    if unknown:
+        raise ValueError('Third-party component not inventoried (DESK-72): '
+                         + ', '.join(unknown))
+    for name, found_version in sorted(found.items()):
+        expected = KNOWN_COMPONENTS[name][0]
+        if found_version != expected:
+            raise ValueError('Third-party version not inventoried (DESK-72): '
+                             '{} {} (inventariado {})'.format(name, found_version, expected))
     preserved = sorted(name for name, _ in entries if name.lower() in NOTICE_NAMES)
     lines = [
         'SentinelCore - avisos de terceiros ({})'.format(version or 'pacote privado, nao publicado'),
@@ -164,18 +239,35 @@ def notices_text(entries, version=None):
         'SentinelCore.deps.json:',
         *(components or ['- nenhum componente declarado no deps.json']),
         '',
+        'Inventario completo e verificavel: docs/LICENCAS_TERCEIROS.md no',
+        'repositorio. Licenca de cada componente, conforme o proprio pacote:',
+    ]
+    for name in sorted(found):
+        expected, license_id, _ = KNOWN_COMPONENTS[name]
+        lines.append('- {} {}: {}'.format(name, expected, license_id))
+    lines += [
+        '',
         'O Microsoft Edge WebView2 Runtime (Evergreen) NAO esta neste pacote:',
         'e pre-requisito externo, nao baixado, instalado nem verificado.',
         '',
         'Arquivos de aviso originais do publish preservados neste pacote: '
         + (', '.join(preserved) if preserved else 'nenhum'),
         '',
-        'Os textos integrais de licenca dos componentes nao estao incluidos',
-        'nesta geracao; a completude dos avisos e a revisao de',
-        'direitos (SEC-01A) sao pre-requisito de qualquer distribuicao.',
+        'A revisao de direitos herdados (SEC-01A) e pre-requisito de',
+        'qualquer distribuicao das porcoes herdadas; estes avisos cobrem',
+        'somente os componentes de terceiros listados acima.',
         ('Beta publica nao assinada; confira hashes na release.' if version else 'Este pacote nao e para distribuicao.'),
-        '',
     ]
+    texts = []
+    if any(not KNOWN_COMPONENTS[name][2] for name in found):
+        texts.append(('MIT - System.Management/System.CodeDom '
+                      '(titular conforme o nuspec dos pacotes)', MIT_MICROSOFT))
+    for name in sorted(found):
+        for vendored in KNOWN_COMPONENTS[name][2]:
+            texts.append((vendored, _vendored_text(vendored)))
+    for title, text in texts:
+        lines += ['', '=' * 72, title, '=' * 72, '', text]
+    lines.append('')
     return '\n'.join(lines).encode('utf-8')
 
 

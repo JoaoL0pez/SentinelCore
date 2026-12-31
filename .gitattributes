@@ -7,3 +7,6 @@
 
 # SVG da marca: bytes LF exatos, sem conversao (hash de proveniencia)
 *.svg -text diff
+
+# Textos de licenca de terceiros vendorizados: bytes exatos do pacote (hash no inventario)
+docs/licencas-terceiros/*.txt -text diff
