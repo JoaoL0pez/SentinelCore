@@ -1,5 +1,27 @@
 # Roadmap — SentinelCore
 
+## Estado e pendências — DESK-73 (31/12/2026)
+
+`main` com os PRs #4–#14 mergeados (DESK-64 a DESK-72 e AUD-71;
+suíte Python de 856 testes na DESK-72). Nenhuma release nova saiu
+desses merges: o download atual continua a prerelease
+**v0.1.0-rc.7** (RC7), não assinada (*unsigned*), e a estável
+v0.1.0 não foi lançada. Estado detalhado em
+[`docs/ESTADO_ATUAL.md`](docs/ESTADO_ATUAL.md).
+
+| Pendência | Dono / próximo passo | Bloqueia |
+|---|---|---|
+| Private Vulnerability Reporting (PVR) não ativado | Mantenedor: GitHub **Settings → Security → Advanced Security → Enable**; depois atualizar o `SECURITY.md` (hoje: canal privado não confirmado) | Canal privado de relato de vulnerabilidade |
+| Homologação interativa da janela única (foco, alto contraste, Narrator, DPI, temas) | Sessão interativa registrada | Janela única virar padrão (flag desligada; homologação interativa pendente) |
+| Fixture elevada real (usuário comum, administrador distinto, UAC) | Sessão elevada controlada | Flag da janela única virar padrão |
+| SignPath aguardando resposta | Aguardar retorno; nada assinado | Binários assinados / decisão de lançar sem assinar |
+| SEC-01A sem fechamento jurídico | Sem fechamento registrado; silêncio não é autorização | Fechamento jurídico da proveniência |
+| Estável v0.1.0 não lançada | Assinatura ou decisão expressa do mantenedor | Release estável (hoje só a RC7 prerelease) |
+
+As seções abaixo são planejamento/histórico preservados; onde
+disserem “candidato/pendente” de item já mergeado nos PRs #4–#14,
+vale a tabela acima e o topo de `docs/ESTADO_ATUAL.md`.
+
 Planejamento proposto em 30/11/2026, sem compromisso de datas. Versões posteriores dependem de homologação e licença. Base atual: StationCare 2.0.0.
 
 ## Primeira beta pública — prioridade revista em 09/12/2026
