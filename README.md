@@ -222,7 +222,11 @@ prove that software is safe.
 ## Licença e créditos
 
 O SentinelCore é distribuído sob a licença **Apache-2.0**
-([`LICENSE`](LICENSE), [`NOTICE`](NOTICE)).
+([`LICENSE`](LICENSE), [`NOTICE`](NOTICE)). Os componentes de terceiros
+redistribuídos no pacote (WebView2 SDK, runtime .NET etc.) e suas
+licenças estão inventariados em
+[`docs/LICENCAS_TERCEIROS.md`](docs/LICENCAS_TERCEIROS.md), com os textos
+integrais também no `AVISOS-DE-TERCEIROS.txt` dentro do ZIP/instalador.
 
 O aplicativo desktop atual é desenvolvimento do mantenedor. Dois projetos
 anteriores de terceiros foram consultados como referência de ideia e
