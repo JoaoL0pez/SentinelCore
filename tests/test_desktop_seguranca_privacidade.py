@@ -85,7 +85,9 @@ class SegurancaPrivacidadeTests(unittest.TestCase):
         self.assertIn("5 versões completas + 1 parcial", self.privacy)
         self.assertIn("MaxAlertsStored = 50", self.code)
         self.assertIn("últimos 50", self.privacy)
-        self.assertIn("Sem rotação automática", self.privacy)
+        self.assertIn("MaxLogs = 20", self.code)
+        self.assertIn("últimos 20 logs / 8 MiB", self.privacy)
+        self.assertNotIn("Sem rotação automática", self.privacy)
         self.assertIn("Desinstalar não apaga", self.privacy)
 
     def test_readme_aponta_e_nao_diverge(self):

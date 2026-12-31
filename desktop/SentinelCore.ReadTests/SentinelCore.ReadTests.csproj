@@ -61,6 +61,7 @@
     <Compile Include="../SentinelCore.Desktop/StartupIntelligence.cs" Link="StartupIntelligence.cs" />
     <Compile Include="../SentinelCore.Desktop/SystemAudit.cs" Link="SystemAudit.cs" />
     <Compile Include="../SentinelCore.Desktop/GuidedRepairs.cs" Link="GuidedRepairs.cs" />
+    <Compile Include="../SentinelCore.Desktop/RepairLogRetention.cs" Link="RepairLogRetention.cs" />
     <Compile Include="../SentinelCore.Desktop/AntivirusExtras.cs" Link="AntivirusExtras.cs" />
     <Compile Include="../SentinelCore.Desktop/ActionHistory.cs" Link="ActionHistory.cs" />
     <Compile Include="../SentinelCore.Desktop/ScheduledMaintenance.cs" Link="ScheduledMaintenance.cs" />

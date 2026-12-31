@@ -224,7 +224,7 @@ def native_read_tests_ok(out, err, allow_previous=False):
     lines, _skipped = normalize_elevated_skips(lines)
     if lines is None:
         return False
-    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923, 926, 942, 945, 947, 959, 966, 971, 972, 973, 988, 1001, 1012, 1025, 1028, 1037, 1046, 1047, 1056, 1067, 1078, 1089, 1098, 1107, 1118, 1129, 1140, 1149, 1160, 1171, 1182, 1193, 1204, 1213, 1226, 1252, 1269, 1278, 1282, 1286, 1291, 1309, 1322, 1335, 1348, 1359) if allow_previous else (1359,)):
+    if err.strip() or len(lines) not in ((202, 213, 224, 233, 260, 285, 310, 317, 333, 342, 351, 366, 375, 382, 391, 400, 407, 416, 429, 437, 446, 455, 464, 473, 480, 489, 494, 505, 514, 523, 536, 549, 562, 571, 584, 595, 608, 623, 634, 649, 660, 673, 684, 695, 708, 721, 734, 747, 758, 772, 785, 794, 807, 818, 831, 835, 836, 850, 855, 868, 872, 888, 906, 923, 926, 942, 945, 947, 959, 966, 971, 972, 973, 988, 1001, 1012, 1025, 1028, 1037, 1046, 1047, 1056, 1067, 1078, 1089, 1098, 1107, 1118, 1129, 1140, 1149, 1160, 1171, 1182, 1193, 1204, 1213, 1226, 1252, 1269, 1278, 1282, 1286, 1291, 1309, 1322, 1335, 1348, 1359, 1370) if allow_previous else (1370,)):
         return False
     for start, summary in ((0, "DESK-03A native: 10 tests passed."),
                            (11, "DESK-03B rules: 10 tests passed."),
@@ -1090,7 +1090,13 @@ def native_read_tests_ok(out, err, allow_previous=False):
     if offset == len(lines):
         return allow_previous
     labels = ('first instance acquires the guard', 'second instance is refused while first lives', 'second instance signals the existing window to come forward', 'guard is reacquirable after the first instance exits', 'atomic write creates the target with exact content', 'planted fixed-name temp is never used or overwritten', 'atomic write overwrites with exact new content', 'no unpredictable temp is left behind after success', 'concurrent atomic writes never mix contents', 'concurrent atomic writes leave no temp behind')
-    return lines[offset:] == [f"PASS: {i:02d}/10 {label}" for i, label in enumerate(labels, 1)] + ['DESK-68 single instance atomic temp: 10 tests passed.']
+    if lines[offset:offset+11] != [f"PASS: {i:02d}/10 {label}" for i, label in enumerate(labels, 1)] + ['DESK-68 single instance atomic temp: 10 tests passed.']:
+        return False
+    offset += 11
+    if offset == len(lines):
+        return allow_previous
+    labels = ('closed log name catalog id valid stamp only', 'count cap keeps current oldest plus newest predictable', 'byte cap keeps newest within eight mebibytes', 'current log never deleted even above byte cap', 'foreign and folder log untouched partial declared', 'junction log directory refused target untouched', 'junction with log name skipped target untouched', 'readonly overflow partial honest others removed', 'same second write never overwrites closed suffix name', 'missing directory ok describe honest repair unaffected')
+    return lines[offset:] == [f"PASS: {i:02d}/10 {label}" for i, label in enumerate(labels, 1)] + ['DESK-71 repair log retention: 10 tests passed.']
 
 
 def git_value(root, *args):

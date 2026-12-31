@@ -736,7 +736,9 @@ class ValidationTests(unittest.TestCase):
                          [f'PASS: {i:02d}/12 {label}' for i, label in enumerate(('protected antivirus HKCU disable blocked in plan', 'protected sync HKCU disable blocked in plan', 'unprotected HKCU entry remains eligible', 'protected entry re-enable remains eligible', 'forged plan protected disable refused session nothing written', 'protected catalog and impact labelled category not measured', 'repair exit zero alone completed without proof never verified', 'network reset awaits restart declared', 'sfc verified only on tool verdict phrase unknown stays unproven', 'dism check verified only no corruption phrase', 'service repair post condition confirmed or failure', 'helper exit codes and locale independent service state'), 1)] +
                          ['DESK-66 startup protected repair proof: 12 tests passed.'] +
                          [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('first instance acquires the guard', 'second instance is refused while first lives', 'second instance signals the existing window to come forward', 'guard is reacquirable after the first instance exits', 'atomic write creates the target with exact content', 'planted fixed-name temp is never used or overwritten', 'atomic write overwrites with exact new content', 'no unpredictable temp is left behind after success', 'concurrent atomic writes never mix contents', 'concurrent atomic writes leave no temp behind'), 1)] +
-                         ['DESK-68 single instance atomic temp: 10 tests passed.']) + "\n"
+                         ['DESK-68 single instance atomic temp: 10 tests passed.'] +
+                         [f'PASS: {i:02d}/10 {label}' for i, label in enumerate(('closed log name catalog id valid stamp only', 'count cap keeps current oldest plus newest predictable', 'byte cap keeps newest within eight mebibytes', 'current log never deleted even above byte cap', 'foreign and folder log untouched partial declared', 'junction log directory refused target untouched', 'junction with log name skipped target untouched', 'readonly overflow partial honest others removed', 'same second write never overwrites closed suffix name', 'missing directory ok describe honest repair unaffected'), 1)] +
+                         ['DESK-71 repair log retention: 10 tests passed.']) + "\n"
 
     def test_desk14b_ledgers(self):
         output = self.native_output()
@@ -975,7 +977,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17a_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 453]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 464]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1037,7 +1039,7 @@ class ValidationTests(unittest.TestCase):
     def test_desk17c_ledgers(self):
         output = self.native_output()
         total = len(output.splitlines())
-        previous = "\n".join(output.splitlines()[:total - 386]) + "\n"
+        previous = "\n".join(output.splitlines()[:total - 397]) + "\n"
         self.assertTrue(v.native_read_tests_ok(previous, "", allow_previous=True))
         self.assertFalse(v.native_read_tests_ok(previous, ""))
         self.assertTrue(v.native_read_tests_ok(output, ""))
@@ -1771,7 +1773,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1240)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1250)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:333])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 299)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:317])
@@ -1818,7 +1820,7 @@ class ValidationTests(unittest.TestCase):
 
     def test_elevated_skip_declared_counted_and_exact(self):
         output = self.elevated_skip_output()
-        self.assertEqual(len(output.splitlines()), 1359)
+        self.assertEqual(len(output.splitlines()), 1370)
         self.assertTrue(v.native_read_tests_ok(output, ""))
         normalized, skipped = v.normalize_elevated_skips(output.splitlines())
         self.assertEqual(skipped, 144)
@@ -2153,7 +2155,7 @@ class ValidationTests(unittest.TestCase):
         r = self.execute()
         r["etapas"].append(dict(id="desktop_read_tests", status="aprovado", codigo_saida=0,
                                  stdout=self.native_output(), stderr=""))
-        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1240)
+        self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 1250)
         r["etapas"][-1]["stdout"] = "\n".join(self.native_output().splitlines()[:351])
         self.assertEqual(v.report_counts(r)["testes_em_etapas_aprovadas"]["C#"], 315)
 
