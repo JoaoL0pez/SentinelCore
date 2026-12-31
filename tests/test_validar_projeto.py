@@ -1518,10 +1518,11 @@ class ValidationTests(unittest.TestCase):
                       "SmartScreen", "Não desative o SmartScreen",
                       "sem telemetria"):
             self.assertIn(token, readme)
-        # Draft only: root README untouched, no license/notices/contributing
-        # or security policy published by this preparation step.
-        for absent in ("CONTRIBUTING.md", "SECURITY.md"):
-            self.assertFalse((root / absent).exists(), absent)
+        # Draft only at DESK-20C time; DESK-69 later added an honest
+        # SECURITY.md (no unconfirmed private channel promised).
+        self.assertFalse((root / "CONTRIBUTING.md").exists())
+        self.assertIn("não está confirmado como ativado",
+                      (root / "SECURITY.md").read_text(encoding="utf-8"))
 
     def test_desk20d_limited_release_declaration_conditional(self):
         root = Path(__file__).resolve().parents[1]
@@ -1535,9 +1536,10 @@ class ValidationTests(unittest.TestCase):
                       "sem prometer recolher cópias já distribuídas",
                       "Previsão Windows: 1.962 testes"):
             self.assertIn(token, evidence)
-        # Conditional declaration only: nothing published/licensed/signed.
-        for absent in ("CONTRIBUTING.md", "SECURITY.md"):
-            self.assertFalse((root / absent).exists(), absent)
+        # Conditional declaration only at DESK-20D time; SECURITY.md
+        # arrived later via DESK-69, CONTRIBUTING.md still absent.
+        self.assertFalse((root / "CONTRIBUTING.md").exists())
+        self.assertTrue((root / "SECURITY.md").exists())
 
     def test_desk15b01_concurrent_dispose_deterministic(self):
         root = Path(__file__).resolve().parents[1]
