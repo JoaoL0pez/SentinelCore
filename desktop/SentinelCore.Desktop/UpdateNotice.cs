@@ -111,10 +111,7 @@ internal static class UpdateNotice
         {
             var directory = Path.GetDirectoryName(path);
             if (string.IsNullOrEmpty(directory)) return false;
-            Directory.CreateDirectory(directory);
-            var temp = path + ".tmp";
-            File.WriteAllText(temp, Serialize(prefs));
-            File.Move(temp, path, overwrite: true);
+            AtomicTextFile.WriteAllText(path, Serialize(prefs));
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -48,11 +48,8 @@ internal static class AntivirusExtras
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var temp = path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(items.Take(256),
+            AtomicTextFile.WriteAllText(path, JsonSerializer.Serialize(items.Take(256),
                 new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
-            File.Move(temp, path, true);
             return true;
         }
         catch { return false; }

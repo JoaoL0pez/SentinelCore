@@ -239,10 +239,7 @@ internal static class UpdateProduction
             old.CompareTo(v) >= 0) return;
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var temp = path + ".tmp";
-            File.WriteAllText(temp, v.ToString());
-            File.Move(temp, path, overwrite: true);
+            AtomicTextFile.WriteAllText(path, v.ToString());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }

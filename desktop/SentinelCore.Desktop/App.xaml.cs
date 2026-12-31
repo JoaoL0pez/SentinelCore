@@ -5,6 +5,14 @@ namespace SentinelCore.Desktop;
 
 public partial class App : Application
 {
+    private SingleInstanceGuard? _singleInstance;
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _singleInstance?.Dispose();
+        base.OnExit(e);
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         // DESK-25 elevated helper: fixed closed-catalog service action only,
@@ -96,7 +104,24 @@ public partial class App : Application
             new AntivirusWindow(null, CancellationToken.None, false, e.Args[1]).Show();
             return;
         }
-        new MainWindow().Show();
+        // DESK-68/AUD-15: janela principal unica por sessao. A segunda
+        // abertura traz a existente para a frente e encerra sem janela.
+        var main = new MainWindow();
+        _singleInstance = SingleInstanceGuard.TryAcquire(() =>
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (main.WindowState == WindowState.Minimized)
+                    main.WindowState = WindowState.Normal;
+                main.Show();
+                main.Activate();
+                main.Focus();
+            }));
+        if (_singleInstance is null)
+        {
+            Shutdown(0);
+            return;
+        }
+        main.Show();
     }
 }
 
