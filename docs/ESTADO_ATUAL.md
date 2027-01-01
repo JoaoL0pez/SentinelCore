@@ -1,3 +1,46 @@
+# Estado atual — DESK-73 estado/roadmap e pendência do PVR (31/12/2026)
+
+Registro documental sobre a `main` com os PRs #4–#14 mergeados
+(anel luminoso + atualizador + pipeline único, DESK-64 limpeza
+transacional, DESK-65 backup por versões, AUD-71 “Protegido” com
+sinal do Defender, DESK-66 startup/reparos com prova, DESK-67 erros
+amigáveis/cancelamento do atualizador, DESK-68 instância única/
+temporários, DESK-69 `SECURITY.md`/privacidade, DESK-70 baseline de
+performance somente medição, DESK-71 retenção de logs de reparos e
+DESK-72 inventário de licenças de terceiros). Suíte Python de
+**856 testes na DESK-72** (contagem anterior a este registro
+documental). Integrado não é validado nem autorizado para execução
+real; nenhuma release nova saiu desses merges.
+
+Pendências e limites vigentes, sem maquiagem:
+
+- **Private Vulnerability Reporting (PVR) não ativado** — pendência
+  do mantenedor, ação dele na interface do GitHub:
+  **Settings → Security → Advanced Security → Enable**
+  (*Private vulnerability reporting*). Enquanto não ativar, o
+  `SECURITY.md` segue honesto: canal privado **não confirmado**
+  como ativado, nenhum e-mail inventado; o caminho atual é issue
+  curta sem detalhe explorável pedindo canal privado. Quando o PVR
+  for ativado, atualizar o `SECURITY.md` para apontar o canal
+  privado e registrar aqui.
+- **Janela única atrás de flag desligada**: a flag da janela única
+  segue desligada (não é o padrão); homologação interativa
+  (foco, alto contraste, Narrator, DPI, temas) e fixture elevada
+  real (usuário comum, administrador distinto, UAC) pendentes
+  antes de a flag virar padrão.
+- **SignPath aguardando**: candidatura à assinatura aguardando
+  resposta; nada assinado, binários sem Authenticode.
+- **SEC-01A sem fechamento jurídico**: legado removido da árvore
+  atual e créditos mantidos, mas sem fechamento jurídico; silêncio
+  de terceiros não é autorização.
+- **Download atual é a prerelease v0.1.0-rc.7** (RC7), não assinada
+  (*unsigned*); a versão estável v0.1.0 **não foi lançada**. Quem
+  baixa hoje recebe a RC7, não o conteúdo mergeado depois dela.
+
+As seções abaixo são o histórico anterior, preservado como estava;
+onde uma seção antiga disser “candidato/sem merge” de algo já
+mergeado nos PRs #4–#14, vale este registro de topo.
+
 # Estado atual — DESK-64 limpeza/quarentena transacional (candidato, 30/12/2026)
 
 Sobre a main `fdbe089` (anel luminoso + atualizador estável + pipeline
