@@ -1,5 +1,43 @@
 # Roadmap — SentinelCore
 
+## Estado e pendências — DESK-79 (02/01/2027)
+
+Registro documental datado de 02/01/2027. `main` pública em
+`556f95636423bcf50abb41afe698cbc61990f182`, com os PRs #4–#19
+mergeados. Merges mais recentes: **PR #15 DESK-73**
+(estado/roadmap e pendência do PVR, 859 testes), **PR #16 DESK-74**
+(acessibilidade do anel, 866 testes), **PR #17 DESK-75** (SDK .NET
+10.0 via `global.json`, 872 testes), **PR #18 DESK-76** (Node 22
+fixado no CI, 877 testes) e **PR #19 DESK-77** (lockfile NuGet,
+884 testes; tree da `main` pós-merge
+`d2fbbd4a4dada7e38df681d0468d7a3ec89a222d`). A **DESK-78** (pin do
+Inno Setup 6.7.3) está validada no Windows 5/5, suíte de 893
+testes, revisão cruzada sem bloqueador, em branch publicada
+`desk78-inno-setup-pin` (head
+`d4ffa067699207aa5a90ea2c30681a9c858e2704`, tree
+`374fbc8f1a1a6168d7c642b3b9c53217ac3d4aa0`), **aguardando PR, sem
+merge** nesta data; próximo passo é o PR da DESK-78 primeiro e só
+depois este registro DESK-79 sobre a `main` pós-merge, conferindo a
+tree. Nenhuma release nova saiu desses merges: o download atual
+continua a prerelease **v0.1.0-rc.7** (RC7), não assinada
+(*unsigned*), e a estável v0.1.0 não foi lançada. Estado detalhado
+em [`docs/ESTADO_ATUAL.md`](docs/ESTADO_ATUAL.md).
+
+| Pendência | Dono / próximo passo | Bloqueia |
+|---|---|---|
+| DESK-78 aguardando PR (branch publicada, sem merge) | Abrir o PR da DESK-78 primeiro; DESK-79 só depois, sobre a `main` pós-merge conferindo a tree | Merge do pin do Inno Setup 6.7.3 e deste registro |
+| Private Vulnerability Reporting (PVR) não ativado | Mantenedor: GitHub **Settings → Security → Advanced Security → Enable**; depois atualizar o `SECURITY.md` (hoje: canal privado não confirmado) | Canal privado de relato de vulnerabilidade |
+| Homologação interativa da janela única (foco, alto contraste, Narrator, DPI, temas) | Sessão interativa registrada | Janela única virar padrão (flag desligada; homologação interativa pendente) |
+| Fixture elevada real (usuário comum, administrador distinto, UAC) | Sessão elevada controlada | Flag da janela única virar padrão |
+| SignPath aguardando resposta | Aguardar retorno; nada assinado | Binários assinados / decisão de lançar sem assinar |
+| SEC-01A sem fechamento jurídico | Sem fechamento registrado; silêncio não é autorização | Fechamento jurídico da proveniência |
+| Estável v0.1.0 não lançada | Assinatura ou decisão expressa do mantenedor | Release estável (hoje só a RC7 prerelease) |
+
+As seções abaixo são planejamento/histórico preservados, incluindo
+o registro DESK-73; onde disserem “candidato/pendente” de item já
+mergeado nos PRs #4–#19, vale a tabela acima e o topo de
+`docs/ESTADO_ATUAL.md`.
+
 ## Estado e pendências — DESK-73 (31/12/2026)
 
 `main` com os PRs #4–#14 mergeados (DESK-64 a DESK-72 e AUD-71;
