@@ -11,6 +11,10 @@ from build_desktop import ROOT, PROJECT, render_desktop
 from contexto_integridade import desktop_bundle_hash
 
 SOURCE_DIRS = (PROJECT, Path('desktop/SentinelCore.Core'))
+# DESK-77: a copia isolada precisa das mesmas regras de restore da
+# arvore real (lockfile por projeto + fonte NuGet unica), senao o
+# build reproduzivel/pacote restauraria sem trava.
+SOURCE_FILES = (Path('desktop/Directory.Build.props'), Path('nuget.config'))
 BUILD_TIMEOUT = 120
 
 
@@ -35,6 +39,15 @@ def copy_sources(root, destination, source_dirs=SOURCE_DIRS):
                 if not item.is_file():
                     raise ValueError('Invalid source entry: ' + item.relative_to(root).as_posix())
                 shutil.copyfile(item, target / name)
+    for relative in SOURCE_FILES:
+        source = root / relative
+        if not source.exists():
+            continue
+        if source.is_symlink() or source.resolve() != source or not source.is_file():
+            raise ValueError('Invalid source file: ' + relative.as_posix())
+        target = destination / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
 
 
 def invoke(command, root, timeout):
@@ -53,8 +66,10 @@ def build_once(root):
     target = root / PROJECT / 'obj/desktop-mock.html'
     target.parent.mkdir(parents=True, exist_ok=False)
     target.write_text(render_desktop(root), encoding='utf-8')
+    # DESK-77: restore travado pelo packages.lock.json copiado.
     invoke(['dotnet', 'build', str(PROJECT / 'SentinelCore.Desktop.csproj'),
-            '-c', 'Release', '--nologo', '--disable-build-servers'], root, BUILD_TIMEOUT)
+            '-c', 'Release', '--nologo', '--disable-build-servers',
+            '-p:RestoreLockedMode=true'], root, BUILD_TIMEOUT)
     digest = desktop_bundle_hash(root)
     if digest is None:
         raise ValueError('Incomplete or invalid desktop bundle')

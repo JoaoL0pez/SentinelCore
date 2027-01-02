@@ -66,7 +66,9 @@ def main():
             except PermissionError as exc:
                 print(f'Executável indisponível para build: {exe}. Feche o SentinelCore e tente novamente; se persistir, verifique permissões ou bloqueio do arquivo. {exc}', file=sys.stderr)
                 return 1
-        result = subprocess.run(['dotnet','build',str(PROJECT/'SentinelCore.Desktop.csproj'),'-c','Release','--nologo'], cwd=ROOT)
+        # DESK-77: restore travado pelo packages.lock.json (NU1004 se o
+        # grafo divergir do lockfile versionado).
+        result = subprocess.run(['dotnet','build',str(PROJECT/'SentinelCore.Desktop.csproj'),'-c','Release','--nologo','-p:RestoreLockedMode=true'], cwd=ROOT)
         if result.returncode or not exe.is_file(): return 1
         # Remove only the obsolete generated copy, never the source/test reference.
         stale = exe.parent/'ReadStatus.ps1'

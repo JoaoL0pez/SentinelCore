@@ -104,7 +104,7 @@ class ServiceBuildTests(unittest.TestCase):
             invoke.assert_called_once_with(['dotnet', '--version'], self.root, 15)
         with patch.object(c, 'invoke', return_value='') as invoke:
             c.build(self.root, ci.SERVICE_PROJECT)
-            invoke.assert_called_once_with(['dotnet', 'build', ci.SERVICE_PROJECT, '-c', 'Release', '--nologo', '--disable-build-servers', '--no-incremental', '-warnaserror'], self.root, 120)
+            invoke.assert_called_once_with(['dotnet', 'build', ci.SERVICE_PROJECT, '-c', 'Release', '--nologo', '--disable-build-servers', '--no-incremental', '-warnaserror', '-p:RestoreLockedMode=true'], self.root, 120)
 
     def test_verify_ordinary_builds_consumer_and_binds_copy(self):
         bundle(self.root)

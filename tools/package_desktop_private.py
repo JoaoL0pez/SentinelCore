@@ -366,7 +366,8 @@ def build_private(root, dotnet, version=None):
                 '-r', 'win-x64', '--self-contained', 'true', '-p:PublishSingleFile=false',
                 '-p:PublishTrimmed=false', '-p:Deterministic=true',
                 '-p:ContinuousIntegrationBuild=true', '-p:DebugType=none',
-                '-p:DebugSymbols=false', '-p:PathMap={}=/_/sentinelcore'.format(work)] + (['-p:Version=' + version[1:], '-p:InformationalVersion=' + version[1:]] if version else []) + [
+                '-p:DebugSymbols=false', '-p:RestoreLockedMode=true',
+                '-p:PathMap={}=/_/sentinelcore'.format(work)] + (['-p:Version=' + version[1:], '-p:InformationalVersion=' + version[1:]] if version else []) + [
                 '--disable-build-servers', '--nologo', '-o', str(published)], work, 600)
         archive = temporary / archive_name(version)
         report = create_archive(published, archive, version)

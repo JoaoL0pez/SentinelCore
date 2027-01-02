@@ -24,7 +24,8 @@ def sdk_version(root):
 
 
 def build(root, project):
-    invoke(['dotnet', 'build', project, '-c', 'Release', '--nologo', '--disable-build-servers', '--no-incremental', '-warnaserror'], root, 120)
+    # DESK-77: restore travado pelo packages.lock.json.
+    invoke(['dotnet', 'build', project, '-c', 'Release', '--nologo', '--disable-build-servers', '--no-incremental', '-warnaserror', '-p:RestoreLockedMode=true'], root, 120)
 
 
 def compare(root):

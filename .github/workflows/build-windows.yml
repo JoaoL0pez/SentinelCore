@@ -83,6 +83,24 @@ jobs:
           if ($sdk -notmatch '^10\.\d+\.\d+$' -or $sdkOutside -notmatch '^10\.\d+\.\d+$') {
             throw "Expected stable .NET 10 SDK, got workspace=$sdk outside=$sdkOutside"
           }
+      # DESK-77: restore travado pelo packages.lock.json de cada
+      # projeto; grafo divergente do lockfile falha aqui (NU1004),
+      # antes do build/pacote. Fonte unica nuget.org via
+      # nuget.config da raiz.
+      - name: Locked NuGet restore
+        shell: pwsh
+        run: |
+          $projects = @(
+            "desktop/SentinelCore.Core/SentinelCore.Core.csproj",
+            "desktop/SentinelCore.Desktop/SentinelCore.Desktop.csproj",
+            "desktop/SentinelCore.PolicyProvisioner/SentinelCore.PolicyProvisioner.csproj",
+            "desktop/SentinelCore.ReadTests/SentinelCore.ReadTests.csproj",
+            "desktop/SentinelCore.ServiceLab/SentinelCore.ServiceLab.csproj"
+          )
+          foreach ($project in $projects) {
+            dotnet restore $project --locked-mode --nologo
+            if ($LASTEXITCODE -ne 0) { throw "Locked restore failed: $project" }
+          }
       - name: Build desktop
         run: python tools/build_desktop.py
       - name: Package portable ZIP

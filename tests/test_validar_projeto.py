@@ -1498,8 +1498,11 @@ class ValidationTests(unittest.TestCase):
             self.assertIn(token, evidence)
         # SBOM honesty: no lockfile or third-party notices claimed.
         # DESK-75 later added global.json pinning SDK selection to 10.0
-        # (contract in test_sdk_global_json.py); lockfile stays absent.
-        for absent in ("packages.lock.json", "nuget.config",
+        # (contract in test_sdk_global_json.py); DESK-77 added per-project
+        # packages.lock.json under desktop/ and a root nuget.config
+        # pinning the single nuget.org source (contract in
+        # test_lockfile_nuget.py) -- still no root lockfile.
+        for absent in ("packages.lock.json",
                        "THIRD-PARTY-NOTICES.txt"):
             self.assertFalse((root / absent).exists(), absent)
         # No secret-format literals may be recorded in the audit evidence.
