@@ -19,6 +19,7 @@ import re
 import sys
 import zipfile
 
+from inno_setup_pin import declaration as inno_declaration
 from package_desktop_private import MANIFEST, MAX_BYTES, MAX_FILES, README, WEBVIEW2, checked_path, checked_version
 
 INSTALLER_MANIFEST = 'MANIFESTO-INSTALADOR.json'
@@ -44,6 +45,13 @@ elevacao, sem alterar PATH ou associacoes de arquivo.
 Pre-requisito declarado: Microsoft Edge WebView2 Runtime (Evergreen),
 instalado separadamente no Windows. O instalador NAO baixa, instala nem
 verifica o WebView2.
+
+Compilacao (etapa separada, com gate proprio): somente com o Inno
+Setup 6.7.3 oficial pinado no repositorio (DESK-78, hash e assinatura
+do ISCC conferidos por tools/inno_setup_pin.py --verificar-iscc antes
+de compilar). Gerar este diretorio nao compila nem publica nada, e
+nenhum compilador e baixado automaticamente; ISCC ausente ou
+divergente recusa a compilacao.
 
 Sem assinatura Authenticode, o Windows pode mostrar "editor desconhecido"
 e o SmartScreen pode alertar ou bloquear. Nao desative protecoes. Os
@@ -115,6 +123,7 @@ def installer_manifest(entries, version=None):
             'unknown_version': 'refused',
         },
         'webview2_runtime': WEBVIEW2,
+        'inno_setup': inno_declaration(),
         'forbidden': {name: False for name in FORBIDDEN},
         'files': [{'path': name, 'size': len(data),
                    'sha256': hashlib.sha256(data).hexdigest()}
@@ -130,6 +139,9 @@ def render_script(manifest):
         '; WebView2 Evergreen is an external prerequisite: not downloaded or verified.',
         '; Uninstall removes only manifest files; user data is preserved.',
         '; Update is forward only: downgrade refused, never silent (DESK-19C).',
+        '; Compiler pin (DESK-78): Inno Setup 6.7.3 official only; verify',
+        '; ISCC hash/Authenticode with tools/inno_setup_pin.py before compiling.',
+        '; No [Languages] section: Default.isl (English) pinned; no plugins/ISPP.',
         '[Setup]',
         'AppId=SentinelCore.PerUser.Candidate',
         'AppName=SentinelCore',
@@ -194,6 +206,7 @@ def generate(zip_path, output, version=None):
     return {'version': version, 'files': len(entries), 'destination': DESTINATION,
             'scope': manifest['scope'], 'status': manifest['status'],
             'webview2_runtime': WEBVIEW2,
+            'inno_setup_version': inno_declaration()['version'],
             'inventory': [name for name, _ in entries]}
 
 

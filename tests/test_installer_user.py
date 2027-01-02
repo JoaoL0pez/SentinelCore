@@ -61,11 +61,14 @@ class PerUserInstallerTests(unittest.TestCase):
         i.generate(self.zip_path, self.output)
         script = (self.output / i.SCRIPT).read_text().lower()
         for forbidden in ('privilegesrequired=admin', '[run]', '[registry]',
-                          'schtasks', 'sc.exe', 'runas', 'signtool', 'iscc',
+                          'schtasks', 'sc.exe', 'runas', 'signtool',
                           '{commonpf}', '{commonappdata}', 'hklm', 'path'):
             self.assertNotIn(forbidden, script)
+        # DESK-78: o script declara o pin do compilador no cabecalho,
+        # mas gerar nunca executa/baixa compilador algum.
+        self.assertIn('inno setup 6.7.3', script)
         source = Path(i.__file__).read_text().lower()
-        for forbidden in ('subprocess', 'signtool', 'iscc', 'urllib', 'requests'):
+        for forbidden in ('subprocess', 'signtool', 'urllib', 'requests'):
             self.assertNotIn(forbidden, source)
 
     def test_deterministic_generation(self):

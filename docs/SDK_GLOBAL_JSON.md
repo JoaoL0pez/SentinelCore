@@ -45,8 +45,9 @@ não verificava o SDK selecionado.
   restore travado nos gates (NU1004 em divergência). O lockfile
   trava `PackageReference`, não o runtime pack — o patch dentro de
   10.0 acima continua flutuando. Ver `docs/LOCKFILE_NUGET.md`.
-- Versão/licença do **Inno Setup** seguem lacuna declarada na
-  DESK-72 até a próxima compilação de instalador. Node no CI foi
+- Versão/licença do **Inno Setup** foram fixadas na DESK-78 (6.7.3
+  oficial pinada por hash/Authenticode, licença vendorizada; ver
+  `docs/INNO_SETUP_PIN.md`). Node no CI foi
   fixado em 22 na DESK-76 (`.nvmrc` + fail-fast nos dois
   workflows).
 - A fixture da regra de seleção espelha a semântica documentada do
