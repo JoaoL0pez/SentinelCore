@@ -73,9 +73,9 @@ configurada na máquina, em silêncio.
   o SDK instalado na faixa do `global.json` (DESK-75). Se o patch
   do runtime mudar, o empacotador da DESK-72 continua recusando o
   pacote até textos e inventário serem conferidos.
-- **Inno Setup**: versão/licença seguem lacuna declarada na
-  DESK-72 até a próxima compilação de instalador; nada aqui a
-  fecha.
+- **Inno Setup**: nada aqui a fecha; versão/licença foram fixadas
+  depois, na DESK-78 (6.7.3 oficial pinada; ver
+  `docs/INNO_SETUP_PIN.md`).
 - Restore direto fora dos gates (`dotnet build` avulso) não é
   travado: ele mantém o lockfile atualizado, e qualquer divergência
   aparece no diff e falha no próximo gate. A trava é dos gates

@@ -60,9 +60,13 @@ class LicencasTerceirosTests(unittest.TestCase):
             data = (ROOT / 'docs/licencas-terceiros' / name).read_bytes()
             self.assertEqual(len(data), size, name)
             self.assertEqual(hashlib.sha256(data).hexdigest(), digest, name)
-        # Every vendored text is wired into the packager registry.
+        # Every vendored text is wired: redistributed ones into the
+        # packager registry; the Inno Setup license (DESK-78, build
+        # tool, not in the portable ZIP) into the compiler pin.
         wired = {name for _, _, texts in p.KNOWN_COMPONENTS.values() for name in texts}
-        self.assertEqual(wired, on_disk)
+        import inno_setup_pin as pin
+        self.assertEqual(wired | {pin.LICENSE_FILE}, on_disk)
+        self.assertNotIn(pin.LICENSE_FILE, wired)
 
     def test_workflow_actions_are_inventoried_by_sha(self):
         used = set()

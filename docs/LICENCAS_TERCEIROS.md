@@ -74,8 +74,9 @@ travados por lockfile desde a DESK-77: `packages.lock.json` por
 projeto (gerado por restore real, com `contentHash`), fonte única
 `nuget.org` no `nuget.config` da raiz e restore travado
 (`--locked-mode`, NU1004 em divergência) nos workflows e nas tools
-de build/pacote. O lockfile não trava o runtime pack nem fecha a
-versão/licença do Inno Setup. Ver `docs/LOCKFILE_NUGET.md`.
+de build/pacote. O lockfile não trava o runtime pack. A
+versão/licença do Inno Setup foram fixadas na DESK-78 (seção 3). Ver
+`docs/LOCKFILE_NUGET.md` e `docs/INNO_SETUP_PIN.md`.
 
 ## 2. Pré-requisito externo (não redistribuído)
 
@@ -97,12 +98,29 @@ versão/licença do Inno Setup. Ver `docs/LOCKFILE_NUGET.md`.
 | GitHub Actions `actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9` | SHA fixado nos workflows | CI apenas |
 | GitHub Actions `actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020` | SHA fixado nos workflows | CI apenas |
 | GitHub Actions `actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02` | SHA fixado nos workflows | CI apenas |
-| Inno Setup | **não fixada em lugar nenhum do repositório** | O repositório só gera o script `SentinelCore.iss` (`tools/installer_user.py`); compilar o instalador é etapa externa posterior. **Lacuna:** versão e licença do Inno Setup usado para compilar cada release não estão registradas — registrar na próxima compilação de instalador, porque o executável gerado carrega o runtime do Inno Setup |
+| Inno Setup | **6.7.3 oficial pinada (DESK-78)** em `tools/inno_setup_pin.py` | O repositório só gera o script `SentinelCore.iss` (`tools/installer_user.py`, que declara o pin no manifesto e no cabeçalho do script); compilar é etapa própria com gate e exige `python tools/inno_setup_pin.py --verificar-iscc` verde sobre a instalação real — SHA-256/tamanho de ISCC/ISCmplr/runtime/loader/helpers LZMA/`Default.isl`/`license.txt`, VERSIONINFO real (`FileVersion`/`ProductVersion` `0.0.0.0`, `CompanyName` Jordan Russell) e Authenticode válido do publicador (Pyrsys B.V., thumbprint `E0AB19C8D38CBF9C44709925122A7A02F8C70CB7`). ISCC ausente ou divergente recusa sem baixar nada. O executável gerado carrega o runtime do Inno Setup; idioma é o `Default.isl` em inglês pinado (sem `[Languages]`, sem plugin/ISPP). Ver `docs/INNO_SETUP_PIN.md` |
 | SignPath | workflow manual desativado (`.github/workflows/signpath.yml`), só comentário sobre a action futura | Nada é submetido nem assinado hoje |
 
 As licenças das actions de CI não foram reproduzidas porque elas não são
 redistribuídas ao usuário; os SHAs acima são a identidade conferível do
 que roda no CI.
+
+Licença do Inno Setup pinado, vendorizada byte a byte da instalação
+oficial 6.7.3 medida (CRLF, sem newline final) em
+`docs/licencas-terceiros/` — ela não vai no `AVISOS-DE-TERCEIROS.txt`
+do ZIP portátil (o ZIP não carrega runtime do Inno); quem a amarra é
+o pin e o contrato da DESK-78:
+
+| Arquivo | Bytes | SHA-256 |
+|---|---:|---|
+| `inno-setup-6.7.3-license.txt` | 1521 | `2e5346868c2a18434489824e11d65c3031620f792fefc415d05f19cd441abf5c` |
+
+É a licença própria permissiva do Inno Setup (uso para qualquer
+propósito, inclusive comercial, com retenção de avisos e origem não
+deturpada). Desde a 6.5 o projeto oferece também licença comercial e
+pede a compra a quem usa comercialmente; o SentinelCore é open source
+e não comercial hoje — uso comercial futuro exige decisão do
+mantenedor antes, declarada em `docs/INNO_SETUP_PIN.md`.
 
 ## 4. Conteúdo e dados
 
@@ -129,3 +147,6 @@ que roda no CI.
    para trás; o empacotador falha se o pacote trouxer o que o inventário
    não conhece. Nenhum dos dois inventa licença: desconhecido é recusa,
    não chute.
+4. Versão nova do Inno Setup: seguir `docs/INNO_SETUP_PIN.md` (medir a
+   instalação oficial nova, atualizar pin, licença vendorizada e esta
+   seção no mesmo bloco); `tests/test_inno_setup_pin.py` amarra os três.
