@@ -1,0 +1,12 @@
+<Project>
+  <!-- DESK-77: lockfile NuGet por projeto (packages.lock.json ao lado
+       de cada .csproj, gerado por restore real). RestorePackagesWithLockFile
+       faz todo restore manter o lockfile; o modo travado
+       (RestoreLockedMode / locked-mode) e exigido nos gates
+       (workflows e tools de build/pacote), nao aqui, para o restore
+       comum continuar sendo o caminho de regenerar o lockfile apos
+       uma mudanca intencional de pacote. Ver docs/LOCKFILE_NUGET.md. -->
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+</Project>

@@ -89,7 +89,9 @@ class LicencasTerceirosTests(unittest.TestCase):
                     self.assertIn(name, sys.stdlib_module_names | local,
                                   '{} importa {}'.format(source.name, name))
         # DESK-75: global.json existe e fixa o SDK em 10.0 (contrato em
-        # test_sdk_global_json.py); lockfile NuGet continua ausente.
+        # test_sdk_global_json.py); DESK-77: lockfile NuGet existe por
+        # projeto em desktop/ (contrato em test_lockfile_nuget.py),
+        # nunca um packages.lock.json solto na raiz.
         for absent in ('requirements.txt', 'package.json',
                        'packages.lock.json', 'Pipfile', 'pyproject.toml'):
             self.assertFalse((ROOT / absent).exists(), absent)

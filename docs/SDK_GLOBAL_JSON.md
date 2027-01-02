@@ -40,12 +40,11 @@ não verificava o SDK selecionado.
   mudar, o empacotador da DESK-72 recusa o pacote até textos e
   inventário serem conferidos — comportamento desejado, passo
   manual declarado.
-- **Lockfile NuGet continua ausente** (sem `packages.lock.json`):
-  as versões diretas estão fixadas nos `.csproj` e o transitivo
-  conhecido (System.CodeDom) está no inventário, mas restore não é
-  travado por hash. Fechar isso exige gerar lockfiles por projeto
-  com restore real e decidir o modo de CI — bloco próprio, não
-  inventado aqui.
+- **Lockfile NuGet fechado na DESK-77**: `packages.lock.json` por
+  projeto gerado por restore real, fonte única `nuget.org` e
+  restore travado nos gates (NU1004 em divergência). O lockfile
+  trava `PackageReference`, não o runtime pack — o patch dentro de
+  10.0 acima continua flutuando. Ver `docs/LOCKFILE_NUGET.md`.
 - Versão/licença do **Inno Setup** seguem lacuna declarada na
   DESK-72 até a próxima compilação de instalador. Node no CI foi
   fixado em 22 na DESK-76 (`.nvmrc` + fail-fast nos dois

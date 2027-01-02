@@ -57,18 +57,25 @@ DESK-72 os textos acima vão embutidos no aviso gerado; se um publish
 futuro emitir `LICENSE.txt`/`NOTICE.txt`/`THIRD-PARTY-NOTICES.txt` na
 raiz, o empacotador também os preserva.
 
-**Faixa do SDK fixada, patch do runtime não (DESK-75).** O
-`global.json` da raiz fixa a seleção do SDK em `10.0.100` com
-`rollForward` `latestFeature` e `allowPrerelease` `false`: o host
-escolhe a maior feature band `10.0.x` instalada e nunca sobe para 11
-(defeito DESK-45) nem aceita prerelease; os workflows pedem SDK
-`10.0.x` e verificam o selecionado antes de compilar/validar. O
-**patch** dentro de 10.0 flutua de propósito e não há lockfile NuGet:
-o runtime pack acompanha o SDK (10.0.16 no pacote conferido) e, se o
-patch do runtime mudar, o empacotador recusa o pacote até os textos
-vendorizados serem atualizados e este inventário conferido — é o
-comportamento desejado, mas significa que empacotar pode exigir este
-passo manual. Ver `docs/SDK_GLOBAL_JSON.md`.
+**Faixa do SDK fixada, patch do runtime não (DESK-75); lockfile
+NuGet presente (DESK-77).** O `global.json` da raiz fixa a seleção
+do SDK em `10.0.100` com `rollForward` `latestFeature` e
+`allowPrerelease` `false`: o host escolhe a maior feature band
+`10.0.x` instalada e nunca sobe para 11 (defeito DESK-45) nem aceita
+prerelease; os workflows pedem SDK `10.0.x` e verificam o
+selecionado antes de compilar/validar. O **patch** dentro de 10.0
+flutua de propósito: o runtime pack acompanha o SDK (10.0.16 no
+pacote conferido) e, se o patch do runtime mudar, o empacotador
+recusa o pacote até os textos vendorizados serem atualizados e este
+inventário conferido — é o comportamento desejado, mas significa
+que empacotar pode exigir este passo manual. Ver
+`docs/SDK_GLOBAL_JSON.md`. Os pacotes NuGet, por outro lado, estão
+travados por lockfile desde a DESK-77: `packages.lock.json` por
+projeto (gerado por restore real, com `contentHash`), fonte única
+`nuget.org` no `nuget.config` da raiz e restore travado
+(`--locked-mode`, NU1004 em divergência) nos workflows e nas tools
+de build/pacote. O lockfile não trava o runtime pack nem fecha a
+versão/licença do Inno Setup. Ver `docs/LOCKFILE_NUGET.md`.
 
 ## 2. Pré-requisito externo (não redistribuído)
 
@@ -82,6 +89,7 @@ passo manual. Ver `docs/SDK_GLOBAL_JSON.md`.
 | Ferramenta | Versão fixada onde | Observação |
 |---|---|---|
 | .NET SDK | `global.json` `10.0.100`/`latestFeature` (DESK-75) e `10.0.x` nos workflows com verificação fail-fast; projetos `net10.0`/`net10.0-windows`, `Microsoft.WindowsDesktop.App` (FrameworkReference no ReadTests) | Só compila; o que é redistribuído é o runtime da seção 1 |
+| NuGet (fonte de pacotes) | fonte única `nuget.org` no `nuget.config` da raiz (DESK-77), lockfile por projeto com `contentHash` e restore travado nos gates | Só restore de build; os pacotes redistribuídos são os da seção 1. Sem feed privado nem credencial |
 | Python | 3.12 nos workflows | `tools/` e `tests/` usam **somente a biblioteca padrão** (conferido por AST no teste de contrato); nenhum pacote PyPI, sem `requirements.txt` |
 | Node | 22 fixado no `.nvmrc` (DESK-76), instalado por `actions/setup-node` nos dois workflows com verificação fail-fast `v22.x`; 22.14.0 portátil na máquina de validação | Só roda fixtures JS de teste; nenhum `package.json`, nenhuma dependência npm; o JS do dashboard é próprio, sem biblioteca externa. O patch dentro de 22 flutua de propósito, como o Python 3.12 e o SDK `10.0.x` |
 | GitHub Actions `actions/checkout@11d5960a326750d5838078e36cf38b85af677262` | SHA fixado nos workflows | CI apenas |
