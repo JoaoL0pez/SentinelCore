@@ -1,3 +1,69 @@
+# Estado atual — DESK-79 estado/roadmap pós PRs #15–#19 e DESK-78 em branch (02/01/2027)
+
+Registro documental datado de 02/01/2027. A `main` pública está em
+`556f95636423bcf50abb41afe698cbc61990f182`, com os PRs #4–#19
+mergeados. Os merges mais recentes, ainda não refletidos no registro
+anterior (DESK-73, preservado abaixo como histórico), são:
+
+- **PR #15 — DESK-73**: estado/roadmap alinhados e pendência do
+  Private Vulnerability Reporting (PVR) registrada (suíte Python de
+  859 testes no bloco);
+- **PR #16 — DESK-74**: acessibilidade do anel luminoso
+  (reduced-motion, forced-colors, contraste WCAG e ARIA em contrato;
+  suíte de 866 testes);
+- **PR #17 — DESK-75**: SDK .NET fixado em 10.0 via `global.json`
+  (suíte de 872 testes);
+- **PR #18 — DESK-76**: Node 22 fixado no CI via `.nvmrc`/
+  `setup-node` (suíte de 877 testes);
+- **PR #19 — DESK-77**: lockfile NuGet por projeto e restore travado
+  nos gates (suíte de 884 testes; tree da `main` pós-merge
+  `d2fbbd4a4dada7e38df681d0468d7a3ec89a222d`).
+
+A **DESK-78** (pin de versão/licença do Inno Setup 6.7.3) está
+validada no Windows 5/5 não elevado, com suíte Python de 893 testes
+e revisão cruzada sem bloqueador, em branch publicada
+`desk78-inno-setup-pin` (head
+`d4ffa067699207aa5a90ea2c30681a9c858e2704`, tree
+`374fbc8f1a1a6168d7c642b3b9c53217ac3d4aa0`), **aguardando PR, sem
+merge** nesta data. Este registro DESK-79 é somente documental:
+não muda código distribuído, não lança release e não declara
+homologação. Integrado não é validado nem autorizado para execução
+real; nenhuma release nova saiu dos merges dos PRs #15–#19 nem da
+DESK-78 em branch.
+
+Pendências e limites vigentes, sem maquiagem:
+
+- **Private Vulnerability Reporting (PVR) não ativado** — pendência
+  do mantenedor, ação dele na interface do GitHub:
+  **Settings → Security → Advanced Security → Enable**
+  (*Private vulnerability reporting*). Enquanto não ativar, o
+  `SECURITY.md` segue honesto: canal privado **não confirmado**
+  como ativado, nenhum e-mail inventado; o caminho atual é issue
+  curta sem detalhe explorável pedindo canal privado. Quando o PVR
+  for ativado, atualizar o `SECURITY.md` para apontar o canal
+  privado e registrar aqui.
+- **Janela única atrás de flag desligada**: a flag da janela única
+  segue desligada (não é o padrão); homologação interativa
+  (foco, alto contraste, Narrator, DPI, temas) e fixture elevada
+  real (usuário comum, administrador distinto, UAC) pendentes
+  antes de a flag virar padrão.
+- **SignPath aguardando**: candidatura à assinatura aguardando
+  resposta; nada assinado, binários sem Authenticode.
+- **SEC-01A sem fechamento jurídico**: legado removido da árvore
+  atual e créditos mantidos, mas sem fechamento jurídico; silêncio
+  de terceiros não é autorização.
+- **Download atual é a prerelease v0.1.0-rc.7** (RC7), não assinada
+  (*unsigned*); a versão estável v0.1.0 **não foi lançada**. Quem
+  baixa hoje recebe a RC7, não o conteúdo mergeado depois dela.
+- **Próximo passo de integração**: PR da DESK-78 primeiro; só
+  depois este registro DESK-79 sobre a `main` pós-merge, conferindo
+  a tree resultante.
+
+As seções abaixo são o histórico anterior, preservado como estava;
+onde uma seção antiga disser “candidato/sem merge” de algo já
+mergeado nos PRs #4–#19, ou tratar a DESK-78 como ainda não
+validada, vale este registro de topo datado.
+
 # Estado atual — DESK-73 estado/roadmap e pendência do PVR (31/12/2026)
 
 Registro documental sobre a `main` com os PRs #4–#14 mergeados
