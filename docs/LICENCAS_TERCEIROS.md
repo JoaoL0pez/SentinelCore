@@ -83,10 +83,11 @@ passo manual. Ver `docs/SDK_GLOBAL_JSON.md`.
 |---|---|---|
 | .NET SDK | `global.json` `10.0.100`/`latestFeature` (DESK-75) e `10.0.x` nos workflows com verificação fail-fast; projetos `net10.0`/`net10.0-windows`, `Microsoft.WindowsDesktop.App` (FrameworkReference no ReadTests) | Só compila; o que é redistribuído é o runtime da seção 1 |
 | Python | 3.12 nos workflows | `tools/` e `tests/` usam **somente a biblioteca padrão** (conferido por AST no teste de contrato); nenhum pacote PyPI, sem `requirements.txt` |
-| Node | versão do runner no CI (`node --version`, sem fixar); 22.14.0 portátil na máquina de validação | Só roda fixtures JS de teste; nenhum `package.json`, nenhuma dependência npm; o JS do dashboard é próprio, sem biblioteca externa |
+| Node | 22 fixado no `.nvmrc` (DESK-76), instalado por `actions/setup-node` nos dois workflows com verificação fail-fast `v22.x`; 22.14.0 portátil na máquina de validação | Só roda fixtures JS de teste; nenhum `package.json`, nenhuma dependência npm; o JS do dashboard é próprio, sem biblioteca externa. O patch dentro de 22 flutua de propósito, como o Python 3.12 e o SDK `10.0.x` |
 | GitHub Actions `actions/checkout@11d5960a326750d5838078e36cf38b85af677262` | SHA fixado nos workflows | CI apenas |
 | GitHub Actions `actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065` | SHA fixado nos workflows | CI apenas |
 | GitHub Actions `actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9` | SHA fixado nos workflows | CI apenas |
+| GitHub Actions `actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020` | SHA fixado nos workflows | CI apenas |
 | GitHub Actions `actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02` | SHA fixado nos workflows | CI apenas |
 | Inno Setup | **não fixada em lugar nenhum do repositório** | O repositório só gera o script `SentinelCore.iss` (`tools/installer_user.py`); compilar o instalador é etapa externa posterior. **Lacuna:** versão e licença do Inno Setup usado para compilar cada release não estão registradas — registrar na próxima compilação de instalador, porque o executável gerado carrega o runtime do Inno Setup |
 | SignPath | workflow manual desativado (`.github/workflows/signpath.yml`), só comentário sobre a action futura | Nada é submetido nem assinado hoje |
