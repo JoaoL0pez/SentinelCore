@@ -47,8 +47,9 @@ não verificava o SDK selecionado.
   com restore real e decidir o modo de CI — bloco próprio, não
   inventado aqui.
 - Versão/licença do **Inno Setup** seguem lacuna declarada na
-  DESK-72 até a próxima compilação de instalador; Node no CI segue
-  sem fixar (só fixtures de teste).
+  DESK-72 até a próxima compilação de instalador. Node no CI foi
+  fixado em 22 na DESK-76 (`.nvmrc` + fail-fast nos dois
+  workflows).
 - A fixture da regra de seleção espelha a semântica documentada do
   host; a prova real é o `dotnet --version` dentro do clone na
   validação Windows do bloco. A máquina de validação só tem SDK
