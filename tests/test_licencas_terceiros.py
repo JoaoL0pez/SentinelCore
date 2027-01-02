@@ -88,7 +88,9 @@ class LicencasTerceirosTests(unittest.TestCase):
                 for name in names:
                     self.assertIn(name, sys.stdlib_module_names | local,
                                   '{} importa {}'.format(source.name, name))
-        for absent in ('requirements.txt', 'package.json', 'global.json',
+        # DESK-75: global.json existe e fixa o SDK em 10.0 (contrato em
+        # test_sdk_global_json.py); lockfile NuGet continua ausente.
+        for absent in ('requirements.txt', 'package.json',
                        'packages.lock.json', 'Pipfile', 'pyproject.toml'):
             self.assertFalse((ROOT / absent).exists(), absent)
 
