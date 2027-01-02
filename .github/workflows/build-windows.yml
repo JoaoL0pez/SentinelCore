@@ -11,7 +11,10 @@
 # DESK-45: the runner preinstalls a newer SDK (.NET 11) in the default
 # install dir (C:\Program Files\dotnet) and, without a global.json, the
 # dotnet host selects the latest installed SDK, so restore/publish ran on
-# 11 while the project and the packager require stable 10. Install SDK 10
+# 11 while the project and the packager require stable 10. DESK-75 added
+# global.json (10.0.100, rollForward latestFeature, no prerelease) pinning
+# SDK selection to 10.0 in the workspace; the isolated install below stays
+# as defense in depth (it also covers steps outside the workspace). Install SDK 10
 # into an isolated DOTNET_INSTALL_DIR and disable multilevel lookup so no
 # preinstalled SDK leaks in, then fail fast unless `dotnet --version`
 # (also outside the workspace, where the packager checks it) is 10.x.

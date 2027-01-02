@@ -57,13 +57,18 @@ DESK-72 os textos acima vão embutidos no aviso gerado; se um publish
 futuro emitir `LICENSE.txt`/`NOTICE.txt`/`THIRD-PARTY-NOTICES.txt` na
 raiz, o empacotador também os preserva.
 
-**Lacuna declarada — versão do runtime não é fixada no repositório.**
-Não há `global.json` nem lockfile NuGet: os workflows pedem SDK
-`10.0.x` e o runtime pack acompanha o SDK (10.0.16 no pacote conferido).
-Se o SDK mudar o patch do runtime, o empacotador recusa o pacote até os
-textos vendorizados serem atualizados e este inventário conferido — é o
+**Faixa do SDK fixada, patch do runtime não (DESK-75).** O
+`global.json` da raiz fixa a seleção do SDK em `10.0.100` com
+`rollForward` `latestFeature` e `allowPrerelease` `false`: o host
+escolhe a maior feature band `10.0.x` instalada e nunca sobe para 11
+(defeito DESK-45) nem aceita prerelease; os workflows pedem SDK
+`10.0.x` e verificam o selecionado antes de compilar/validar. O
+**patch** dentro de 10.0 flutua de propósito e não há lockfile NuGet:
+o runtime pack acompanha o SDK (10.0.16 no pacote conferido) e, se o
+patch do runtime mudar, o empacotador recusa o pacote até os textos
+vendorizados serem atualizados e este inventário conferido — é o
 comportamento desejado, mas significa que empacotar pode exigir este
-passo manual.
+passo manual. Ver `docs/SDK_GLOBAL_JSON.md`.
 
 ## 2. Pré-requisito externo (não redistribuído)
 
@@ -76,7 +81,7 @@ passo manual.
 
 | Ferramenta | Versão fixada onde | Observação |
 |---|---|---|
-| .NET SDK | `10.0.x` nos workflows; projetos `net10.0`/`net10.0-windows`, `Microsoft.WindowsDesktop.App` (FrameworkReference no ReadTests) | Só compila; o que é redistribuído é o runtime da seção 1 |
+| .NET SDK | `global.json` `10.0.100`/`latestFeature` (DESK-75) e `10.0.x` nos workflows com verificação fail-fast; projetos `net10.0`/`net10.0-windows`, `Microsoft.WindowsDesktop.App` (FrameworkReference no ReadTests) | Só compila; o que é redistribuído é o runtime da seção 1 |
 | Python | 3.12 nos workflows | `tools/` e `tests/` usam **somente a biblioteca padrão** (conferido por AST no teste de contrato); nenhum pacote PyPI, sem `requirements.txt` |
 | Node | versão do runner no CI (`node --version`, sem fixar); 22.14.0 portátil na máquina de validação | Só roda fixtures JS de teste; nenhum `package.json`, nenhuma dependência npm; o JS do dashboard é próprio, sem biblioteca externa |
 | GitHub Actions `actions/checkout@11d5960a326750d5838078e36cf38b85af677262` | SHA fixado nos workflows | CI apenas |

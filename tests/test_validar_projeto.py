@@ -1496,8 +1496,10 @@ class ValidationTests(unittest.TestCase):
                       "telemetria ausente",
                       "SmartScreen", "Não executado"):
             self.assertIn(token, evidence)
-        # SBOM honesty: no pinned SDK/lockfile or third-party notices claimed.
-        for absent in ("global.json", "packages.lock.json", "nuget.config",
+        # SBOM honesty: no lockfile or third-party notices claimed.
+        # DESK-75 later added global.json pinning SDK selection to 10.0
+        # (contract in test_sdk_global_json.py); lockfile stays absent.
+        for absent in ("packages.lock.json", "nuget.config",
                        "THIRD-PARTY-NOTICES.txt"):
             self.assertFalse((root / absent).exists(), absent)
         # No secret-format literals may be recorded in the audit evidence.
